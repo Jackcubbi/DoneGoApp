@@ -35,7 +35,11 @@
 
         <template v-else>
           <span class="workcode-code">{{ wc.code }}</span>
-          <span class="workcode-desc">{{ wc.description }}</span>
+          <span class="workcode-desc">{{
+            wc.user_id === null
+              ? t("workCodes.systemCodes." + wc.code, wc.description)
+              : wc.description
+          }}</span>
           <span v-if="wc.user_id === null" class="badge badge--system">{{
             t("workCodes.systemBadge")
           }}</span>
