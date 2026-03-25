@@ -32,7 +32,7 @@
             'badge--saved': report.status === 'saved',
             'badge--sent': report.status === 'sent',
           }"
-          >{{ report.status }}</span
+          >{{ t("status." + report.status) }}</span
         >
         <span class="text-muted">{{ formatDate(report.created_at) }}</span>
       </div>
@@ -60,27 +60,37 @@
 
       <div class="table-scroll">
         <table class="report-table">
+          <colgroup>
+            <col style="width: 100px" />
+            <col style="width: 90px" />
+            <col style="width: 90px" />
+            <col />
+            <col />
+          </colgroup>
           <thead>
             <tr>
-              <th>Päivä</th>
-              <th>Tunnit</th>
-              <th>m/m²</th>
-              <th>Työalue</th>
-              <th>Työvaihe/Työnkuvaus</th>
+              <th>{{ t("report.dayCol") }}</th>
+              <th>{{ t("report.hoursCol") }}</th>
+              <th>{{ t("report.areaCol") }}</th>
+              <th>{{ t("report.areaLabel") }}</th>
+              <th>{{ t("report.workPhase") }}</th>
             </tr>
           </thead>
           <tbody>
-            <template v-for="day in DAYS" :key="day">
+            <template v-for="(day, dayIdx) in DAYS" :key="day">
               <tr
                 v-for="(entry, rowIdx) in groupedEntries[day]"
                 :key="entry.id ?? rowIdx"
+                :class="rowIdx === 0 ? 'row-day-alt' : ''"
               >
                 <td
                   v-if="rowIdx === 0"
                   :rowspan="groupedEntries[day].length"
                   class="day-label"
                 >
-                  <span class="day-label__name">{{ day }}</span>
+                  <span class="day-label__name">{{
+                    t("report.days." + day)
+                  }}</span>
                   <span class="day-label__date">{{ weekDates[day] }}</span>
                 </td>
                 <td>{{ entry.hours || "–" }}</td>
@@ -237,7 +247,12 @@ const totalArea = computed(() => {
 function workCodeLabel(code) {
   if (!code) return "–";
   const wc = workCodes.value.find((w) => w.code === code);
-  return wc ? `${wc.code} – ${wc.description}` : String(code);
+  if (!wc) return String(code);
+  const desc =
+    wc.user_id === null
+      ? t(`workCodes.systemCodes.${wc.code}`, wc.description)
+      : wc.description;
+  return `${wc.code} – ${desc}`;
 }
 
 function formatDate(iso) {
