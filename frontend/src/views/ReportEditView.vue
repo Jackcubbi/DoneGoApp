@@ -41,6 +41,14 @@
 
     <div class="table-scroll">
       <table class="report-table">
+        <colgroup>
+          <col style="width: 110px" />
+          <col style="width: 90px" />
+          <col style="width: 90px" />
+          <col />
+          <col />
+          <col style="width: 60px" />
+        </colgroup>
         <thead>
           <tr>
             <th>{{ t("report.dayCol") }}</th>
@@ -52,17 +60,20 @@
           </tr>
         </thead>
         <tbody>
-          <template v-for="day in DAYS" :key="day">
+          <template v-for="(day, dayIdx) in DAYS" :key="day">
             <tr
               v-for="({ entry, idx }, rowIdx) in groupedEntries[day]"
               :key="idx"
+              :class="rowIdx === 0 ? 'row-day-alt' : ''"
             >
               <td
                 v-if="rowIdx === 0"
                 :rowspan="groupedEntries[day].length"
                 class="day-label"
               >
-                <span class="day-label__name">{{ day }}</span>
+                <span class="day-label__name">{{
+                  t("report.days." + day)
+                }}</span>
                 <span class="day-label__date">{{ weekDates[day] }}</span>
               </td>
               <td>
@@ -83,7 +94,12 @@
                 <select v-model.number="entry.work_code" class="input-sm">
                   <option :value="null">–</option>
                   <option v-for="wc in workCodes" :key="wc.id" :value="wc.code">
-                    {{ wc.code }} – {{ wc.description }}
+                    {{ wc.code }} –
+                    {{
+                      wc.user_id === null
+                        ? t(`workCodes.systemCodes.${wc.code}`, wc.description)
+                        : wc.description
+                    }}
                   </option>
                 </select>
               </td>
@@ -102,7 +118,10 @@
                   type="button"
                   class="btn-icon btn-icon--remove"
                   :title="t('report.deleteRow')"
-                  @click="removeRow(idx)"
+                  @click="
+                    pendingDeleteIdx = idx;
+                    showDeleteRowModal = true;
+                  "
                 >
                   <XIcon :size="13" />
                 </button>
@@ -167,16 +186,21 @@
   </div>
 
   <ConfirmModal
-    v-model="showSaveModal"
-    :title="t('report.saveConfirmTitle')"
-    :message="t('report.saveConfirmMsg')"
-    :confirm-label="t('report.save')"
-    icon="save"
-    variant="info"
-    :loading="saving"
-    @confirm="handleSave"
-    @cancel="showSaveModal = false"
+    v-model="showDeleteRowModal"
+    :title="t('report.deleteRowConfirmTitle')"
+    :message="t('report.deleteRowConfirmMsg')"
+    :confirm-label="t('report.deleteRow')"
+    icon="trash"
+    variant="danger"
+    @confirm="
+      removeRow(pendingDeleteIdx);
+      showDeleteRowModal = false;
+    "
+    @cancel="showDeleteRowModal = false"
   />
+  :title="t('report.saveConfirmTitle')" :message="t('report.saveConfirmMsg')"
+  :confirm-label="t('report.save')" icon="save" variant="info" :loading="saving"
+  @confirm="handleSave" @cancel="showSaveModal = false" />
 
   <ConfirmModal
     v-model="showSendModal"
@@ -318,6 +342,8 @@ const sending = ref(false);
 const savedOrNavigated = ref(false);
 const showSaveModal = ref(false);
 const showSendModal = ref(false);
+const showDeleteRowModal = ref(false);
+const pendingDeleteIdx = ref(null);
 
 function isFormDirty() {
   return form.value.entries.some(
@@ -395,14 +421,14 @@ async function handleSave() {
     if (isNew.value) {
       const created = await store.createReport({ ...payload, status: "saved" });
       savedOrNavigated.value = true;
-      successMsg.value = "Raportti tallennettu!";
+      successMsg.value = t("report.successSaved");
       router.replace(`/reports/${created.id}/edit`);
     } else {
       await store.updateReport(reportId.value, payload);
-      successMsg.value = "Raportti päivitetty!";
+      successMsg.value = t("report.successUpdated");
     }
   } catch (e) {
-    error.value = e.response?.data?.detail || "Raportin tallennus epäonnistui.";
+    error.value = e.response?.data?.detail || t("report.errorSave");
   } finally {
     saving.value = false;
   }
@@ -412,7 +438,7 @@ function handleDownloadPdf() {
   store
     .downloadPdf(reportId.value, form.value.week_number, form.value.year)
     .catch(() => {
-      error.value = "PDF-tiedoston lataaminen epaonnistui.";
+      error.value = t("report.errorPdf");
     });
 }
 
@@ -423,9 +449,9 @@ async function handleSend() {
   sending.value = true;
   try {
     await store.sendReport(reportId.value);
-    successMsg.value = "✅ Raportti lähetetty onnistuneesti!";
+    successMsg.value = t("report.successSent");
   } catch (e) {
-    error.value = e.response?.data?.detail || "Raportin lähetys epäonnistui.";
+    error.value = e.response?.data?.detail || t("report.errorSend");
   } finally {
     sending.value = false;
   }
