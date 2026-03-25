@@ -1,5 +1,16 @@
 <template>
   <div class="auth-page">
+    <select
+      class="auth-lang-switcher"
+      :value="locale"
+      @change="changeLocale($event.target.value)"
+    >
+      <option value="fi">🇫🇮 FI</option>
+      <option value="en">🇬🇧 EN</option>
+      <option value="lv">🇱🇻 LV</option>
+      <option value="et">🇪🇪 ET</option>
+      <option value="ru">🇷🇺 RU</option>
+    </select>
     <div class="auth-card">
       <div class="auth-card__logo">
         <img src="/logo.svg" alt="DoneGo" class="auth-logo" />
@@ -56,7 +67,12 @@ import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../stores/auth";
 import { useRouter } from "vue-router";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+
+function changeLocale(lang) {
+  locale.value = lang;
+  localStorage.setItem("locale", lang);
+}
 const auth = useAuthStore();
 const router = useRouter();
 

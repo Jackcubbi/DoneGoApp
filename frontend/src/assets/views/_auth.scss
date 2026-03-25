@@ -58,3 +58,23 @@
     margin-bottom: 1.25rem;
   }
 }
+
+.auth-lang-switcher {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  background: $surface-card;
+  border: 1px solid $surface-border;
+  border-radius: 6px;
+  color: $text-color;
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 5px 8px;
+  box-shadow: $shadow-lg;
+  z-index: 100;
+
+  option {
+    background: $surface-card;
+    color: $text-color;
+  }
+}
