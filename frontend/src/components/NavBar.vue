@@ -21,10 +21,22 @@
       </RouterLink>
       <!-- Mobile-only user info + logout inside the drawer -->
       <div class="navbar__mobile-user">
+        <select
+          class="lang-switcher"
+          :value="locale"
+          @change="changeLocale($event.target.value)"
+        >
+          <option value="fi">🇫🇮 FI</option>
+          <option value="en">🇬🇧 EN</option>
+          <option value="lv">🇱🇻 LV</option>
+          <option value="et">🇪🇪 ET</option>
+          <option value="ru">🇷🇺 RU</option>
+        </select>
         <span v-if="auth.user" class="navbar__name">
           <UserIcon :size="16" />
           {{ auth.user.name }} {{ auth.user.surname }}
         </span>
+
         <button
           class="btn btn--sm btn--outline-light"
           @click="
