@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     TWILIO_WHATSAPP_FROM: str = ""
     WHATSAPP_GROUP_TO: str = ""
 
+    # DeepL API key for translating custom work codes to Finnish in PDFs.
+    # Free-tier keys end with ":fx".  Leave empty to skip translation.
+    DEEPL_API_KEY: str = ""
+
     model_config = {"env_file": ".env"}
 
 

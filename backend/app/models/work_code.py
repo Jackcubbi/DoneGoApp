@@ -10,6 +10,8 @@ class WorkCode(Base):
     id = Column(Integer, primary_key=True, index=True)
     code = Column(Integer, nullable=False)
     description = Column(String, nullable=False)
+    # Cached Finnish translation used when generating PDFs (custom codes only)
+    description_fi = Column(String, nullable=True)
     # NULL user_id = system-wide default; set user_id for custom user codes
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
 
