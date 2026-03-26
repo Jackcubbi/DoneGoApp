@@ -10,8 +10,18 @@ from app.schemas.report import ReportCreate, ReportUpdate, ReportOut
 from app.dependencies import get_current_user
 from app.services.pdf import generate_report_pdf
 from app.services.whatsapp import send_whatsapp_report
+from app.services.translation import translate_to_finnish
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
+
+# System work-code labels are always in Finnish in generated PDFs,
+# regardless of the UI language the user has selected.
+FI_SYSTEM_CODE_LABELS: dict[int, str] = {
+    1: "Jalkojen poraus/asennus",
+    2: "Rungon asennus ja suoristus",
+    3: "Villan asennus",
+    4: "Kipsilevyjen asennus",
+}
 
 
 def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
@@ -25,13 +35,44 @@ def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
     return report
 
 
+def _translate_entries(db: Session, entries) -> None:
+    """Translate entry.objects to Finnish, caching in objects_fi. Commits if any row updated."""
+    dirty = False
+    for entry in entries:
+        if entry.objects and not entry.objects_fi:
+            fi = translate_to_finnish(entry.objects)
+            if fi:
+                entry.objects_fi = fi
+                dirty = True
+    if dirty:
+        db.commit()
+
+
 def _get_wc_map(db: Session, user_id: int) -> dict[int, str]:
     codes = (
         db.query(WorkCode)
         .filter((WorkCode.user_id == None) | (WorkCode.user_id == user_id))
         .all()
     )
-    return {wc.code: wc.description for wc in codes}
+    result: dict[int, str] = {}
+    dirty = False
+    for wc in codes:
+        if wc.user_id is None:
+            # System code — always Finnish from constant
+            result[wc.code] = FI_SYSTEM_CODE_LABELS.get(wc.code, wc.description)
+        else:
+            # Custom code — use cached Finnish translation; translate + cache on first use
+            if wc.description_fi:
+                result[wc.code] = wc.description_fi
+            else:
+                fi = translate_to_finnish(wc.description)
+                if fi:
+                    wc.description_fi = fi
+                    dirty = True
+                result[wc.code] = fi or wc.description
+    if dirty:
+        db.commit()
+    return result
 
 
 @router.get("", response_model=list[ReportOut])
@@ -124,6 +165,7 @@ def download_pdf(
 ):
     report = _get_own_report(report_id, db, current_user)
     wc_map = _get_wc_map(db, current_user.id)
+    _translate_entries(db, report.entries)
     pdf_bytes = generate_report_pdf(report, wc_map, current_user)
     filename = f"report_week{report.week_number}_{report.year}.pdf"
     return Response(
@@ -141,6 +183,7 @@ def send_report(
 ):
     report = _get_own_report(report_id, db, current_user)
     wc_map = _get_wc_map(db, current_user.id)
+    _translate_entries(db, report.entries)
     pdf_bytes = generate_report_pdf(report, wc_map, current_user)
     filename = f"report_week{report.week_number}_{report.year}.pdf"
     message = (
