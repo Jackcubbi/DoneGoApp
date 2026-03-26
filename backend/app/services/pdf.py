@@ -1,5 +1,6 @@
 ﻿from collections import defaultdict
 from datetime import date, timedelta
+from pathlib import Path
 
 from fpdf import FPDF
 
@@ -9,6 +10,22 @@ from app.models.user import User
 DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"]
 ROW_H = 7   # mm – compact enough to fit 14+ rows on one A4 page
 
+_FONTS_DIR = Path(__file__).parent.parent / "fonts"
+_FONT_REGULAR = str(_FONTS_DIR / "DejaVuSans.ttf")
+
+
+def _make_pdf() -> FPDF:
+    """Return a pre-configured FPDF instance with DejaVu Sans loaded."""
+    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf.add_font("DejaVu", style="",  fname=_FONT_REGULAR)
+    pdf.add_font("DejaVu", style="B", fname=_FONT_REGULAR)
+    pdf.add_font("DejaVu", style="I", fname=_FONT_REGULAR)
+    return pdf
+
+
+def _set_font(pdf: FPDF, style: str = "", size: int = 8) -> None:
+    pdf.set_font("DejaVu", style=style, size=size)
+
 
 def _week_dates(week: int, year: int) -> dict[str, str]:
     jan4 = date(year, 1, 4)
@@ -17,27 +34,27 @@ def _week_dates(week: int, year: int) -> dict[str, str]:
 
 
 def _meta_row(pdf: FPDF, label: str, value: str, usable: float) -> None:
-    pdf.set_font("Helvetica", "B", 8)
-    pdf.cell(36, 4.5, label + ":", ln=False)
-    pdf.set_font("Helvetica", "", 8)
-    pdf.cell(usable - 36, 4.5, value, ln=True)
+    _set_font(pdf, "B", 8)
+    pdf.cell(36, 4.5, label + ":", new_x="RIGHT", new_y="TOP")
+    _set_font(pdf, "", 8)
+    pdf.cell(usable - 36, 4.5, value, new_x="LMARGIN", new_y="NEXT")
 
 
 def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], user: User) -> bytes:
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf = _make_pdf()
     pdf.set_margins(14, 14, 14)
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
 
     usable = pdf.w - pdf.l_margin - pdf.r_margin   # ~182 mm
     DAY_W = 22
-    col_w = [DAY_W, 19, 19, 28, usable - DAY_W - 66]
+    col_w = [DAY_W, 19, 19, 50, usable - DAY_W - 88]
 
     dates = _week_dates(report.week_number, report.year)
 
     # ── Title ──────────────────────────────────────────────────
-    pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 7, f"VIIKKORAPORTTI - VIIKKO {report.week_number} / {report.year}", align="C", ln=True)
+    _set_font(pdf, "B", 12)
+    pdf.cell(0, 7, f"VIIKKORAPORTTI - VIIKKO {report.week_number} / {report.year}", align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2)
 
     # ── Meta block ─────────────────────────────────────────────
@@ -60,7 +77,7 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
 
     # ── Table header ───────────────────────────────────────────
     headers = ["Paiva", "Tunnit", "m/m2", "Tyoalue", "Tyovaihe / Tyonkuvaus"]
-    pdf.set_font("Helvetica", "B", 8)
+    _set_font(pdf, "B", 8)
     pdf.set_fill_color(44, 62, 80)
     pdf.set_text_color(255, 255, 255)
     for w, h in zip(col_w, headers):
@@ -101,19 +118,19 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
             else:
                 day_border = "LR"       # no top/bottom
 
-            pdf.set_font("Helvetica", "", 8)
+            _set_font(pdf, "", 8)
             pdf.cell(DAY_W, ROW_H, "", border=day_border, fill=fill)
             pdf.set_xy(x0 + DAY_W, y0)   # advance X past day col, keep Y
 
             # ── Overlay day name + date on first sub-row only ──
             if is_first:
                 pdf.set_xy(x0 + 1.5, y0 + 0.5)
-                pdf.set_font("Helvetica", "B", 7)
+                _set_font(pdf, "B", 7)
                 pdf.set_text_color(0, 0, 0)
                 pdf.cell(DAY_W - 3, 3, day)
 
                 pdf.set_xy(x0 + 1.5, y0 + 3.5)
-                pdf.set_font("Helvetica", "", 6)
+                _set_font(pdf, "", 6)
                 pdf.set_text_color(120, 120, 120)
                 pdf.cell(DAY_W - 3, 3, dates[day])
                 pdf.set_text_color(0, 0, 0)
@@ -124,7 +141,7 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
             if entry:
                 hours_str   = entry.hours       if entry.hours       else "-"
                 area_str    = entry.area        if entry.area        else "-"
-                objects_str = entry.objects     if entry.objects     else "-"
+                objects_str = (entry.objects_fi or entry.objects) if (entry.objects_fi or entry.objects) else "-"
                 if entry.work_code:
                     wc_desc  = work_code_map.get(entry.work_code, "")
                     tyovaihe = f"{entry.work_code} - {wc_desc}" if wc_desc else str(entry.work_code)
@@ -139,17 +156,17 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
             else:
                 hours_str = area_str = objects_str = tyovaihe = "-"
 
-            pdf.set_font("Helvetica", "", 8)
+            _set_font(pdf, "", 8)
             for w, v in zip(col_w[1:], [hours_str, area_str, objects_str, tyovaihe]):
                 pdf.cell(w, ROW_H, str(v), border=1, fill=fill)
             pdf.ln()
             row_num += 1
 
-    # ── Summary row ────────────────────────────────────────────
+    # ── Summary row ──────────────────────────────────────────────────
     def fmt(n: float) -> str:
         return str(int(n)) if n == int(n) else str(round(n, 2))
 
-    pdf.set_font("Helvetica", "B", 8)
+    _set_font(pdf, "B", 8)
     pdf.set_fill_color(220, 228, 237)
     pdf.set_text_color(0, 0, 0)
     for w, v in zip(col_w, ["Yhteensa", fmt(total_hours), fmt(total_area), "", ""]):
@@ -160,17 +177,17 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
     used_codes = sorted({e.work_code for e in report.entries if e.work_code})
     if used_codes:
         pdf.ln(3)
-        pdf.set_font("Helvetica", "B", 8)
+        _set_font(pdf, "B", 8)
         pdf.set_text_color(44, 62, 80)
-        pdf.cell(0, 4, "Tyovaihe:", ln=True)
-        pdf.set_font("Helvetica", "", 8)
+        pdf.cell(0, 4, "Tyovaihe:", new_x="LMARGIN", new_y="NEXT")
+        _set_font(pdf, "", 8)
         pdf.set_text_color(0, 0, 0)
         for c in used_codes:
-            pdf.cell(0, 4, f"  {c} = {work_code_map.get(c, '?')}", ln=True)
+            pdf.cell(0, 4, f"  {c} = {work_code_map.get(c, '?')}", new_x="LMARGIN", new_y="NEXT")
 
-    # ── Footer ────────────────────────────────────────────────
+    # ── Footer ────────────────────────────────────────────────────
     pdf.set_y(-14)
-    pdf.set_font("Helvetica", "I", 7)
+    _set_font(pdf, "I", 7)
     pdf.set_text_color(160, 160, 160)
     pdf.cell(0, 5, "DoneGo / Urakka Work Tracker", align="R")
 
