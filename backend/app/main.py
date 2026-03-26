@@ -12,7 +12,7 @@ from app.models.work_code import WorkCode
 from app.routers import auth, reports, work_codes, projects, stats
 
 DEFAULT_WORK_CODES = [
-    (1, "Jalkojen poraus"),
+    (1, "Jalkojen poraus/asennus"),
     (2, "Rungon asennus ja suoristus"),
     (3, "Villan asennus"),
     (4, "Kipsilevyjen asennus"),
@@ -28,6 +28,8 @@ async def lifespan(app: FastAPI):
         ("work_entries", "objects", "VARCHAR"),
         ("work_entries", "description", "VARCHAR"),
         ("weekly_reports", "project_id", "INTEGER"),
+        ("work_codes", "description_fi", "VARCHAR"),
+        ("work_entries", "objects_fi", "VARCHAR"),
     ]
     with engine.connect() as conn:
         for table, col, col_type in _new_columns_work_entries:
