@@ -8,60 +8,65 @@
       >
         <div class="modal-box modal-box--form" role="dialog" aria-modal="true">
           <h3 class="modal-title">
-            {{ isEdit ? "Muokkaa projektia" : "Uusi projekti" }}
+            {{
+              isEdit ? t("projectForm.titleEdit") : t("projectForm.titleCreate")
+            }}
           </h3>
 
           <div class="project-form">
             <div class="project-form__field">
-              <label>Projekti-ID</label>
+              <label>{{ t("projectForm.idLabel") }}</label>
               <input
                 v-model="draft.project_code"
                 type="text"
-                placeholder="PRJ-001"
+                :placeholder="t('projectForm.idPlaceholder')"
               />
             </div>
             <div class="project-form__field project-form__field--full">
-              <label>Projektin nimi <span class="required">*</span></label>
+              <label
+                >{{ t("projectForm.nameLabel") }}
+                <span class="required">*</span></label
+              >
               <input
                 v-model="draft.name"
                 type="text"
-                placeholder="Projektin nimi"
+                :placeholder="t('projectForm.namePlaceholder')"
                 :class="{ 'input--error': nameError }"
               />
             </div>
             <div class="project-form__field project-form__field--full">
-              <label>Osoite</label>
+              <label>{{ t("projectForm.addressLabel") }}</label>
               <input
                 v-model="draft.address"
                 type="text"
-                placeholder="Katuosoite, kaupunki"
+                :placeholder="t('projectForm.addressPlaceholder')"
               />
             </div>
             <div class="project-form__field">
-              <label>Pääurakoitsija</label>
+              <label>{{ t("projectForm.generalCompanyLabel") }}</label>
               <input
                 v-model="draft.general_company"
                 type="text"
-                placeholder="Yleisurakoitsijan nimi"
+                :placeholder="t('projectForm.generalCompanyPlaceholder')"
               />
             </div>
             <div class="project-form__field">
-              <label>Työnantaja</label>
+              <label>{{ t("projectForm.employerLabel") }}</label>
               <input
                 v-model="draft.employer"
                 type="text"
-                placeholder="Oma työnantaja"
+                :placeholder="t('projectForm.employerPlaceholder')"
               />
             </div>
           </div>
 
           <p v-if="nameError" class="field-error">
-            Projektin nimi on pakollinen.
+            {{ t("projectForm.nameRequired") }}
           </p>
 
           <div class="modal-actions">
             <button class="btn btn--outline" @click="$emit('cancel')">
-              Peruuta
+              {{ t("projectForm.cancel") }}
             </button>
             <button
               class="btn btn--primary"
@@ -70,7 +75,11 @@
             >
               <LoaderIcon v-if="loading" :size="14" class="spin" />
               {{
-                loading ? "Tallennetaan…" : isEdit ? "Tallenna" : "Luo projekti"
+                loading
+                  ? t("projectForm.saving")
+                  : isEdit
+                    ? t("projectForm.saveChanges")
+                    : t("projectForm.create")
               }}
             </button>
           </div>
@@ -82,7 +91,10 @@
 
 <script setup>
 import { ref, watch, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { LoaderIcon } from "lucide-vue-next";
+
+const { t } = useI18n();
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

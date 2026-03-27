@@ -4,58 +4,59 @@
       <div class="auth-card__logo">
         <img src="/logo.svg" alt="DoneGo" class="auth-logo" />
       </div>
-      <p class="auth-card__subtitle">Create your account</p>
+      <p class="auth-card__subtitle">{{ t("register.subtitle") }}</p>
 
       <form class="auth-form" @submit.prevent="handleRegister">
         <div class="form-row">
           <div class="form-group">
-            <label for="name">First Name</label>
+            <label for="name">{{ t("register.firstName") }}</label>
             <input
               id="name"
               v-model="form.name"
               type="text"
               required
-              placeholder="John"
+              :placeholder="t('register.firstNamePlaceholder')"
             />
           </div>
           <div class="form-group">
-            <label for="surname">Last Name</label>
+            <label for="surname">{{ t("register.lastName") }}</label>
             <input
               id="surname"
               v-model="form.surname"
               type="text"
               required
-              placeholder="Doe"
+              :placeholder="t('register.lastNamePlaceholder')"
             />
           </div>
         </div>
 
         <div class="form-group">
-          <label for="email">Email</label>
+          <label for="email">{{ t("register.email") }}</label>
           <input
             id="email"
             v-model="form.email"
             type="email"
             required
             autocomplete="email"
-            placeholder="you@example.com"
+            :placeholder="t('register.emailPlaceholder')"
           />
         </div>
 
         <div class="form-group">
-          <label for="phone"
-            >Phone <span class="optional">(optional)</span></label
-          >
+          <label for="phone">
+            {{ t("register.phone") }}
+            <span class="optional">{{ t("register.phoneOptional") }}</span>
+          </label>
           <input
             id="phone"
             v-model="form.phone"
             type="tel"
-            placeholder="+358 40 123 4567"
+            :placeholder="t('register.phonePlaceholder')"
           />
         </div>
 
         <div class="form-group">
-          <label for="password">Password</label>
+          <label for="password">{{ t("register.password") }}</label>
           <input
             id="password"
             v-model="form.password"
@@ -63,7 +64,7 @@
             required
             minlength="6"
             autocomplete="new-password"
-            placeholder="At least 6 characters"
+            :placeholder="t('register.passwordHint')"
           />
         </div>
 
@@ -74,13 +75,13 @@
           class="btn btn--primary btn--full"
           :disabled="loading"
         >
-          {{ loading ? "Creating…" : "Create Account" }}
+          {{ loading ? t("register.submitting") : t("register.submit") }}
         </button>
       </form>
 
       <p class="auth-card__footer">
-        Already have an account?
-        <RouterLink to="/login">Sign In</RouterLink>
+        {{ t("register.haveAccount") }}
+        <RouterLink to="/login">{{ t("register.signIn") }}</RouterLink>
       </p>
     </div>
   </div>
@@ -88,9 +89,11 @@
 
 <script setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../stores/auth";
 import { useRouter } from "vue-router";
 
+const { t } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
 
@@ -106,7 +109,7 @@ async function handleRegister() {
     await auth.login(form.value.email, form.value.password);
     router.push("/dashboard");
   } catch (e) {
-    error.value = e.response?.data?.detail || "Registration failed. Try again.";
+    error.value = e.response?.data?.detail || t("register.error");
   } finally {
     loading.value = false;
   }

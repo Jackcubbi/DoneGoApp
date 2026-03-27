@@ -1,31 +1,31 @@
 <template>
   <div class="stats-page">
     <div class="stats-page__header">
-      <h1>Statistiikka</h1>
+      <h1>{{ t("stats.title") }}</h1>
       <p class="text-muted">
-        Yhteenveto kaikista tallennetuista ja lähetetyistä raporteista
+        {{ t("stats.description") }}
       </p>
     </div>
 
-    <div v-if="loading" class="loading">Ladataan tilastoja…</div>
+    <div v-if="loading" class="loading">{{ t("stats.loading") }}</div>
 
     <template v-else>
       <!-- Summary cards -->
       <div class="dashboard__stats project-stats" style="margin-bottom: 2rem">
         <div class="stat-card">
-          <span class="stat-card__label">Tunnit yhteensä</span>
+          <span class="stat-card__label">{{ t("stats.totalHours") }}</span>
           <span class="stat-card__value">{{ summary.total_hours ?? 0 }}</span>
         </div>
         <div class="stat-card">
-          <span class="stat-card__label">m² yhteensä</span>
+          <span class="stat-card__label">{{ t("stats.totalArea") }}</span>
           <span class="stat-card__value">{{ summary.total_area ?? 0 }}</span>
         </div>
         <div class="stat-card">
-          <span class="stat-card__label">Raportteja</span>
+          <span class="stat-card__label">{{ t("stats.reports") }}</span>
           <span class="stat-card__value">{{ summary.report_count ?? 0 }}</span>
         </div>
         <div class="stat-card">
-          <span class="stat-card__label">Projekteja</span>
+          <span class="stat-card__label">{{ t("stats.projects") }}</span>
           <span class="stat-card__value">{{ summary.project_count ?? 0 }}</span>
         </div>
       </div>
@@ -33,28 +33,28 @@
       <!-- Hours by week -->
       <div class="stats-card">
         <div class="stats-card__header">
-          <h2 class="stats-card__title">Tunnit viikottain</h2>
-          <div class="week-filters" v-if="byWeek.length">
+          <h2 class="stats-card__title">{{ t("stats.dailyChart") }}</h2>
+          <div class="week-filters" v-if="byDay.length">
             <!-- Mode toggle -->
             <div class="btn-group">
               <button
                 :class="['btn--xs', { active: filterMode === 'preset' }]"
                 @click="filterMode = 'preset'"
               >
-                Pikavalinta
+                {{ t("stats.preset") }}
               </button>
               <button
                 :class="['btn--xs', { active: filterMode === 'range' }]"
                 @click="filterMode = 'range'"
               >
-                Aikaväli
+                {{ t("stats.range") }}
               </button>
             </div>
 
             <!-- Preset controls -->
             <template v-if="filterMode === 'preset'">
-              <select v-model="weekYear" class="filter-select">
-                <option :value="null">Kaikki vuodet</option>
+              <select v-model="dayYear" class="filter-select">
+                <option :value="null">{{ t("stats.allYears") }}</option>
                 <option v-for="y in availableYears" :key="y" :value="y">
                   {{ y }}
                 </option>
@@ -63,8 +63,8 @@
                 <button
                   v-for="opt in LIMIT_OPTIONS"
                   :key="opt.value"
-                  :class="['btn--xs', { active: weekLimit === opt.value }]"
-                  @click="weekLimit = opt.value"
+                  :class="['btn--xs', { active: dayLimit === opt.value }]"
+                  @click="dayLimit = opt.value"
                 >
                   {{ opt.label }}
                 </button>
@@ -74,81 +74,81 @@
             <!-- Range controls -->
             <div v-else class="range-inputs">
               <input
-                type="week"
+                type="date"
                 v-model="rangeFrom"
                 class="filter-input-week"
               />
               <span class="range-sep">–</span>
-              <input type="week" v-model="rangeTo" class="filter-input-week" />
+              <input type="date" v-model="rangeTo" class="filter-input-week" />
             </div>
 
             <!-- Metric toggle (always visible) -->
             <div class="btn-group">
               <button
-                :class="['btn--xs', { active: weekMetric === 'hours' }]"
-                @click="weekMetric = 'hours'"
+                :class="['btn--xs', { active: dayMetric === 'hours' }]"
+                @click="dayMetric = 'hours'"
               >
-                h
+                {{ t("stats.hours") }}
               </button>
               <button
-                :class="['btn--xs', { active: weekMetric === 'area' }]"
-                @click="weekMetric = 'area'"
+                :class="['btn--xs', { active: dayMetric === 'area' }]"
+                @click="dayMetric = 'area'"
               >
-                m²
+                {{ t("stats.area") }}
               </button>
             </div>
           </div>
         </div>
-        <div v-if="processedWeekData.length" class="stats-card__chart">
-          <Line :data="weekChartData" :options="lineOptions" />
+        <div v-if="processedDayData.length" class="stats-card__chart">
+          <Line :data="dayChartData" :options="lineOptions" />
         </div>
-        <p v-else class="text-muted">Ei tallennettuja raportteja vielä.</p>
+        <p v-else class="text-muted">{{ t("stats.noReports") }}</p>
       </div>
 
       <div class="stats-charts-row">
         <!-- Hours by project -->
         <div class="stats-card" v-if="byProject.length">
-          <h2 class="stats-card__title">Tunnit projekteittain</h2>
+          <h2 class="stats-card__title">{{ t("stats.byProject") }}</h2>
           <div class="stats-card__chart stats-card__chart--doughnut">
             <Doughnut :data="projectChartData" :options="doughnutOptions" />
           </div>
         </div>
         <div class="stats-card stats-card--empty" v-else>
-          <h2 class="stats-card__title">Tunnit projekteittain</h2>
-          <p class="text-muted">Ei projektidataa.</p>
+          <h2 class="stats-card__title">{{ t("stats.byProject") }}</h2>
+          <p class="text-muted">{{ t("stats.noProjectData") }}</p>
         </div>
 
         <!-- Hours by work code -->
         <div class="stats-card" v-if="byWorkcode.length">
-          <h2 class="stats-card__title">Tunnit työkoodeittain</h2>
+          <h2 class="stats-card__title">{{ t("stats.byWorkCode") }}</h2>
           <div class="stats-card__chart stats-card__chart--doughnut">
             <Doughnut :data="workcodeChartData" :options="doughnutOptions" />
           </div>
         </div>
         <div class="stats-card stats-card--empty" v-else>
-          <h2 class="stats-card__title">Tunnit työkoodeittain</h2>
-          <p class="text-muted">Ei työkoodidataa.</p>
+          <h2 class="stats-card__title">{{ t("stats.byWorkCode") }}</h2>
+          <p class="text-muted">{{ t("stats.noWorkCodeData") }}</p>
         </div>
       </div>
 
       <!-- Status breakdown -->
       <div class="stats-card">
-        <h2 class="stats-card__title">Raporttien tila</h2>
+        <h2 class="stats-card__title">{{ t("stats.reportStatus") }}</h2>
         <div class="stats-status-row">
           <div class="stats-status-item">
-            <span class="badge badge--draft">draft</span>
+            <span class="badge badge--draft">{{ t("status.draft") }}</span>
             <span class="stats-status-item__count">{{
               summary.status_counts?.draft ?? 0
             }}</span>
           </div>
           <div class="stats-status-item">
-            <span class="badge badge--saved">saved</span>
+            <span class="badge badge--saved">{{ t("status.saved") }}</span>
             <span class="stats-status-item__count">{{
               summary.status_counts?.saved ?? 0
             }}</span>
           </div>
           <div class="stats-status-item">
-            <span class="badge badge--sent">sent</span>
+            <span class="badge badge--sent">{{ t("status.sent") }}</span>
             <span class="stats-status-item__count">{{
               summary.status_counts?.sent ?? 0
             }}</span>
@@ -161,6 +161,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { Line, Doughnut } from "vue-chartjs";
 import {
   Chart as ChartJS,
@@ -188,81 +189,95 @@ ChartJS.register(
   Filler,
 );
 
+const { t } = useI18n();
 const loading = ref(true);
 const summary = ref({});
-const byWeek = ref([]);
+const byDay = ref([]);
 const byProject = ref([]);
 const byWorkcode = ref([]);
 
-// ── Week chart filters ──────────────────────────────────────
+// --- Daily chart filters ---
 const filterMode = ref("preset"); // 'preset' | 'range'
-const weekYear = ref(null);
-const weekLimit = ref(5);
-const weekMetric = ref("hours");
+const dayYear = ref(null);
+const dayLimit = ref(30); // default = 1 kk (30 days)
+const dayMetric = ref("hours");
 const rangeFrom = ref("");
 const rangeTo = ref("");
 
-// Seed range inputs with the full data span when switching to Aikaväli
+// Seed range inputs with full data span when switching to Aikaväli
 watch(filterMode, (mode) => {
-  if (mode === "range" && byWeek.value.length) {
-    const labels = byWeek.value.map((d) => d.label);
-    rangeFrom.value = labels[0].replace("-V", "-W");
-    rangeTo.value = labels[labels.length - 1].replace("-V", "-W");
+  if (mode === "range" && byDay.value.length) {
+    rangeFrom.value = byDay.value[0].label;
+    rangeTo.value = byDay.value[byDay.value.length - 1].label;
   }
 });
 
 const LIMIT_OPTIONS = [
-  { label: "2 vk", value: 2 },
-  { label: "4 vk", value: 4 },
-  { label: "1 kk", value: 5 },
-  { label: "1 v", value: 52 },
+  { label: "2 vk", value: 14 },
+  { label: "4 vk", value: 28 },
+  { label: "1 kk", value: 30 },
+  { label: "1 v", value: 365 },
   { label: "Kaikki", value: 0 },
 ];
 
 const availableYears = computed(() =>
-  [...new Set(byWeek.value.map((d) => parseInt(d.label.split("-")[0])))].sort(
+  [...new Set(byDay.value.map((d) => d.label.slice(0, 4)))].sort(
     (a, b) => b - a,
   ),
 );
 
-const filteredByWeek = computed(() => {
+const filteredByDay = computed(() => {
   if (filterMode.value === "range") {
-    const from = rangeFrom.value.replace("-W", "-V");
-    const to = rangeTo.value.replace("-W", "-V");
-    return byWeek.value.filter(
+    const from = rangeFrom.value;
+    const to = rangeTo.value;
+    return byDay.value.filter(
       (d) => (!from || d.label >= from) && (!to || d.label <= to),
     );
   }
-  let data = byWeek.value;
-  if (weekYear.value !== null) {
-    data = data.filter((d) => d.label.startsWith(String(weekYear.value)));
+  let data = byDay.value;
+  if (dayYear.value !== null) {
+    data = data.filter((d) => d.label.startsWith(String(dayYear.value)));
   }
-  return weekLimit.value > 0 ? data.slice(-weekLimit.value) : data;
+  return dayLimit.value > 0 ? data.slice(-dayLimit.value) : data;
 });
 
-// Convert ISO week label "2026-V13" to "2026-03" (month of the Monday of that week)
-function isoWeekToMonth(yearStr, weekStr) {
-  const year = parseInt(yearStr);
-  const week = parseInt(weekStr);
-  const jan4 = new Date(year, 0, 4);
-  const dayOfWeek = (jan4.getDay() + 6) % 7; // 0=Mon
-  const monday = new Date(jan4);
-  monday.setDate(jan4.getDate() - dayOfWeek + (week - 1) * 7);
-  return `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}`;
+// Convert "YYYY-MM-DD" -> ISO week label "YYYY-VNN"
+function dateToIsoWeek(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  const tmp = new Date(d);
+  tmp.setDate(tmp.getDate() + 3 - ((tmp.getDay() + 6) % 7));
+  const week1 = new Date(tmp.getFullYear(), 0, 4);
+  const weekNum =
+    1 +
+    Math.round(((tmp - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+  return `${tmp.getFullYear()}-V${String(weekNum).padStart(2, "0")}`;
 }
 
-// Aggregated + relabelled data based on active period selector
-const processedWeekData = computed(() => {
-  const raw = filteredByWeek.value;
+// "YYYY-MM-DD" -> short Finnish display label
+function dayLabel(dateStr, limit) {
+  const [, mm, dd] = dateStr.split("-");
+  if (limit <= 14) {
+    // 2 vk: "Ma 23.3", include weekday name
+    const names = ["Su", "Ma", "Ti", "Ke", "To", "Pe", "La"];
+    const name = names[new Date(dateStr + "T12:00:00").getDay()];
+    return `${name} ${parseInt(dd)}.${parseInt(mm)}`;
+  }
+  return `${parseInt(dd)}.${parseInt(mm)}.`;
+}
 
-  // Range mode: show raw week labels, no aggregation
-  if (filterMode.value === "range") return raw;
+const processedDayData = computed(() => {
+  const raw = filteredByDay.value;
 
-  // 1 v or Kaikki → aggregate by year
-  if (weekLimit.value === 52 || weekLimit.value === 0) {
+  // Range mode -> raw days, short label
+  if (filterMode.value === "range") {
+    return raw.map((d) => ({ ...d, label: dayLabel(d.label, 0) }));
+  }
+
+  // Kaikki -> aggregate by year
+  if (dayLimit.value === 0) {
     const map = {};
     raw.forEach((d) => {
-      const year = d.label.split("-")[0];
+      const year = d.label.slice(0, 4);
       if (!map[year]) map[year] = { label: year, hours: 0, area: 0 };
       map[year].hours += d.hours;
       map[year].area += d.area;
@@ -274,15 +289,15 @@ const processedWeekData = computed(() => {
     }));
   }
 
-  // 1 kk → aggregate by month (YYYY-MM)
-  if (weekLimit.value === 5) {
+  // 1 v -> aggregate by ISO week
+  if (dayLimit.value === 365) {
     const map = {};
     raw.forEach((d) => {
-      const [yearStr, weekStr] = d.label.split("-V");
-      const month = isoWeekToMonth(yearStr, weekStr);
-      if (!map[month]) map[month] = { label: month, hours: 0, area: 0 };
-      map[month].hours += d.hours;
-      map[month].area += d.area;
+      const wk = dateToIsoWeek(d.label);
+      if (!map[wk])
+        map[wk] = { label: wk.replace(/^\d{4}-/, ""), hours: 0, area: 0 };
+      map[wk].hours += d.hours;
+      map[wk].area += d.area;
     });
     return Object.values(map).map((v) => ({
       ...v,
@@ -291,11 +306,11 @@ const processedWeekData = computed(() => {
     }));
   }
 
-  // 2 vk / 4 vk → strip year, show "V13", "V14" …
-  return raw.map((d) => ({ ...d, label: d.label.replace(/^\d{4}-/, "") }));
+  // 2 vk / 4 vk / 1 kk -> raw days with short Finnish labels
+  return raw.map((d) => ({ ...d, label: dayLabel(d.label, dayLimit.value) }));
 });
 
-// Colour palette matching the app's $primary / design tokens
+// --- Chart configs ---
 const PALETTE = [
   "#00c793",
   "#3b82f6",
@@ -311,34 +326,34 @@ const PALETTE = [
   "#84cc16",
 ];
 
-const METRIC_CONFIG = {
+const METRIC_CONFIG = computed(() => ({
   hours: {
-    label: "Tunnit (h)",
+    label: `${t("stats.totalHours")} (h)`,
     color: "#00c793",
     bg: "rgba(0, 199, 147, 0.15)",
   },
   area: {
-    label: "Pinta-ala (m²)",
+    label: `${t("stats.totalArea")} (m/m²)`,
     color: "#3b82f6",
     bg: "rgba(59, 130, 246, 0.15)",
   },
-};
+}));
 
-const weekChartData = computed(() => {
-  const cfg = METRIC_CONFIG[weekMetric.value];
+const dayChartData = computed(() => {
+  const cfg = METRIC_CONFIG.value[dayMetric.value];
   return {
-    labels: processedWeekData.value.map((d) => d.label),
+    labels: processedDayData.value.map((d) => d.label),
     datasets: [
       {
         label: cfg.label,
-        data: processedWeekData.value.map((d) => d[weekMetric.value]),
+        data: processedDayData.value.map((d) => d[dayMetric.value]),
         borderColor: cfg.color,
         backgroundColor: cfg.bg,
         borderWidth: 2.5,
         pointBackgroundColor: cfg.color,
         pointBorderColor: "#fff",
         pointBorderWidth: 2,
-        pointRadius: 5,
+        pointRadius: 4,
         pointHoverRadius: 7,
         tension: 0.35,
         fill: true,
@@ -372,16 +387,13 @@ const workcodeChartData = computed(() => ({
 const lineOptions = {
   responsive: true,
   maintainAspectRatio: false,
-  interaction: {
-    mode: "index",
-    intersect: false,
-  },
+  interaction: { mode: "index", intersect: false },
   plugins: {
     legend: { display: false },
     tooltip: {
       callbacks: {
         label: (ctx) =>
-          weekMetric.value === "hours"
+          dayMetric.value === "hours"
             ? ` ${ctx.parsed.y} h`
             : ` ${ctx.parsed.y} m²`,
       },
@@ -394,7 +406,12 @@ const lineOptions = {
       grid: { color: "#dfe7ef" },
     },
     x: {
-      ticks: { color: "#495057", maxRotation: 45 },
+      ticks: {
+        color: "#495057",
+        maxRotation: 45,
+        autoSkip: true,
+        maxTicksLimit: 20,
+      },
       grid: { display: false },
     },
   },
@@ -417,17 +434,16 @@ const doughnutOptions = {
 };
 
 onMounted(async () => {
-  const [s, w, p, wc] = await Promise.all([
+  const [s, d, p, wc] = await Promise.all([
     api.get("/stats/summary"),
-    api.get("/stats/by-week"),
+    api.get("/stats/by-day"),
     api.get("/stats/by-project"),
     api.get("/stats/by-workcode"),
   ]);
   summary.value = s.data;
-  byWeek.value = w.data;
+  byDay.value = d.data;
   byProject.value = p.data;
   byWorkcode.value = wc.data;
   loading.value = false;
 });
 </script>
-

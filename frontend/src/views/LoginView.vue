@@ -4,23 +4,23 @@
       <div class="auth-card__logo">
         <img src="/logo.svg" alt="DoneGo" class="auth-logo" />
       </div>
-      <p class="auth-card__subtitle">Kirjaudu sisään tilillesi</p>
+      <p class="auth-card__subtitle">{{ t("login.subtitle") }}</p>
 
       <form class="auth-form" @submit.prevent="handleLogin">
         <div class="form-group">
-          <label for="email">Sähköposti</label>
+          <label for="email">{{ t("login.email") }}</label>
           <input
             id="email"
             v-model="form.email"
             type="email"
             required
             autocomplete="email"
-            placeholder="you@example.com"
+            :placeholder="t('login.emailPlaceholder')"
           />
         </div>
 
         <div class="form-group">
-          <label for="password">Salasana</label>
+          <label for="password">{{ t("login.password") }}</label>
           <input
             id="password"
             v-model="form.password"
@@ -38,13 +38,13 @@
           class="btn btn--primary btn--full"
           :disabled="loading"
         >
-          {{ loading ? "Kirjaudutaan sisään…" : "Kirjaudu sisään" }}
+          {{ loading ? t("login.submitting") : t("login.submit") }}
         </button>
       </form>
 
       <p class="auth-card__footer">
-        Ei tiliä?
-        <RouterLink to="/register">Luo tili</RouterLink>
+        {{ t("login.noAccount") }}
+        <RouterLink to="/register">{{ t("login.createAccount") }}</RouterLink>
       </p>
     </div>
   </div>
@@ -52,9 +52,11 @@
 
 <script setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../stores/auth";
 import { useRouter } from "vue-router";
 
+const { t } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
 
@@ -69,9 +71,7 @@ async function handleLogin() {
     await auth.login(form.value.email, form.value.password);
     router.push("/dashboard");
   } catch (e) {
-    error.value =
-      e.response?.data?.detail ||
-      "Kirjautuminen epäonnistui. Tarkista tunnistetietosi.";
+    error.value = e.response?.data?.detail || t("login.error");
   } finally {
     loading.value = false;
   }

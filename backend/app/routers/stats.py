@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -173,3 +175,60 @@ def get_by_workcode(
         {"label": k, "hours": round(v, 2)}
         for k, v in sorted(code_map.items(), key=lambda x: -x[1])
     ]
+
+
+# Finnish weekday abbreviation → offset from Monday (0=Mon … 6=Sun)
+_DAY_OFFSETS = {"Ma": 0, "Ti": 1, "Ke": 2, "To": 3, "Pe": 4, "La": 5, "Su": 6}
+
+
+@router.get("/by-day")
+def get_by_day(
+    year: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Hours and area totals grouped by calendar day (YYYY-MM-DD)."""
+    filters = [
+        WeeklyReport.user_id == current_user.id,
+        WeeklyReport.status.in_(["saved", "sent"]),
+    ]
+    if year is not None:
+        filters.append(WeeklyReport.year == year)
+
+    reports = (
+        db.query(WeeklyReport)
+        .filter(*filters)
+        .order_by(WeeklyReport.year.asc(), WeeklyReport.week_number.asc())
+        .all()
+    )
+
+    day_map: dict[str, dict] = {}
+    for report in reports:
+        try:
+            monday = date.fromisocalendar(report.year, report.week_number, 1)
+        except (ValueError, AttributeError):
+            continue
+        for entry in report.entries:
+            offset = _DAY_OFFSETS.get(entry.day, -1)
+            if offset < 0:
+                continue
+            d = monday + timedelta(days=offset)
+            key = d.isoformat()  # "2026-03-23"
+            if key not in day_map:
+                day_map[key] = {"label": key, "hours": 0.0, "area": 0.0}
+            try:
+                day_map[key]["hours"] += float(entry.hours or 0)
+            except (TypeError, ValueError):
+                pass
+            try:
+                day_map[key]["area"] += float(entry.area or 0)
+            except (TypeError, ValueError):
+                pass
+
+    return sorted(
+        [
+            {**v, "hours": round(v["hours"], 2), "area": round(v["area"], 2)}
+            for v in day_map.values()
+        ],
+        key=lambda x: x["label"],
+    )

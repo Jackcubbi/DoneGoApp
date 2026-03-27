@@ -3,69 +3,74 @@
     <div class="project-edit__header">
       <RouterLink :to="`/projects/${projectId}`" class="back-link">
         <ArrowLeftIcon />
-        <p>Projekti</p>
+        <p>{{ t("projectForm.backToProject") }}</p>
       </RouterLink>
-      <h1>Muokkaa projektia</h1>
+      <h1>{{ t("projectForm.titleEdit") }}</h1>
     </div>
 
     <div v-if="notFound" class="empty-state">
-      <p>Projektia ei löydy.</p>
+      <p>{{ t("projectForm.notFound") }}</p>
       <RouterLink
         to="/dashboard"
         class="btn btn--outline"
         style="margin-top: 16px"
       >
-        Palaa työpöydälle
+        {{ t("projectForm.backToHome") }}
       </RouterLink>
     </div>
 
     <div v-else class="project-edit__card">
       <div class="form-row">
         <div class="form-group">
-          <label>Projekti-ID</label>
+          <label>{{ t("projectForm.idLabel") }}</label>
           <input
             v-model="form.project_code"
             type="text"
-            placeholder="PRJ-001"
+            :placeholder="t('projectForm.idPlaceholder')"
           />
         </div>
         <div class="form-group">
-          <label>Projektin nimi <span class="required">*</span></label>
+          <label
+            >{{ t("projectForm.nameLabel") }}
+            <span class="required">*</span></label
+          >
           <input
             v-model="form.name"
             type="text"
-            placeholder="Kirjoita projektin nimi"
+            :placeholder="t('projectForm.namePlaceholder')"
             :class="{ 'input--error': nameError }"
             @input="nameError = false"
           />
-          <span v-if="nameError" class="field-error">Nimi on pakollinen.</span>
+          <span v-if="nameError" class="field-error">{{
+            t("projectForm.nameRequired")
+          }}</span>
         </div>
       </div>
 
       <div class="form-group">
-        <label>Osoite</label>
+        <label>{{ t("projectForm.addressLabel") }}</label>
         <input
           v-model="form.address"
           type="text"
-          placeholder="Katuosoite, kaupunki"
+          :placeholder="t('projectForm.addressPlaceholder')"
         />
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label>Pääurakoitsija</label>
+          <label>{{ t("projectForm.generalCompanyLabel") }}</label>
           <input
             v-model="form.general_company"
             type="text"
-            placeholder="Yleisurakoitsijan nimi"
+            :placeholder="t('projectForm.generalCompanyPlaceholder')"
           />
         </div>
         <div class="form-group">
-          <label>Työnantaja</label>
+          <label>{{ t("projectForm.employerLabel") }}</label>
           <input
             v-model="form.employer"
             type="text"
-            placeholder="Oma työnantaja"
+            :placeholder="t('projectForm.employerPlaceholder')"
           />
         </div>
       </div>
@@ -74,11 +79,11 @@
 
       <div class="project-edit__actions">
         <RouterLink :to="`/projects/${projectId}`" class="btn btn--outline">
-          Peruuta
+          {{ t("projectForm.cancel") }}
         </RouterLink>
         <button class="btn btn--primary" :disabled="saving" @click="handleSave">
           <LoaderIcon v-if="saving" :size="14" class="spin" />
-          {{ saving ? "Tallennetaan…" : "Tallenna muutokset" }}
+          {{ saving ? t("projectForm.saving") : t("projectForm.saveChanges") }}
         </button>
       </div>
     </div>
@@ -87,10 +92,12 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { ArrowLeftIcon, LoaderIcon } from "lucide-vue-next";
 import { useRoute, useRouter } from "vue-router";
 import { useProjectsStore } from "../stores/projects";
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const store = useProjectsStore();
@@ -121,8 +128,7 @@ async function handleSave() {
     await store.updateProject(projectId.value, form.value);
     router.replace(`/projects/${projectId.value}`);
   } catch (e) {
-    error.value =
-      e.response?.data?.detail || "Projektin tallentaminen epäonnistui.";
+    error.value = e.response?.data?.detail || t("projectForm.errorSave");
   } finally {
     saving.value = false;
   }
