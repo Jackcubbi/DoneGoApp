@@ -3,58 +3,63 @@
     <div class="project-edit__header">
       <RouterLink to="/dashboard" class="back-link">
         <ArrowLeftIcon />
-        <p>Työpöytä</p>
+        <p>{{ t("projectForm.backToDashboard") }}</p>
       </RouterLink>
-      <h1>Uusi projekti</h1>
+      <h1>{{ t("projectForm.titleCreate") }}</h1>
     </div>
 
     <div class="project-edit__card">
       <div class="form-row">
         <div class="form-group">
-          <label>Projekti-ID</label>
+          <label>{{ t("projectForm.idLabel") }}</label>
           <input
             v-model="form.project_code"
             type="text"
-            placeholder="PRJ-001"
+            :placeholder="t('projectForm.idPlaceholder')"
           />
         </div>
         <div class="form-group">
-          <label>Projektin nimi <span class="required">*</span></label>
+          <label
+            >{{ t("projectForm.nameLabel") }}
+            <span class="required">*</span></label
+          >
           <input
             v-model="form.name"
             type="text"
-            placeholder="Kirjoita projektin nimi"
+            :placeholder="t('projectForm.namePlaceholder')"
             :class="{ 'input--error': nameError }"
             @input="nameError = false"
           />
-          <span v-if="nameError" class="field-error">Nimi on pakollinen.</span>
+          <span v-if="nameError" class="field-error">{{
+            t("projectForm.nameRequired")
+          }}</span>
         </div>
       </div>
 
       <div class="form-group">
-        <label>Osoite</label>
+        <label>{{ t("projectForm.addressLabel") }}</label>
         <input
           v-model="form.address"
           type="text"
-          placeholder="Katuosoite, kaupunki"
+          :placeholder="t('projectForm.addressPlaceholder')"
         />
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label>Pääurakoitsija</label>
+          <label>{{ t("projectForm.generalCompanyLabel") }}</label>
           <input
             v-model="form.general_company"
             type="text"
-            placeholder="Yleisurakoitsijan nimi"
+            :placeholder="t('projectForm.generalCompanyPlaceholder')"
           />
         </div>
         <div class="form-group">
-          <label>Työnantaja</label>
+          <label>{{ t("projectForm.employerLabel") }}</label>
           <input
             v-model="form.employer"
             type="text"
-            placeholder="Oma työnantaja"
+            :placeholder="t('projectForm.employerPlaceholder')"
           />
         </div>
       </div>
@@ -63,11 +68,11 @@
 
       <div class="project-edit__actions">
         <RouterLink to="/dashboard" class="btn btn--outline">
-          Peruuta
+          {{ t("projectForm.cancel") }}
         </RouterLink>
         <button class="btn btn--primary" :disabled="saving" @click="handleSave">
           <LoaderIcon v-if="saving" :size="14" class="spin" />
-          {{ saving ? "Tallennetaan…" : "Luo projekti" }}
+          {{ saving ? t("projectForm.saving") : t("projectForm.create") }}
         </button>
       </div>
     </div>
@@ -76,10 +81,12 @@
 
 <script setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ArrowLeftIcon, LoaderIcon } from "lucide-vue-next";
 import { useRouter } from "vue-router";
 import { useProjectsStore } from "../stores/projects";
 
+const { t } = useI18n();
 const router = useRouter();
 const store = useProjectsStore();
 
@@ -106,7 +113,7 @@ async function handleSave() {
     const project = await store.createProject(form.value);
     router.replace(`/projects/${project.id}`);
   } catch (e) {
-    error.value = e.response?.data?.detail || "Projektin luominen epäonnistui.";
+    error.value = e.response?.data?.detail || t("projectForm.errorCreate");
   } finally {
     saving.value = false;
   }

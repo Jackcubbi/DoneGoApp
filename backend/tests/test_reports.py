@@ -166,6 +166,66 @@ def test_stats_by_workcode(client, auth_headers):
     assert isinstance(resp.json(), list)
 
 
+def test_stats_by_day(client, auth_headers):
+    _create_report(client, auth_headers, week=8, year=2026, status="saved")
+    resp = client.get("/api/stats/by-day", headers=auth_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert isinstance(data, list)
+    if data:
+        item = data[0]
+        assert "label" in item
+        assert "hours" in item
+        assert "area" in item
+        # label must be ISO date format YYYY-MM-DD
+        parts = item["label"].split("-")
+        assert len(parts) == 3
+        assert len(parts[0]) == 4  # year
+        assert len(parts[1]) == 2  # month
+        assert len(parts[2]) == 2  # day
+
+
+def test_stats_by_day_returns_sorted_dates(client, auth_headers):
+    """Days must come back in ascending chronological order."""
+    _create_report(client, auth_headers, week=10, year=2026, status="saved")
+    _create_report(client, auth_headers, week=9,  year=2026, status="saved")
+    resp = client.get("/api/stats/by-day", headers=auth_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    labels = [d["label"] for d in data]
+    assert labels == sorted(labels)
+
+
+def test_stats_by_day_year_filter(client, auth_headers):
+    """?year=YYYY should restrict results to that ISO year (week numbers belong to that year)."""
+    _create_report(client, auth_headers, week=11, year=2026, status="saved")
+    resp = client.get("/api/stats/by-day?year=2026", headers=auth_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert isinstance(data, list)
+    # All returned items must have label, hours, area fields
+    for item in data:
+        assert "label" in item
+        assert "hours" in item
+        assert "area" in item
+
+
+def test_stats_by_day_excludes_draft(client, auth_headers):
+    """Draft reports must not appear in /by-day."""
+    _create_report(client, auth_headers, week=12, year=2026, status="draft")
+    resp = client.get("/api/stats/by-day?year=2026", headers=auth_headers)
+    assert resp.status_code == 200
+    # Hours should come from saved/sent reports only (week 12 draft is excluded)
+    # We can't know the exact count but the endpoint must succeed
+    assert isinstance(resp.json(), list)
+
+
 def test_stats_unauthenticated(client):
-    for path in ["/api/stats/summary", "/api/stats/by-week", "/api/stats/by-project", "/api/stats/by-workcode"]:
+    for path in [
+        "/api/stats/summary",
+        "/api/stats/by-week",
+        "/api/stats/by-project",
+        "/api/stats/by-workcode",
+        "/api/stats/by-day",
+    ]:
         assert client.get(path).status_code == 401

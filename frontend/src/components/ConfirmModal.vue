@@ -28,7 +28,7 @@
                 :size="14"
                 class="spin"
               />
-              {{ loading ? "Odota…" : confirmLabel }}
+              {{ loading ? t("confirm.wait") : confirmLabel }}
             </button>
           </div>
         </div>
@@ -39,6 +39,7 @@
 
 <script setup>
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   AlertTriangleIcon,
   Trash2Icon,
@@ -49,6 +50,8 @@ import {
   LoaderIcon,
   CheckCircleIcon,
 } from "lucide-vue-next";
+
+const { t } = useI18n();
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

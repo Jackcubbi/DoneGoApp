@@ -12,11 +12,16 @@
       </RouterLink>
 
       <h1>
-        Viikkoraportti – Viikko {{ report?.week_number }} / {{ report?.year }}
+        {{
+          t("report.titleView", {
+            week: report?.week_number,
+            year: report?.year,
+          })
+        }}
       </h1>
     </div>
 
-    <div v-if="loading" class="loading">Ladataan raporttia…</div>
+    <div v-if="loading" class="loading">{{ t("report.loading") }}</div>
 
     <template v-else-if="report">
       <div class="report-view__meta">
@@ -87,7 +92,9 @@
           </tbody>
           <tfoot>
             <tr class="report-table__summary">
-              <td class="day-label"><strong>Yhteensä</strong></td>
+              <td class="day-label">
+                <strong>{{ t("report.total") }}</strong>
+              </td>
               <td>
                 <strong>{{ totalHours || "–" }}</strong>
               </td>
@@ -103,10 +110,10 @@
 
       <div class="report-view__actions">
         <RouterLink :to="`/reports/${report.id}/edit`" class="btn btn--outline">
-          <PencilIcon :size="15" /> Muokkaa
+          <PencilIcon :size="15" /> {{ t("report.edit") }}
         </RouterLink>
         <button class="btn btn--outline" @click="handleDownloadPdf">
-          <FileDownIcon :size="15" /> Lataa PDF
+          <FileDownIcon :size="15" /> {{ t("report.downloadPdf") }}
         </button>
         <button
           class="btn btn--primary"
@@ -117,10 +124,10 @@
           <SendIcon v-else :size="15" />
           {{
             sending
-              ? "Lähetetään…"
+              ? t("report.sending")
               : report.status === "sent"
-                ? "Lähetä uudelleen"
-                : "Lähetä WhatsApp"
+                ? t("report.sendAgain")
+                : t("report.sendWhatsApp")
           }}
         </button>
       </div>
@@ -131,9 +138,9 @@
 
   <ConfirmModal
     v-model="sendConfirmOpen"
-    title="Lähetä raportti WhatsAppiin"
-    message="Raportti lähetetään WhatsApp-ryhmään. Haluatko jatkaa?"
-    confirm-label="Lähetä"
+    :title="t('report.sendWaTitle')"
+    :message="t('report.sendWaMsg')"
+    :confirm-label="t('report.sendConfirm')"
     variant="info"
     icon="send"
     :loading="sending"
@@ -144,6 +151,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -159,6 +167,7 @@ import { useRoute } from "vue-router";
 import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 
+const { t } = useI18n();
 const route = useRoute();
 const store = useReportsStore();
 const projectsStore = useProjectsStore();

@@ -4,7 +4,7 @@
       <div>
         <RouterLink to="/dashboard" class="back-link">
           <ArrowLeftIcon :size="24" />
-          <p>Työpöytä</p>
+          <p>{{ t("project.backToDashboard") }}</p>
         </RouterLink>
         <h1>{{ project?.name }}</h1>
         <p v-if="project?.project_code" class="text-muted">
@@ -16,13 +16,13 @@
           :to="`/projects/${project?.id}/edit`"
           class="btn btn--outline"
         >
-          <PencilIcon :size="15" /> Muokkaa
+          <PencilIcon :size="15" /> {{ t("project.edit") }}
         </RouterLink>
         <RouterLink
           :to="`/reports/new?project_id=${project?.id}`"
           class="btn btn--primary"
         >
-          <PlusIcon :size="16" /> Uusi raportti
+          <PlusIcon :size="16" /> {{ t("project.newReport") }}
         </RouterLink>
       </div>
     </div>
@@ -46,25 +46,25 @@
       </div>
     </div>
 
-    <div v-if="loading" class="loading">Ladataan raportteja…</div>
+    <div v-if="loading" class="loading">{{ t("project.loading") }}</div>
 
     <template v-else>
       <!-- Always-visible stats -->
       <div class="dashboard__stats project-stats">
         <div class="stat-card">
-          <span class="stat-card__label">Tunnit yhteensä</span>
+          <span class="stat-card__label">{{ t("project.totalHours") }}</span>
           <span class="stat-card__value">{{ totalHours }}</span>
         </div>
         <div class="stat-card">
-          <span class="stat-card__label">m² yhteensä</span>
+          <span class="stat-card__label">{{ t("project.totalArea") }}</span>
           <span class="stat-card__value">{{ totalArea }}</span>
         </div>
         <div class="stat-card">
-          <span class="stat-card__label">Raportteja</span>
+          <span class="stat-card__label">{{ t("project.reports") }}</span>
           <span class="stat-card__value">{{ projectReports.length }}</span>
         </div>
         <div class="stat-card">
-          <span class="stat-card__label">Lähetetty</span>
+          <span class="stat-card__label">{{ t("project.sent") }}</span>
           <span class="stat-card__value">{{ sentCount }}</span>
         </div>
       </div>
@@ -73,13 +73,13 @@
         <div class="empty-state__icon">
           <ClipboardListIcon :size="48" stroke-width="1.2" />
         </div>
-        <p>Ei raportteja tässä projektissa.</p>
+        <p>{{ t("project.noReports") }}</p>
         <RouterLink
           :to="`/reports/new?project_id=${project?.id}`"
           class="btn btn--primary"
           style="margin-top: 16px"
         >
-          <PlusIcon :size="16" /> Luo raportti
+          <PlusIcon :size="16" /> {{ t("project.createReport") }}
         </RouterLink>
       </div>
 
@@ -95,7 +95,8 @@
         >
           <div class="report-card__header">
             <span class="report-card__week">
-              Viikko {{ report.week_number }} / {{ report.year }}
+              {{ t("project.week") }} {{ report.week_number }} /
+              {{ report.year }}
             </span>
             <span
               class="badge"
@@ -104,13 +105,11 @@
                 'badge--saved': report.status === 'saved',
                 'badge--sent': report.status === 'sent',
               }"
-              >{{ report.status }}</span
+              >{{ t("status." + report.status) }}</span
             >
           </div>
           <p class="report-card__entries">
-            {{ report.entries.length }} työmerkintä{{
-              report.entries.length === 1 ? "y" : "jä"
-            }}
+            {{ t("project.entries", report.entries.length) }}
           </p>
           <p class="report-card__date text-muted">
             {{ formatDate(report.created_at) }}
@@ -121,7 +120,7 @@
               class="btn btn--sm btn--outline"
               @click.stop
             >
-              <PencilIcon :size="13" /> Muokkaa
+              <PencilIcon :size="13" /> {{ t("project.edit2") }}
             </RouterLink>
             <button
               class="btn btn--sm btn--danger"
@@ -129,7 +128,7 @@
               @click.stop="confirmDelete(report.id)"
             >
               <Trash2Icon :size="13" />
-              {{ deletingId === report.id ? "…" : "Poista" }}
+              {{ deletingId === report.id ? "…" : t("project.delete") }}
             </button>
           </div>
         </div>
@@ -139,9 +138,9 @@
 
   <ConfirmModal
     v-model="showDeleteModal"
-    title="Poista raportti?"
-    message="Tätä toimintoa ei voi kumota. Raportti poistetaan pysyvästi."
-    confirm-label="Poista"
+    :title="t('project.deleteReportTitle')"
+    :message="t('project.deleteReportMsg')"
+    :confirm-label="t('project.delete')"
     icon="trash"
     variant="danger"
     :loading="deletingId !== null"
@@ -152,6 +151,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   ArrowLeftIcon,
   PlusIcon,
@@ -168,6 +168,7 @@ import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 import ConfirmModal from "../components/ConfirmModal.vue";
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const reportsStore = useReportsStore();

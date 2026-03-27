@@ -8,16 +8,16 @@
 
     <div class="navbar__links" :class="{ 'navbar__links--open': menuOpen }">
       <RouterLink to="/dashboard" @click="menuOpen = false">
-        <LayoutDashboardIcon :size="18" /> Työpöytä
+        <LayoutDashboardIcon :size="18" /> {{ t("nav.dashboard") }}
       </RouterLink>
       <RouterLink to="/projects/new" @click="menuOpen = false">
-        <FilePlusIcon :size="18" /> Uusi projekti
+        <FilePlusIcon :size="18" /> {{ t("nav.newProject") }}
       </RouterLink>
       <RouterLink to="/workcodes" @click="menuOpen = false">
-        <ListIcon :size="18" /> Työkoodit
+        <ListIcon :size="18" /> {{ t("nav.workCodes") }}
       </RouterLink>
       <RouterLink to="/stats" @click="menuOpen = false">
-        <BarChart2Icon :size="18" /> Statistiikka
+        <BarChart2Icon :size="18" /> {{ t("nav.stats") }}
       </RouterLink>
       <!-- Mobile-only user info + logout inside the drawer -->
       <div class="navbar__mobile-user">
@@ -32,7 +32,7 @@
             menuOpen = false;
           "
         >
-          <LogOutIcon :size="16" /> Kirjaudu ulos
+          <LogOutIcon :size="16" /> {{ t("nav.logout") }}
         </button>
       </div>
     </div>
@@ -42,8 +42,19 @@
         <UserIcon :size="18" />
         {{ auth.user.name }} {{ auth.user.surname }}
       </span>
+      <select
+        class="lang-switcher"
+        :value="locale"
+        @change="changeLocale($event.target.value)"
+      >
+        <option value="fi">🇫🇮 FI</option>
+        <option value="en">🇬🇧 EN</option>
+        <option value="lv">🇱🇻 LV</option>
+        <option value="et">🇪🇪 ET</option>
+        <option value="ru">🇷🇺 RU</option>
+      </select>
       <button class="btn btn--sm btn--outline-light" @click="showLogout = true">
-        <LogOutIcon :size="18" /> Kirjaudu ulos
+        <LogOutIcon :size="18" /> {{ t("nav.logout") }}
       </button>
     </div>
 
@@ -52,7 +63,7 @@
       class="navbar__hamburger"
       :class="{ 'navbar__hamburger--open': menuOpen }"
       :aria-expanded="menuOpen"
-      aria-label="Toggle menu"
+      :aria-label="t('nav.toggleMenu')"
       @click="menuOpen = !menuOpen"
     >
       <span /><span /><span />
@@ -64,9 +75,9 @@
 
   <ConfirmModal
     v-model="showLogout"
-    title="Kirjaudu ulos?"
-    message="Haluatko varmasti kirjautua ulos?"
-    confirm-label="Kirjaudu ulos"
+    :title="t('nav.logoutTitle')"
+    :message="t('nav.logoutMsg')"
+    :confirm-label="t('nav.logout')"
     icon="logout"
     variant="warning"
     @confirm="handleLogout"
@@ -84,14 +95,21 @@ import {
   LogOutIcon,
 } from "lucide-vue-next";
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../stores/auth";
 import { useRouter } from "vue-router";
 import ConfirmModal from "./ConfirmModal.vue";
 
+const { t, locale } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
 const showLogout = ref(false);
 const menuOpen = ref(false);
+
+function changeLocale(lang) {
+  locale.value = lang;
+  localStorage.setItem("locale", lang);
+}
 
 function handleLogout() {
   showLogout.value = false;
@@ -99,3 +117,19 @@ function handleLogout() {
   router.push("/login");
 }
 </script>
+
+<style scoped>
+.lang-switcher {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 4px 6px;
+}
+.lang-switcher option {
+  background: #1e293b;
+  color: #fff;
+}
+</style>

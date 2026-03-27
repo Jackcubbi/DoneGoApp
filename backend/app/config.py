@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""
-    TWILIO_WHATSAPP_FROM: str = "whatsapp:+14155238886"
+    TWILIO_WHATSAPP_FROM: str = ""
     WHATSAPP_GROUP_TO: str = ""
 
     model_config = {"env_file": ".env"}

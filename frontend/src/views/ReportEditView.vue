@@ -12,20 +12,20 @@
       </RouterLink>
       <RouterLink v-else to="/dashboard" class="back-link">
         <ArrowLeftIcon />
-        <p>Työpöytä</p>
+        <p>{{ t("report.backToDashboard") }}</p>
       </RouterLink>
       <h1>
         {{
           isNew
-            ? "Uusi raportti"
-            : `Muokkaa raporttia – Viikko ${form.week_number} / ${form.year}`
+            ? t("report.titleNew")
+            : t("report.titleEdit", { week: form.week_number, year: form.year })
         }}
       </h1>
     </div>
 
     <div class="report-edit__meta">
       <div class="form-group">
-        <label>Viikko </label>
+        <label>{{ t("report.week") }} </label>
         <input
           v-model.number="form.week_number"
           type="number"
@@ -34,7 +34,7 @@
         />
       </div>
       <div class="form-group">
-        <label>Vuosi</label>
+        <label>{{ t("report.year") }}</label>
         <input v-model.number="form.year" type="number" min="2020" max="2100" />
       </div>
     </div>
@@ -43,11 +43,11 @@
       <table class="report-table">
         <thead>
           <tr>
-            <th>Päivä</th>
-            <th>Tunnit</th>
-            <th>m/m²</th>
-            <th>Työalue</th>
-            <th>Työvaihe/Työnkuvaus</th>
+            <th>{{ t("report.dayCol") }}</th>
+            <th>{{ t("report.hoursCol") }}</th>
+            <th>{{ t("report.areaCol") }}</th>
+            <th>{{ t("report.areaLabel") }}</th>
+            <th>{{ t("report.workPhase") }}</th>
             <th></th>
           </tr>
         </thead>
@@ -92,7 +92,7 @@
                   v-if="rowIdx === groupedEntries[day].length - 1"
                   type="button"
                   class="btn-icon btn-icon--add"
-                  title="Lisää rivi"
+                  :title="t('report.addRow')"
                   @click="addRowForDay(day)"
                 >
                   <PlusIcon :size="13" />
@@ -101,7 +101,7 @@
                   v-if="groupedEntries[day].length > 1"
                   type="button"
                   class="btn-icon btn-icon--remove"
-                  title="Poista rivi"
+                  :title="t('report.deleteRow')"
                   @click="removeRow(idx)"
                 >
                   <XIcon :size="13" />
@@ -112,7 +112,9 @@
         </tbody>
         <tfoot>
           <tr class="report-table__summary">
-            <td class="day-label"><strong>Yhteensä</strong></td>
+            <td class="day-label">
+              <strong>{{ t("report.total") }}</strong>
+            </td>
             <td>
               <input
                 :value="totalHours"
@@ -146,10 +148,11 @@
         :disabled="saving"
         @click="showSaveModal = true"
       >
-        <SaveIcon :size="15" /> {{ saving ? "Tallennetaan…" : "Tallenna" }}
+        <SaveIcon :size="15" />
+        {{ saving ? t("report.saving") : t("report.save") }}
       </button>
       <button v-if="!isNew" class="btn btn--outline" @click="handleDownloadPdf">
-        <FileDownIcon :size="15" /> Lataa PDF
+        <FileDownIcon :size="15" /> {{ t("report.downloadPdf") }}
       </button>
       <button
         v-if="!isNew"
@@ -158,16 +161,16 @@
         @click="showSendModal = true"
       >
         <SendIcon :size="15" />
-        {{ sending ? "Lähetetään…" : "Lähetä raportti" }}
+        {{ sending ? t("report.sending") : t("report.send") }}
       </button>
     </div>
   </div>
 
   <ConfirmModal
     v-model="showSaveModal"
-    title="Tallenna raportti?"
-    message="Haluatko tallentaa raporttin muutokset?"
-    confirm-label="Tallenna"
+    :title="t('report.saveConfirmTitle')"
+    :message="t('report.saveConfirmMsg')"
+    :confirm-label="t('report.save')"
     icon="save"
     variant="info"
     :loading="saving"
@@ -177,9 +180,9 @@
 
   <ConfirmModal
     v-model="showSendModal"
-    title="Lähetä raportti?"
-    message="Raportti lähetetään WhatsApp-viestillä. Tätä ei voi peruuttaa."
-    confirm-label="Lähetä"
+    :title="t('report.sendConfirmTitle')"
+    :message="t('report.sendConfirmMsg')"
+    :confirm-label="t('report.sendConfirm')"
     icon="send"
     variant="success"
     :loading="sending"
@@ -190,6 +193,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   SaveIcon,
   FileDownIcon,
@@ -203,6 +207,7 @@ import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 import ConfirmModal from "../components/ConfirmModal.vue";
 
+const { t } = useI18n();
 const DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
 
 function getISOWeek(date) {
