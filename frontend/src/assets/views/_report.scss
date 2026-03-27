@@ -114,6 +114,7 @@
 // ============================================================
 .report-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   margin-bottom: 1rem;
   border: 1px solid $surface-border;
@@ -143,8 +144,8 @@
     border-bottom: none;
   }
 
-  tbody tr:nth-child(even) td {
-    background: color.change($surface-ground, $alpha: 0.5);
+  tbody tr.row-day-alt td {
+    background: color.change($surface-ground, $alpha: 0.85);
   }
 
   tbody tr:hover td {

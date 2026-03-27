@@ -354,6 +354,7 @@
   &--add {
     background: color.change($success, $alpha: 0.15);
     color: $success;
+    margin-right: 5px;
 
     &:hover {
       background: $success;
