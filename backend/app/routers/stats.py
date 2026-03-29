@@ -25,34 +25,44 @@ def get_summary(
         .filter(WeeklyReport.user_id == current_user.id)
         .all()
     )
+    projects_list = (
+        db.query(Project)
+        .filter(Project.user_id == current_user.id)
+        .all()
+    )
+    project_map = {p.id: p for p in projects_list}
+
     total_hours = 0.0
     total_area = 0.0
+    total_earnings = 0.0
     status_counts = {"draft": 0, "saved": 0, "sent": 0}
 
     for report in reports:
         status_counts[report.status] = status_counts.get(report.status, 0) + 1
-        for entry in report.entries:
-            if report.status in ("saved", "sent"):
+        if report.status in ("saved", "sent"):
+            proj = project_map.get(report.project_id)
+            hour_price = float(proj.hour_price or 0) if proj else 0.0
+            m2_price = float(proj.m2_price or 0) if proj else 0.0
+            for entry in report.entries:
                 try:
-                    total_hours += float(entry.hours or 0)
+                    h = float(entry.hours or 0)
+                    total_hours += h
+                    total_earnings += h * hour_price
                 except (TypeError, ValueError):
                     pass
                 try:
-                    total_area += float(entry.area or 0)
+                    a = float(entry.area or 0)
+                    total_area += a
+                    total_earnings += a * m2_price
                 except (TypeError, ValueError):
                     pass
-
-    project_count = (
-        db.query(Project)
-        .filter(Project.user_id == current_user.id)
-        .count()
-    )
 
     return {
         "total_hours": round(total_hours, 2),
         "total_area": round(total_area, 2),
+        "total_earnings": round(total_earnings, 2),
         "report_count": len(reports),
-        "project_count": project_count,
+        "project_count": len(projects_list),
         "status_counts": status_counts,
     }
 
