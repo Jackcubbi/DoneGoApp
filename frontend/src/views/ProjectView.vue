@@ -54,10 +54,16 @@
         <div class="stat-card">
           <span class="stat-card__label">{{ t("project.totalHours") }}</span>
           <span class="stat-card__value">{{ totalHours }}</span>
+          <span v-if="earningsFromHours !== null" class="stat-card__badge">
+            {{ earningsFromHours }} €
+          </span>
         </div>
         <div class="stat-card">
           <span class="stat-card__label">{{ t("project.totalArea") }}</span>
           <span class="stat-card__value">{{ totalArea }}</span>
+          <span v-if="earningsFromArea !== null" class="stat-card__badge">
+            {{ earningsFromArea }} €
+          </span>
         </div>
         <div class="stat-card">
           <span class="stat-card__label">{{ t("project.reports") }}</span>
@@ -220,6 +226,20 @@ const totalArea = computed(() => {
 const sentCount = computed(
   () => projectReports.value.filter((r) => r.status === "sent").length,
 );
+
+const earningsFromHours = computed(() => {
+  const hourPrice = parseFloat(project.value?.hour_price) || 0;
+  if (!hourPrice) return null;
+  const hours = parseFloat(totalHours.value) || 0;
+  return (hours * hourPrice).toFixed(2);
+});
+
+const earningsFromArea = computed(() => {
+  const m2Price = parseFloat(project.value?.m2_price) || 0;
+  if (!m2Price) return null;
+  const area = parseFloat(totalArea.value) || 0;
+  return (area * m2Price).toFixed(2);
+});
 
 function confirmDelete(id) {
   pendingDeleteId.value = id;
