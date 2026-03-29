@@ -30,6 +30,8 @@ async def lifespan(app: FastAPI):
         ("weekly_reports", "project_id", "INTEGER"),
         ("work_codes", "description_fi", "VARCHAR"),
         ("work_entries", "objects_fi", "VARCHAR"),
+        ("projects", "hour_price", "REAL"),
+        ("projects", "m2_price", "REAL"),
     ]
     with engine.connect() as conn:
         for table, col, col_type in _new_columns_work_entries:
