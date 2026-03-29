@@ -198,9 +198,18 @@
     "
     @cancel="showDeleteRowModal = false"
   />
-  :title="t('report.saveConfirmTitle')" :message="t('report.saveConfirmMsg')"
-  :confirm-label="t('report.save')" icon="save" variant="info" :loading="saving"
-  @confirm="handleSave" @cancel="showSaveModal = false" />
+
+  <ConfirmModal
+    v-model="showSaveModal"
+    :title="t('report.saveConfirmTitle')"
+    :message="t('report.saveConfirmMsg')"
+    :confirm-label="t('report.save')"
+    icon="save"
+    variant="info"
+    :loading="saving"
+    @confirm="handleSave"
+    @cancel="showSaveModal = false"
+  />
 
   <ConfirmModal
     v-model="showSendModal"
