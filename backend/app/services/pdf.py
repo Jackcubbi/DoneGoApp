@@ -186,6 +186,7 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
             pdf.cell(0, 4, f"  {c} = {work_code_map.get(c, '?')}", new_x="LMARGIN", new_y="NEXT")
 
     # ── Footer ────────────────────────────────────────────────────
+    pdf.set_auto_page_break(auto=False)
     pdf.set_y(-14)
     _set_font(pdf, "I", 7)
     pdf.set_text_color(160, 160, 160)

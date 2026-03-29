@@ -8,7 +8,7 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./donego.db"
 
-    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost"]
+    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost", "https://donego.rostsin.com"]
 
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""

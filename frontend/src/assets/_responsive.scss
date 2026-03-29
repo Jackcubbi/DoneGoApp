@@ -169,6 +169,10 @@
     grid-template-columns: 1fr;
   }
 
+  .projects-grid {
+    grid-template-columns: 1fr;
+  }
+
   .form-row {
     grid-template-columns: 1fr;
   }
@@ -198,7 +202,7 @@
   }
 }
 
-// Tablets (481px вЂ“ 768px)
+// Tablets (481px x 768px)
 @media (min-width: 481px) and (max-width: 768px) {
   .main-content {
     padding: 1.25rem 1rem;
@@ -281,7 +285,11 @@
   }
 
   .reports-grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: 1fr;
+  }
+
+  .projects-grid {
+    grid-template-columns: 1fr;
   }
 
   .dashboard__stats {
