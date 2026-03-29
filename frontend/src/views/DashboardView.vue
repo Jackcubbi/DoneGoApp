@@ -19,7 +19,7 @@
 
     <div v-if="loading" class="loading">{{ t("dashboard.loading") }}</div>
 
-    <div v-else-if="reports.length === 0" class="empty-state">
+    <div v-else-if="projects.length === 0" class="empty-state">
       <div class="empty-state__icon">
         <ClipboardListIcon :size="48" stroke-width="1.2" />
       </div>
@@ -39,10 +39,16 @@
         <div class="stat-card">
           <span class="stat-card__label">{{ t("dashboard.totalHours") }}</span>
           <span class="stat-card__value">{{ grandTotalHours }}</span>
+          <span v-if="grandEarningsFromHours" class="stat-card__badge">
+            {{ grandEarningsFromHours }} €
+          </span>
         </div>
         <div class="stat-card">
           <span class="stat-card__label">{{ t("dashboard.totalArea") }}</span>
           <span class="stat-card__value">{{ grandTotalArea }}</span>
+          <span v-if="grandEarningsFromArea" class="stat-card__badge">
+            {{ grandEarningsFromArea }} €
+          </span>
         </div>
         <div class="stat-card">
           <span class="stat-card__label">{{ t("dashboard.reports") }}</span>
@@ -317,6 +323,42 @@ function formatDate(iso) {
     year: "numeric",
   });
 }
+
+const grandEarningsFromHours = computed(() => {
+  const total = reports.value
+    .filter((r) => r.status === "saved" || r.status === "sent")
+    .reduce((acc, r) => {
+      const proj = projectsStore.projects.find((p) => p.id === r.project_id);
+      const hourPrice = parseFloat(proj?.hour_price) || 0;
+      if (!hourPrice) return acc;
+      return (
+        acc +
+        r.entries.reduce((a, e) => {
+          const v = parseFloat(e.hours);
+          return a + (isNaN(v) ? 0 : v * hourPrice);
+        }, 0)
+      );
+    }, 0);
+  return total > 0 ? total.toFixed(2) : null;
+});
+
+const grandEarningsFromArea = computed(() => {
+  const total = reports.value
+    .filter((r) => r.status === "saved" || r.status === "sent")
+    .reduce((acc, r) => {
+      const proj = projectsStore.projects.find((p) => p.id === r.project_id);
+      const m2Price = parseFloat(proj?.m2_price) || 0;
+      if (!m2Price) return acc;
+      return (
+        acc +
+        r.entries.reduce((a, e) => {
+          const v = parseFloat(e.area);
+          return a + (isNaN(v) ? 0 : v * m2Price);
+        }, 0)
+      );
+    }, 0);
+  return total > 0 ? total.toFixed(2) : null;
+});
 
 onMounted(async () => {
   await Promise.all([store.fetchReports(), projectsStore.fetchProjects()]);
