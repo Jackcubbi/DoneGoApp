@@ -49,6 +49,11 @@
     &__user {
       display: none;
     }
+    &__lang {
+      display: flex;
+      justify-content: end;
+      width: 100%;
+    }
     &__mobile-user {
       display: flex;
       flex-direction: column;
@@ -76,8 +81,8 @@
     }
   }
 
-  h1 {
-    font-size: 1.2rem;
+  .lang-fab {
+    display: none;
   }
 
   .auth-card {
@@ -231,6 +236,11 @@
     &__user {
       display: none;
     }
+    &__lang {
+      display: flex;
+      justify-content: end;
+      width: 100%;
+    }
     &__mobile-user {
       display: flex;
       flex-direction: column;
@@ -252,6 +262,10 @@
       background: rgba(0, 0, 0, 0.25);
       z-index: 98;
     }
+  }
+
+  .lang-fab {
+    display: none;
   }
 
   .report-edit {
