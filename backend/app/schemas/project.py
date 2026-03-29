@@ -8,6 +8,8 @@ class ProjectCreate(BaseModel):
     address: str | None = None
     general_company: str | None = None
     employer: str | None = None
+    hour_price: float | None = None
+    m2_price: float | None = None
 
 
 class ProjectUpdate(BaseModel):
@@ -16,6 +18,8 @@ class ProjectUpdate(BaseModel):
     address: str | None = None
     general_company: str | None = None
     employer: str | None = None
+    hour_price: float | None = None
+    m2_price: float | None = None
 
 
 class ProjectOut(BaseModel):
@@ -26,6 +30,8 @@ class ProjectOut(BaseModel):
     address: str | None
     general_company: str | None
     employer: str | None
+    hour_price: float | None
+    m2_price: float | None
     created_at: datetime
 
     model_config = {"from_attributes": True}

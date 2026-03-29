@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 
@@ -15,6 +15,8 @@ class Project(Base):
     address = Column(String, nullable=True)
     general_company = Column(String, nullable=True)   # Main / general contractor
     employer = Column(String, nullable=True)          # Worker's employer on this project
+    hour_price = Column(Float, nullable=True)         # Price per hour (€)
+    m2_price = Column(Float, nullable=True)           # Price per m² (€)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="projects")
