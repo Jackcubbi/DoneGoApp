@@ -75,6 +75,29 @@
         </div>
       </div>
 
+      <div class="form-row">
+        <div class="form-group">
+          <label>{{ t("projectForm.hourPrice") }}</label>
+          <input
+            v-model.number="form.hour_price"
+            type="number"
+            min="0"
+            step="0.01"
+            :placeholder="t('projectForm.hourPricePlaceholder')"
+          />
+        </div>
+        <div class="form-group">
+          <label>{{ t("projectForm.m2Price") }}</label>
+          <input
+            v-model.number="form.m2_price"
+            type="number"
+            min="0"
+            step="0.01"
+            :placeholder="t('projectForm.m2PricePlaceholder')"
+          />
+        </div>
+      </div>
+
       <p v-if="error" class="error-msg">{{ error }}</p>
 
       <div class="project-edit__actions">
@@ -115,6 +138,8 @@ const form = ref({
   address: "",
   general_company: "",
   employer: "",
+  hour_price: null,
+  m2_price: null,
 });
 
 async function handleSave() {
@@ -125,7 +150,18 @@ async function handleSave() {
   saving.value = true;
   error.value = "";
   try {
-    await store.updateProject(projectId.value, form.value);
+    const payload = {
+      ...form.value,
+      hour_price:
+        form.value.hour_price === "" || form.value.hour_price === null
+          ? null
+          : Number(form.value.hour_price),
+      m2_price:
+        form.value.m2_price === "" || form.value.m2_price === null
+          ? null
+          : Number(form.value.m2_price),
+    };
+    await store.updateProject(projectId.value, payload);
     router.replace(`/projects/${projectId.value}`);
   } catch (e) {
     error.value = e.response?.data?.detail || t("projectForm.errorSave");
@@ -147,6 +183,8 @@ onMounted(async () => {
     address: project.address ?? "",
     general_company: project.general_company ?? "",
     employer: project.employer ?? "",
+    hour_price: project.hour_price ?? null,
+    m2_price: project.m2_price ?? null,
   };
 });
 </script>
