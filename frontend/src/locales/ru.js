@@ -84,6 +84,7 @@ export default {
       "Это действие нельзя отменить. Отчёт будет удалён навсегда.",
     delete: "Удалить",
     edit2: "Изменить",
+    totalEarnings: "Всего заработано",
   },
   projectForm: {
     titleCreate: "Новый проект",
@@ -109,6 +110,10 @@ export default {
     saving: "Сохранение…",
     errorCreate: "Не удалось создать проект.",
     errorSave: "Не удалось сохранить проект.",
+    hourPrice: "Ставка в час",
+    m2Price: "Ставка за m²",
+    hourPricePlaceholder: "€/ч",
+    m2PricePlaceholder: "€/m²",
   },
   report: {
     titleNew: "Новый отчёт",
@@ -208,6 +213,7 @@ export default {
     noReports: "Сохранённых отчётов ещё нет.",
     noProjectData: "Данных по проектам нет.",
     noWorkCodeData: "Данных по рабочим кодам нет.",
+    totalEarnings: "Всего заработано",
   },
   confirm: {
     title: "Подтвердите действие",

@@ -84,6 +84,7 @@ export default {
       "Tätä toimintoa ei voi kumota. Raportti poistetaan pysyvästi.",
     delete: "Poista",
     edit2: "Muokkaa",
+    totalEarnings: "Ansiot yhteensä",
   },
   projectForm: {
     titleCreate: "Uusi projekti",
@@ -109,6 +110,10 @@ export default {
     saving: "Tallennetaan…",
     errorCreate: "Projektin luominen epäonnistui.",
     errorSave: "Projektin tallentaminen epäonnistui.",
+    hourPrice: "Tuntihinta",
+    m2Price: "m²-hinta",
+    hourPricePlaceholder: "€/h",
+    m2PricePlaceholder: "€/m²",
   },
   report: {
     titleNew: "Uusi raportti",
@@ -209,6 +214,7 @@ export default {
     noReports: "Ei tallennettuja raportteja vielä.",
     noProjectData: "Ei projektidataa.",
     noWorkCodeData: "Ei työkoodidataa.",
+    totalEarnings: "Ansiot yhteensä",
   },
   confirm: {
     title: "Vahvista toiminto",

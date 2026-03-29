@@ -84,6 +84,7 @@ export default {
       "Šo darbību nevar atcelt. Atskaite tiks dzēsta neatgriezeniski.",
     delete: "Dzēst",
     edit2: "Rediģēt",
+    totalEarnings: "Kopējie ienākumi",
   },
   projectForm: {
     titleCreate: "Jauns projekts",
@@ -109,6 +110,10 @@ export default {
     saving: "Saglabā…",
     errorCreate: "Neizdevās izveidot projektu.",
     errorSave: "Neizdevās saglabāt projektu.",
+    hourPrice: "Stundas likme",
+    m2Price: "m² likme",
+    hourPricePlaceholder: "€/h",
+    m2PricePlaceholder: "€/m²",
   },
   report: {
     titleNew: "Jauna atskaite",
@@ -208,6 +213,7 @@ export default {
     noReports: "Pagaidām nav saglabātu atskaišu.",
     noProjectData: "Nav projektu datu.",
     noWorkCodeData: "Nav darba kodu datu.",
+    totalEarnings: "Kopējie ienākumi",
   },
   confirm: {
     title: "Apstiprināt darbību",

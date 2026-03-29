@@ -84,6 +84,7 @@ export default {
       "Seda toimingut ei saa tagasi võtta. Aruanne kustutatakse jäädavalt.",
     delete: "Kustuta",
     edit2: "Muuda",
+    totalEarnings: "Kogu teenistus",
   },
   projectForm: {
     titleCreate: "Uus projekt",
@@ -109,6 +110,10 @@ export default {
     saving: "Salvestab…",
     errorCreate: "Projekti loomine ebaõnnestus.",
     errorSave: "Projekti salvestamine ebaõnnestus.",
+    hourPrice: "Tunnihind",
+    m2Price: "m²-hind",
+    hourPricePlaceholder: "€/h",
+    m2PricePlaceholder: "€/m²",
   },
   report: {
     titleNew: "Uus aruanne",
@@ -200,6 +205,7 @@ export default {
     noReports: "Salvestatud aruandeid pole veel.",
     noProjectData: "Projekti andmed puuduvad.",
     noWorkCodeData: "Töökoodi andmed puuduvad.",
+    totalEarnings: "Kogu teenistus",
   },
   confirm: {
     title: "Kinnita toiming",

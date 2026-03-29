@@ -84,6 +84,7 @@ export default {
       "This action cannot be undone. The report will be permanently deleted.",
     delete: "Delete",
     edit2: "Edit",
+    totalEarnings: "Total Earnings",
   },
   projectForm: {
     titleCreate: "New Project",
@@ -109,6 +110,10 @@ export default {
     saving: "Saving…",
     errorCreate: "Failed to create project.",
     errorSave: "Failed to save project.",
+    hourPrice: "Hour Rate",
+    m2Price: "m² Rate",
+    hourPricePlaceholder: "€/h",
+    m2PricePlaceholder: "€/m²",
   },
   report: {
     titleNew: "New Report",
@@ -209,6 +214,7 @@ export default {
     noReports: "No saved reports yet.",
     noProjectData: "No project data.",
     noWorkCodeData: "No work code data.",
+    totalEarnings: "Total Earnings",
   },
   confirm: {
     title: "Confirm Action",
