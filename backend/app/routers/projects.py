@@ -49,6 +49,8 @@ def create_project(
         address=payload.address,
         general_company=payload.general_company,
         employer=payload.employer,
+        hour_price=payload.hour_price,
+        m2_price=payload.m2_price,
     )
     db.add(project)
     db.commit()
