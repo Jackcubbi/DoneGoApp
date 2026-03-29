@@ -28,6 +28,10 @@
           <span class="stat-card__label">{{ t("stats.projects") }}</span>
           <span class="stat-card__value">{{ summary.project_count ?? 0 }}</span>
         </div>
+        <div v-if="summary.total_earnings > 0" class="stat-card">
+          <span class="stat-card__label">{{ t("stats.totalEarnings") }}</span>
+          <span class="stat-card__value">{{ summary.total_earnings }} €</span>
+        </div>
       </div>
 
       <!-- Hours by week -->
