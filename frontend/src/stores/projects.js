@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import api from "../api";
+import { useReportsStore } from "./reports";
 
 export const useProjectsStore = defineStore("projects", {
   state: () => ({
@@ -28,6 +29,12 @@ export const useProjectsStore = defineStore("projects", {
     async deleteProject(id) {
       await api.delete(`/projects/${id}`);
       this.projects = this.projects.filter((p) => p.id !== id);
+      // Purge reports that belonged to this project from the reports store cache.
+      // The backend already deleted them; keep the frontend in sync.
+      const reportsStore = useReportsStore();
+      reportsStore.reports = reportsStore.reports.filter(
+        (r) => r.project_id !== id,
+      );
     },
   },
 });
