@@ -38,6 +38,18 @@
     color: $text-heading;
     line-height: 1.2;
   }
+
+  &__badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    background: rgba(0, 199, 147, 0.1);
+    border: 1px solid rgb(0 199 147 / 40%);
+    border-radius: 6px;
+    letter-spacing: 0.01em;
+  }
 }
 
 // Clickable report card
