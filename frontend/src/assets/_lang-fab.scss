@@ -1,0 +1,152 @@
+@use "variables" as *;
+
+// ============================================================
+// Language FAB — fixed bottom-right language switcher button
+// ============================================================
+
+.lang-fab {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+
+  // Hidden on mobile — navbar header lang button is used instead
+  @media (max-width: 768px) {
+    display: none !important;
+  }
+
+  // Invisible full-screen backdrop to close menu on outside click
+  &__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+
+  // Language options panel
+  &__menu {
+    background: $surface-card;
+    border: 1px solid $surface-border;
+    border-radius: 12px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.15),
+      0 2px 8px rgba(0, 0, 0, 0.08);
+    min-width: 148px;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 500;
+    color: $text-color;
+    text-align: left;
+    transition: 0.3s;
+    width: 100%;
+
+    span:first-child {
+      font-size: 1.3rem;
+      line-height: 1.3rem;
+    }
+
+    &:hover,
+    &--active {
+      box-shadow: 0px 0px 2px;
+    }
+
+    &--active {
+      font-weight: 600;
+    }
+  }
+
+  &__label {
+    flex: 1;
+  }
+
+  // The circular FAB button
+  &__btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 1px solid;
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s,
+      background 0.2s;
+    user-select: none;
+
+    &:hover,
+    &--open {
+      box-shadow:
+        0 5px 17px rgb(0 199 147 / 50%),
+        0 2px 8px rgba(0, 0, 0, 0.15);
+      transform: translateY(-2px) scale(1.04);
+    }
+  }
+
+  &__current {
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+}
+
+// Slide-up open/close animation
+.lang-fab-slide-enter-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+.lang-fab-slide-leave-active {
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease;
+}
+.lang-fab-slide-enter-from {
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+}
+.lang-fab-slide-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+}
+
+// Dropdown animation for navbar lang menu
+.lang-drop-enter-active {
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.lang-drop-leave-active {
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+.lang-drop-enter-from {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+}
+.lang-drop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+}

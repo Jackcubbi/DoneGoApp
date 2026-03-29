@@ -4,6 +4,7 @@
     <main :class="['main-content', { 'main-content--full': !auth.isLoggedIn }]">
       <RouterView />
     </main>
+    <LangFab />
   </div>
 </template>
 
@@ -11,6 +12,7 @@
 import { onMounted } from "vue";
 import { useAuthStore } from "./stores/auth";
 import NavBar from "./components/NavBar.vue";
+import LangFab from "./components/LangFab.vue";
 
 const auth = useAuthStore();
 

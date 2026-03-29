@@ -2,12 +2,13 @@
 // Entry point — @use imports only.
 // Add new partials here to include them in the build.
 // ============================================================
-@use 'base';
-@use 'components';
-@use 'views/auth';
-@use 'views/dashboard';
-@use 'views/project';
-@use 'views/report';
-@use 'views/work-codes';
-@use 'responsive';
-@use 'views/stats';
+@use "base";
+@use "components";
+@use "views/auth";
+@use "views/dashboard";
+@use "views/project";
+@use "views/report";
+@use "views/work-codes";
+@use "responsive";
+@use "views/stats";
+@use "lang-fab";
