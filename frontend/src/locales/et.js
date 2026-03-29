@@ -19,6 +19,7 @@ export default {
     error: "Sisselogimine ebaõnnestus. Kontrolli oma andmeid.",
     noAccount: "Pole kontot?",
     createAccount: "Loo konto",
+    rememberMe: "Mäleta mind 14 päeva",
   },
   register: {
     subtitle: "Loo oma konto",

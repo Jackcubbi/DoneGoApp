@@ -19,6 +19,7 @@ export default {
     error: "Pieteikšanās neizdevās. Pārbaudiet savus datus.",
     noAccount: "Nav konta?",
     createAccount: "Izveidot kontu",
+    rememberMe: "Atcerēties mani 14 dienas",
   },
   register: {
     subtitle: "Izveidojiet savu kontu",

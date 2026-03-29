@@ -19,6 +19,7 @@ export default {
     error: "Kirjautuminen epäonnistui. Tarkista tunnistetietosi.",
     noAccount: "Ei tiliä?",
     createAccount: "Luo tili",
+    rememberMe: "Muista minut 14 päivää",
   },
   register: {
     subtitle: "Luo tilisi",

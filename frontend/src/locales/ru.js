@@ -19,6 +19,7 @@ export default {
     error: "Ошибка входа. Проверьте свои данные.",
     noAccount: "Нет аккаунта?",
     createAccount: "Создать аккаунт",
+    rememberMe: "Запомнить меня на 14 дней",
   },
   register: {
     subtitle: "Создайте свой аккаунт",

@@ -19,6 +19,7 @@ export default {
     error: "Login failed. Please check your credentials.",
     noAccount: "Don't have an account?",
     createAccount: "Create Account",
+    rememberMe: "Remember me for 14 days",
   },
   register: {
     subtitle: "Create your account",
