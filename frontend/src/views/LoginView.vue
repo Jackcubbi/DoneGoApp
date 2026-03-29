@@ -1,16 +1,5 @@
 <template>
   <div class="auth-page">
-    <select
-      class="auth-lang-switcher"
-      :value="locale"
-      @change="changeLocale($event.target.value)"
-    >
-      <option value="fi">🇫🇮 FI</option>
-      <option value="en">🇬🇧 EN</option>
-      <option value="lv">🇱🇻 LV</option>
-      <option value="et">🇪🇪 ET</option>
-      <option value="ru">🇷🇺 RU</option>
-    </select>
     <div class="auth-card">
       <div class="auth-card__logo">
         <img src="/logo.svg" alt="DoneGo" class="auth-logo" />
@@ -42,6 +31,18 @@
           />
         </div>
 
+        <div class="remember-me">
+          <input
+            id="remember"
+            v-model="rememberMe"
+            type="checkbox"
+            class="remember-me__checkbox"
+          />
+          <label for="remember" class="remember-me__label">
+            {{ t("login.rememberMe") }}
+          </label>
+        </div>
+
         <p v-if="error" class="error-msg">{{ error }}</p>
 
         <button
@@ -67,16 +68,12 @@ import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../stores/auth";
 import { useRouter } from "vue-router";
 
-const { t, locale } = useI18n();
-
-function changeLocale(lang) {
-  locale.value = lang;
-  localStorage.setItem("locale", lang);
-}
+const { t } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
 
 const form = ref({ email: "", password: "" });
+const rememberMe = ref(false);
 const error = ref("");
 const loading = ref(false);
 
@@ -84,7 +81,7 @@ async function handleLogin() {
   error.value = "";
   loading.value = true;
   try {
-    await auth.login(form.value.email, form.value.password);
+    await auth.login(form.value.email, form.value.password, rememberMe.value);
     router.push("/dashboard");
   } catch (e) {
     error.value = e.response?.data?.detail || t("login.error");

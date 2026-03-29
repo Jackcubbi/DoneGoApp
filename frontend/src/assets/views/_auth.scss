@@ -59,22 +59,24 @@
   }
 }
 
-.auth-lang-switcher {
-  position: fixed;
-  bottom: 1.25rem;
-  right: 1.25rem;
-  background: $surface-card;
-  border: 1px solid $surface-border;
-  border-radius: 6px;
-  color: $text-color;
-  cursor: pointer;
-  font-size: 0.8rem;
-  padding: 5px 8px;
-  box-shadow: $shadow-lg;
-  z-index: 100;
+.remember-me {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 1.25rem;
 
-  option {
-    background: $surface-card;
-    color: $text-color;
+  &__checkbox {
+    width: 17px;
+    height: 17px;
+    accent-color: $primary;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  &__label {
+    font-size: 0.875rem;
+    color: $text-color-secondary;
+    cursor: pointer;
+    user-select: none;
   }
 }

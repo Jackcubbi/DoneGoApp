@@ -21,17 +21,6 @@
       </RouterLink>
       <!-- Mobile-only user info + logout inside the drawer -->
       <div class="navbar__mobile-user">
-        <select
-          class="lang-switcher"
-          :value="locale"
-          @change="changeLocale($event.target.value)"
-        >
-          <option value="fi">🇫🇮 FI</option>
-          <option value="en">🇬🇧 EN</option>
-          <option value="lv">🇱🇻 LV</option>
-          <option value="et">🇪🇪 ET</option>
-          <option value="ru">🇷🇺 RU</option>
-        </select>
         <span v-if="auth.user" class="navbar__name">
           <UserIcon :size="16" />
           {{ auth.user.name }} {{ auth.user.surname }}
@@ -54,23 +43,43 @@
         <UserIcon :size="18" />
         {{ auth.user.name }} {{ auth.user.surname }}
       </span>
-      <select
-        class="lang-switcher"
-        :value="locale"
-        @change="changeLocale($event.target.value)"
-      >
-        <option value="fi">🇫🇮 FI</option>
-        <option value="en">🇬🇧 EN</option>
-        <option value="lv">🇱🇻 LV</option>
-        <option value="et">🇪🇪 ET</option>
-        <option value="ru">🇷🇺 RU</option>
-      </select>
       <button class="btn btn--sm btn--outline-light" @click="showLogout = true">
         <LogOutIcon :size="18" /> {{ t("nav.logout") }}
       </button>
     </div>
 
     <!-- Hamburger button (mobile only) -->
+    <!-- Mobile lang button (shown in header on mobile, hidden on desktop) -->
+    <div class="navbar__lang" :class="{ 'navbar__lang--open': langOpen }">
+      <div
+        v-if="langOpen"
+        class="navbar__lang-backdrop"
+        @click="langOpen = false"
+      />
+      <button
+        class="navbar__lang-btn"
+        :aria-label="t('nav.language', 'Language')"
+        @click="langOpen = !langOpen"
+      >
+        <GlobeIcon :size="18" />
+        <span>{{ LANGS[locale]?.display ?? locale.toUpperCase() }}</span>
+      </button>
+      <Transition name="lang-drop">
+        <div v-if="langOpen" class="navbar__lang-menu">
+          <button
+            v-for="(label, code) in LANGS"
+            :key="code"
+            class="navbar__lang-option"
+            :class="{ 'navbar__lang-option--active': locale === code }"
+            @click="selectLang(code)"
+          >
+            <span>{{ label.flag }}</span>
+            <span>{{ label.name }}</span>
+          </button>
+        </div>
+      </Transition>
+    </div>
+
     <button
       class="navbar__hamburger"
       :class="{ 'navbar__hamburger--open': menuOpen }"
@@ -105,6 +114,7 @@ import {
   BarChart2Icon,
   UserIcon,
   LogOutIcon,
+  GlobeIcon,
 } from "lucide-vue-next";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -117,10 +127,20 @@ const auth = useAuthStore();
 const router = useRouter();
 const showLogout = ref(false);
 const menuOpen = ref(false);
+const langOpen = ref(false);
 
-function changeLocale(lang) {
-  locale.value = lang;
-  localStorage.setItem("locale", lang);
+const LANGS = {
+  fi: { flag: "🇫🇮", name: "Suomi", display: "FI" },
+  en: { flag: "🇬🇧", name: "English", display: "EN" },
+  lv: { flag: "🇱🇻", name: "Latviešu", display: "LV" },
+  et: { flag: "🇪🇪", name: "Eesti", display: "EE" },
+  ru: { flag: "🇷🇺", name: "Русский", display: "RU" },
+};
+
+function selectLang(code) {
+  locale.value = code;
+  localStorage.setItem("locale", code);
+  langOpen.value = false;
 }
 
 function handleLogout() {
@@ -130,18 +150,4 @@ function handleLogout() {
 }
 </script>
 
-<style scoped>
-.lang-switcher {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 6px;
-  color: inherit;
-  cursor: pointer;
-  font-size: 0.8rem;
-  padding: 4px 6px;
-}
-.lang-switcher option {
-  background: #1e293b;
-  color: #fff;
-}
-</style>
+<style scoped></style>
