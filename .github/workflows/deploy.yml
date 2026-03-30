@@ -73,6 +73,7 @@ jobs:
             **/*.pyc
             **/tests/**
             **/.env
+            **/passenger_wsgi.py
 
       - name: Restart Python App via SSH
         uses: appleboy/ssh-action@v1.0.3
