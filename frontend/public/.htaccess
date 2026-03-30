@@ -7,7 +7,10 @@ RewriteBase /
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 
-# SPA fallback — send everything to index.html
+# Don't rewrite API requests — pass them to the Python app
+RewriteCond %{REQUEST_URI} !^/api/
+
+# SPA fallback — send everything else to index.html
 
 RewriteRule ^(.\*)$ /index.html [QSA,L]
 
