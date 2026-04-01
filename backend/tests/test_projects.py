@@ -1,5 +1,4 @@
 """Tests for project CRUD endpoints."""
-import pytest
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────

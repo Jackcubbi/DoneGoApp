@@ -1,5 +1,4 @@
 """Tests for authentication endpoints: register, login, /me."""
-import pytest
 
 
 def test_register_success(client):

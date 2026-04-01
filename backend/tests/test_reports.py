@@ -1,5 +1,4 @@
 """Tests for report CRUD, pagination, PDF download, and stats endpoints."""
-import pytest
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
