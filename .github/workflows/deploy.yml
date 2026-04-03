@@ -83,7 +83,32 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           script: |
-            source ~/nodevenv/donego.rostsin.com/donego_backend/3.12/bin/activate 2>/dev/null || true
             cd ~/donego.rostsin.com/donego_backend
+
+            # Update passenger_wsgi.py (kept chmod 444 on server to prevent cPanel from regenerating it)
+            chmod 644 passenger_wsgi.py 2>/dev/null || true
+            cat > passenger_wsgi.py << 'PYEOF'
+            import importlib.util
+            import os
+            import sys
+
+            # Delegate entirely to donego_app.py which owns all startup logic and the
+            # WSGI bridge. This file is kept minimal so cPanel cannot regenerate it
+            # with the broken `import imp` pattern (Python 3.12 removed imp).
+            # On the server this file is chmod 444.
+            _dir = os.path.dirname(os.path.abspath(__file__))
+            sys.path.insert(0, _dir)
+
+            _spec = importlib.util.spec_from_file_location(
+                "donego_app", os.path.join(_dir, "donego_app.py")
+            )
+            _mod = importlib.util.module_from_spec(_spec)
+            _spec.loader.exec_module(_mod)
+
+            application = _mod.application
+            PYEOF
+            chmod 444 passenger_wsgi.py
+
+            source ~/nodevenv/donego.rostsin.com/donego_backend/3.12/bin/activate 2>/dev/null || true
             pip install -r requirements.txt -q
             touch tmp/restart.txt
