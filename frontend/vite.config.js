@@ -15,9 +15,9 @@ export default defineConfig({
         "icons/icon-512x512.png",
       ],
       manifest: {
-        name: "DoneGo – Urakan Tehtävien Seuranta",
+        name: "DoneGo – Work Conditions Tracking",
         short_name: "DoneGo",
-        description: "Työajan seuranta ja raportointi",
+        description: "Work conditions tracking and reporting",
         theme_color: "#00c793",
         background_color: "#eff3f8",
         display: "standalone",

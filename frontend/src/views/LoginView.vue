@@ -1,5 +1,6 @@
 <template>
   <div class="auth-page">
+    <LangFab />
     <div class="auth-card">
       <div class="auth-card__logo">
         <img src="/logo.svg" alt="DoneGo" class="auth-logo" />
@@ -67,6 +68,7 @@ import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../stores/auth";
 import { useRouter } from "vue-router";
+import LangFab from "../components/LangFab.vue";
 
 const { t } = useI18n();
 const auth = useAuthStore();

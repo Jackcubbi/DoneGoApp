@@ -51,6 +51,13 @@
   }
 }
 
+// Show the lang FAB on mobile for auth pages (no navbar present)
+.auth-page .lang-fab {
+  @media (max-width: 768px) {
+    display: flex !important;
+  }
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;
