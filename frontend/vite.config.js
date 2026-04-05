@@ -10,39 +10,13 @@ export default defineConfig({
       includeAssets: [
         "favicon.ico",
         "logo.svg",
+        "manifest.json",
         "icons/apple-touch-icon.png",
         "icons/icon-192x192.png",
         "icons/icon-512x512.png",
+        "icons/icon-512x512.svg",
       ],
-      manifest: {
-        name: "DoneGo – Work Conditions Tracking",
-        short_name: "DoneGo",
-        description: "Work conditions tracking and reporting",
-        theme_color: "#00c793",
-        background_color: "#eff3f8",
-        display: "standalone",
-        start_url: "/",
-        icons: [
-          {
-            src: "icons/icon-192x192.png",
-            sizes: "192x192",
-            type: "image/png",
-            purpose: "any",
-          },
-          {
-            src: "icons/icon-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "any",
-          },
-          {
-            src: "icons/icon-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable",
-          },
-        ],
-      },
+      manifest: false,
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
       },
