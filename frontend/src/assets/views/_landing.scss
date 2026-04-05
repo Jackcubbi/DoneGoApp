@@ -1,0 +1,261 @@
+@use "../variables" as *;
+
+// ============================================================
+// Landing Page
+// ============================================================
+
+.landing {
+  font-family: inherit;
+  color: $text-color;
+  background: $surface-ground;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+// ── Hero ─────────────────────────────────────────────────────
+.landing__hero {
+  background: linear-gradient(145deg, #007d5c 0%, #015a43 100%);
+  color: #fff;
+  padding: 5rem 1.5rem 4rem;
+  text-align: center;
+}
+
+.landing__hero-inner {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.landing__logo {
+  height: 90px;
+  width: auto;
+  margin-bottom: 1.5rem;
+  filter: brightness(0) invert(1);
+}
+
+.landing__title {
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+  color: #fff;
+}
+
+.landing__title-accent {
+  color: $primary;
+}
+
+.landing__subtitle {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 2.25rem;
+}
+
+.landing__cta-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+
+  .btn--lg {
+    padding: 0.85rem 2rem;
+    font-size: 1rem;
+    border-radius: $radius-lg;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn--outline {
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    color: #fff;
+    background: transparent;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+  }
+
+  .btn--ghost {
+    color: rgba(255, 255, 255, 0.75);
+    background: transparent;
+    border: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+      color: #fff;
+    }
+  }
+}
+
+.landing__ios-tip {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 0.5rem;
+}
+
+// ── Features ─────────────────────────────────────────────────
+.landing__features {
+  padding: 4rem 1.5rem;
+  background: $surface-section;
+}
+
+.landing__section-inner {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.landing__section-title {
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 2.5rem;
+  color: $text-color;
+}
+
+.landing__feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+
+.landing__feature-card {
+  border: 1px solid $surface-border;
+  border-radius: $radius-lg;
+  padding: 1.75rem 1.5rem;
+  transition: box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: $shadow-sm;
+  }
+}
+
+.landing__feature-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: $radius;
+  background: rgba($primary, 0.1);
+  color: $primary;
+  margin-bottom: 1rem;
+
+  svg {
+    display: block;
+  }
+}
+
+.landing__feature-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+  color: $text-color;
+}
+
+.landing__feature-desc {
+  font-size: 0.875rem;
+  color: $text-color-secondary;
+  line-height: 1.6;
+}
+
+// ── Trust strip ──────────────────────────────────────────────
+.landing__trust {
+  padding: 3rem 1.5rem;
+  background: $primary;
+}
+
+.landing__trust-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  text-align: center;
+}
+
+.landing__trust-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.landing__trust-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+
+.landing__trust-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+// ── Bottom CTA ───────────────────────────────────────────────
+.landing__bottom-cta {
+  padding: 4.5rem 1.5rem;
+  background: $surface-ground;
+  text-align: center;
+
+  h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  p {
+    color: $text-color-secondary;
+    margin-bottom: 1.75rem;
+  }
+
+  .btn--lg {
+    padding: 0.85rem 2.5rem;
+    font-size: 1rem;
+    border-radius: $radius-lg;
+  }
+}
+
+// ── Footer ───────────────────────────────────────────────────
+.landing__footer {
+  background: #002d22;
+  color: rgba(255, 255, 255, 0.55);
+  text-align: center;
+  padding: 1.25rem 1.5rem;
+  font-size: 0.8rem;
+
+  a {
+    color: $primary;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// ── Responsive ───────────────────────────────────────────────
+@media (max-width: 600px) {
+  .landing__trust-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .landing__feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .landing__cta-group {
+    flex-direction: column;
+    align-items: stretch;
+
+    .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}

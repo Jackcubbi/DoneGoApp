@@ -2,7 +2,20 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 
 const routes = [
-  { path: "/", redirect: "/dashboard" },
+  {
+    path: "/",
+    component: () => import("../views/LandingPageView.vue"),
+    meta: { public: true },
+  },
+  {
+    path: "/landing",
+    redirect: "/",
+  },
+  {
+    path: "/privacy",
+    component: () => import("../views/GDPRView.vue"),
+    meta: { public: true },
+  },
   {
     path: "/login",
     component: () => import("../views/LoginView.vue"),

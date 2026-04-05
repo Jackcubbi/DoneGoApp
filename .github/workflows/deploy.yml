@@ -40,6 +40,7 @@ jobs:
           local-dir: frontend/dist/
           server-dir: ${{ secrets.FTP_FRONTEND_DIR }} # e.g. /public_html/donego.rostsin.com/
           dangerous-clean-slate: false
+          include-hidden-files: true
           exclude: |
             **/.git*
             **/.git*/**

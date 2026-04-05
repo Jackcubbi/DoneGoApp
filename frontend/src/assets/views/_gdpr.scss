@@ -1,0 +1,139 @@
+@use "../variables" as *;
+
+// ============================================================
+// GDPR / Privacy Policy page
+// ============================================================
+
+.gdpr-page {
+  min-height: 100vh;
+  background: $surface-ground;
+  padding: 2rem 1.5rem 4rem;
+  display: flex;
+  justify-content: center;
+}
+
+.gdpr-card {
+  background: $surface-card;
+  border: 1px solid $surface-border;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-lg;
+  padding: 2.5rem 2.25rem;
+  width: 100%;
+  max-width: 780px;
+  height: fit-content;
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 1.25rem;
+    font-size: 1rem;
+    font-weight: 500;
+    color: $text-color;
+    transition: color 0.15s;
+    text-decoration: none;
+
+    svg {
+      flex-shrink: 0;
+    }
+    &:hover {
+      color: $primary;
+    }
+  }
+}
+
+.gdpr-card__title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  margin-bottom: 0.25rem;
+  color: $text-color;
+}
+
+.gdpr-card__updated {
+  font-size: 0.8rem;
+  color: $text-color-secondary;
+  margin-bottom: 2rem;
+}
+
+.gdpr-section {
+  margin-bottom: 2rem;
+  border-bottom: 1px solid $surface-border;
+  padding-bottom: 2rem;
+
+  &:last-of-type {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+    color: $text-color;
+  }
+
+  p,
+  li {
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: $text-color;
+  }
+
+  ul {
+    padding-left: 1.25rem;
+    margin-top: 0.4rem;
+
+    li {
+      margin-bottom: 0.3rem;
+    }
+  }
+
+  a {
+    color: $primary;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  code {
+    background: $surface-hover;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.85em;
+  }
+}
+
+.gdpr-footer {
+  margin-top: 2.5rem;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  .btn {
+    flex: 1;
+    min-width: 140px;
+    text-align: center;
+    padding: 0.75rem 1.5rem;
+    border-radius: $radius-lg;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 480px) {
+  .gdpr-card {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .gdpr-footer {
+    flex-direction: column;
+
+    .btn {
+      width: 100%;
+    }
+  }
+}

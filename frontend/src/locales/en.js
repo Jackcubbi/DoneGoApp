@@ -227,4 +227,22 @@ export default {
     saved: "saved",
     sent: "sent",
   },
+  landing: {
+    heroTitle: "Track work. Generate reports. Stay organized.",
+    subtitle:
+      "DoneGo helps construction and field workers log daily hours, track projects, and send professional weekly reports — all from their phone.",
+    installBtn: "Install App",
+    addToHomeBtn: "Add to Home Screen",
+    signIn: "Sign In",
+    createAccount: "Create Account",
+    iosTip: "On iPhone: tap Share → Add to Home Screen",
+    featuresTitle: "Everything you need on site",
+    bottomCtaTitle: "Ready to get started?",
+    bottomCtaSubtitle: "Create your free account in under a minute.",
+  },
+  gdpr: {
+    title: "Privacy Policy",
+    updated: "Last updated: April 4, 2026",
+    backHome: "← Back to Home",
+  },
 };
