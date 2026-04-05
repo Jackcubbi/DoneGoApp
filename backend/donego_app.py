@@ -37,6 +37,18 @@ _HTTP_PHRASES = {
 try:
     # ── Config & database ─────────────────────────────────────────────────────
     from app.config import settings
+
+    # Ensure the SQLite database directory exists before engine creation
+    _db_url = settings.DATABASE_URL
+    if _db_url.startswith("sqlite:///"):
+        _db_file = _db_url[len("sqlite:///"):]
+        if not _db_file.startswith(":"):           # skip :memory:
+            _db_file = os.path.join(app_dir, _db_file) if not os.path.isabs(_db_file) else _db_file
+            _db_dir = os.path.dirname(_db_file)
+            if _db_dir:
+                os.makedirs(_db_dir, exist_ok=True)
+                _log(f"DB dir ensured: {_db_dir}")
+
     from app.database import engine, Base
     import app.models  # registers all ORM models with Base metadata
     from app.models.work_code import WorkCode

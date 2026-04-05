@@ -12,6 +12,10 @@
 
   .main-content {
     padding: 0.875rem 0.625rem;
+
+    &--full {
+      padding: 0;
+    }
   }
 
   .navbar {
@@ -206,6 +210,10 @@
 @media (min-width: 481px) and (max-width: 768px) {
   .main-content {
     padding: 1.25rem 1rem;
+
+    &--full {
+      padding: 0;
+    }
   }
 
   .navbar {
