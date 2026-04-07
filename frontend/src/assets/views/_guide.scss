@@ -1,0 +1,240 @@
+@use "../variables" as *;
+
+// ============================================================
+// User Guide page
+// ============================================================
+
+.guide-page {
+  min-height: 100vh;
+  background: $surface-ground;
+  padding: 2rem 1.5rem 5rem;
+}
+
+.guide-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+// ── Header ──────────────────────────────────────────────────
+.guide-header {
+  margin-bottom: 2.5rem;
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: $text-color-secondary;
+    text-decoration: none;
+    transition: color 0.15s;
+    svg {
+      flex-shrink: 0;
+    }
+    &:hover {
+      color: $primary;
+    }
+  }
+
+  &__title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: $text-heading;
+    margin-bottom: 0.25rem;
+  }
+
+  &__sub {
+    color: $text-color-secondary;
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+}
+
+// ── Language tabs ────────────────────────────────────────────
+.guide-tabs {
+  display: inline-flex;
+  gap: 8px;
+  background: $surface-card;
+  border: 1px solid $surface-border;
+  border-radius: $radius-lg;
+  padding: 4px;
+}
+
+.guide-tab {
+  padding: 0.45rem 1.1rem;
+  border-radius: $radius;
+  border: none;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: $text-color-secondary;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+
+  &--active {
+    background: $primary;
+    color: #fff;
+  }
+
+  &:not(&--active):hover {
+    background: $surface-ground;
+    color: $text-color;
+  }
+}
+
+// ── Steps ────────────────────────────────────────────────────
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.guide-step {
+  background: $surface-card;
+  border: 1px solid $surface-border;
+  border-radius: $radius-lg;
+  padding: 1.75rem 2rem;
+  box-shadow: $shadow-sm;
+
+  &__meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  &__num {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: $primary;
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  &__title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: $text-heading;
+    margin-bottom: 2px;
+  }
+
+  &__sub {
+    font-size: 0.85rem;
+    color: $text-color-secondary;
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 1.5rem;
+    align-items: start;
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__list {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  &__item {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: $text-color;
+
+    strong {
+      color: $text-heading;
+      font-weight: 600;
+    }
+    em {
+      color: $primary;
+      font-style: normal;
+      font-weight: 500;
+    }
+    code {
+      font-family: monospace;
+      font-size: 0.82rem;
+      background: $surface-hover;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    a {
+      color: $primary;
+    }
+  }
+}
+
+// ── Screenshot area ──────────────────────────────────────────
+.guide-screenshot {
+  &__img {
+    width: 100%;
+    border-radius: $radius;
+    border: 1px solid $surface-border;
+    box-shadow: $shadow-sm;
+    display: block;
+  }
+
+  &__placeholder {
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    max-height: 320px;
+    border: 2px dashed $surface-border;
+    border-radius: $radius;
+    background: $surface-ground;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: $text-color-secondary;
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 1rem;
+
+    svg {
+      opacity: 0.4;
+    }
+  }
+}
+
+// ── Footer CTA ───────────────────────────────────────────────
+.guide-footer {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid $surface-border;
+
+  .btn--ghost-dark {
+    color: $text-color-secondary;
+    background: transparent;
+    border: 1px solid $surface-border;
+    &:hover {
+      background: $surface-hover;
+      color: $text-color;
+    }
+  }
+
+  .btn--lg {
+    padding: 0.8rem 2rem;
+    font-size: 1rem;
+    border-radius: $radius-lg;
+  }
+}

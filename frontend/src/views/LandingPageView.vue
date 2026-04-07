@@ -49,12 +49,15 @@
             Install App
           </button>
 
-          <RouterLink to="/login" class="btn btn--ghost btn--lg">Sign In</RouterLink>
+          <RouterLink to="/login" class="btn btn--ghost btn--lg"
+            >Sign In</RouterLink
+          >
         </div>
 
         <!-- iOS tip -->
         <p v-if="showIosTip" class="landing__ios-tip">
-          On iPhone: tap <strong>Share</strong> → <strong>Add to Home Screen</strong>
+          On iPhone: tap <strong>Share</strong> →
+          <strong>Add to Home Screen</strong>
         </p>
       </div>
     </header>
@@ -94,6 +97,7 @@
     <footer class="landing__footer">
       <p>
         &copy; {{ year }} DoneGo · Rostsin Dev ·
+        <RouterLink to="/guide">User Guide</RouterLink> &middot;
         <RouterLink to="/privacy">Privacy Policy</RouterLink>
       </p>
     </footer>
@@ -120,7 +124,7 @@ let deferredPrompt = null;
 const installReady = ref(false);
 const showIosTip = ref(false);
 const isInstalled = ref(
-  window.matchMedia("(display-mode: standalone)").matches
+  window.matchMedia("(display-mode: standalone)").matches,
 );
 
 onMounted(() => {

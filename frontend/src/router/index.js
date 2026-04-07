@@ -17,6 +17,11 @@ const routes = [
     meta: { public: true },
   },
   {
+    path: "/guide",
+    component: () => import("../views/GuideView.vue"),
+    meta: { public: true },
+  },
+  {
     path: "/login",
     component: () => import("../views/LoginView.vue"),
     meta: { guest: true },
