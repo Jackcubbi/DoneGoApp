@@ -10,7 +10,7 @@
       <form class="auth-form" @submit.prevent="handleRegister">
         <div class="form-row">
           <div class="form-group">
-            <label for="name">{{ t("register.firstName") }}</label>
+            <label for="name">{{ t("register.firstName") }} *</label>
             <input
               id="name"
               v-model="form.name"
@@ -20,7 +20,7 @@
             />
           </div>
           <div class="form-group">
-            <label for="surname">{{ t("register.lastName") }}</label>
+            <label for="surname">{{ t("register.lastName") }} *</label>
             <input
               id="surname"
               v-model="form.surname"
@@ -32,7 +32,7 @@
         </div>
 
         <div class="form-group">
-          <label for="email">{{ t("register.email") }}</label>
+          <label for="email">{{ t("register.email") }} *</label>
           <input
             id="email"
             v-model="form.email"
@@ -57,7 +57,7 @@
         </div>
 
         <div class="form-group">
-          <label for="password">{{ t("register.password") }}</label>
+          <label for="password">{{ t("register.password") }} *</label>
           <input
             id="password"
             v-model="form.password"
