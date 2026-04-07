@@ -37,66 +37,91 @@
       </div>
 
       <div class="form-group">
-        <label>{{ t("projectForm.addressLabel") }}</label>
+        <label
+          >{{ t("projectForm.addressLabel") }}
+          <span class="required">*</span>
+        </label>
         <input
           v-model="form.address"
           type="text"
-          :placeholder="t('projectForm.addressPlaceholder')"
+          :class="{ 'input--error': addressError }"
+          @input="addressError = false"
         />
-      </div>
+        <span v-if="addressError" class="field-error">{{
+          t("projectForm.addressRequired")
+        }}</span>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ t("projectForm.generalCompanyLabel") }}</label>
-          <input
-            v-model="form.general_company"
-            type="text"
-            :placeholder="t('projectForm.generalCompanyPlaceholder')"
-          />
+        <div class="form-row">
+          <div class="form-group">
+            <label
+              >{{ t("projectForm.generalCompanyLabel") }}
+              <span class="required">*</span>
+            </label>
+            <input
+              v-model="form.general_company"
+              type="text"
+              :placeholder="t('projectForm.generalCompanyPlaceholder')"
+              :class="{ 'input--error': generalCompanyError }"
+              @input="generalCompanyError = false"
+            />
+            <span v-if="generalCompanyError" class="field-error">{{
+              t("projectForm.generalCompanyRequired")
+            }}</span>
+            <label
+              >{{ t("projectForm.employerLabel") }}
+              <span class="required">*</span>
+            </label>
+            <input
+              v-model="form.employer"
+              type="text"
+              :placeholder="t('projectForm.employerPlaceholder')"
+              :class="{ 'input--error': employerError }"
+              @input="employerError = false"
+            />
+            <span v-if="employerError" class="field-error">{{
+              t("projectForm.employerRequired")
+            }}</span>
+          </div>
         </div>
-        <div class="form-group">
-          <label>{{ t("projectForm.employerLabel") }}</label>
-          <input
-            v-model="form.employer"
-            type="text"
-            :placeholder="t('projectForm.employerPlaceholder')"
-          />
-        </div>
-      </div>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ t("projectForm.hourPrice") }}</label>
-          <input
-            v-model.number="form.hour_price"
-            type="number"
-            min="0"
-            step="0.01"
-            :placeholder="t('projectForm.hourPricePlaceholder')"
-          />
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ t("projectForm.hourPrice") }}</label>
+            <input
+              v-model.number="form.hour_price"
+              type="number"
+              min="0"
+              step="0.01"
+              :placeholder="t('projectForm.hourPricePlaceholder')"
+            />
+          </div>
+          <div class="form-group">
+            <label>{{ t("projectForm.m2Price") }}</label>
+            <input
+              v-model.number="form.m2_price"
+              type="number"
+              min="0"
+              step="0.01"
+              :placeholder="t('projectForm.m2PricePlaceholder')"
+            />
+          </div>
         </div>
-        <div class="form-group">
-          <label>{{ t("projectForm.m2Price") }}</label>
-          <input
-            v-model.number="form.m2_price"
-            type="number"
-            min="0"
-            step="0.01"
-            :placeholder="t('projectForm.m2PricePlaceholder')"
-          />
+
+        <p v-if="error" class="error-msg">{{ error }}</p>
+
+        <div class="project-edit__actions">
+          <RouterLink to="/dashboard" class="btn btn--outline">
+            {{ t("projectForm.cancel") }}
+          </RouterLink>
+          <button
+            class="btn btn--primary"
+            :disabled="saving"
+            @click="handleSave"
+          >
+            <LoaderIcon v-if="saving" :size="14" class="spin" />
+            {{ saving ? t("projectForm.saving") : t("projectForm.create") }}
+          </button>
         </div>
-      </div>
-
-      <p v-if="error" class="error-msg">{{ error }}</p>
-
-      <div class="project-edit__actions">
-        <RouterLink to="/dashboard" class="btn btn--outline">
-          {{ t("projectForm.cancel") }}
-        </RouterLink>
-        <button class="btn btn--primary" :disabled="saving" @click="handleSave">
-          <LoaderIcon v-if="saving" :size="14" class="spin" />
-          {{ saving ? t("projectForm.saving") : t("projectForm.create") }}
-        </button>
       </div>
     </div>
   </div>
@@ -115,6 +140,9 @@ const store = useProjectsStore();
 
 const saving = ref(false);
 const nameError = ref(false);
+const addressError = ref(false);
+const generalCompanyError = ref(false);
+const employerError = ref(false);
 const error = ref("");
 
 const form = ref({
@@ -128,10 +156,17 @@ const form = ref({
 });
 
 async function handleSave() {
-  if (!form.value.name?.trim()) {
-    nameError.value = true;
+  nameError.value = !form.value.name?.trim();
+  addressError.value = !form.value.address?.trim();
+  generalCompanyError.value = !form.value.general_company?.trim();
+  employerError.value = !form.value.employer?.trim();
+  if (
+    nameError.value ||
+    addressError.value ||
+    generalCompanyError.value ||
+    employerError.value
+  )
     return;
-  }
   saving.value = true;
   error.value = "";
   try {
