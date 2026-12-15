@@ -5,11 +5,11 @@ services:
     container_name: donego-backend
     volumes:
       - ./backend:/app
-      - db_data:/app/data
-    environment:
-      - DATABASE_URL=sqlite:////app/data/donego.db
+    # Database is Neon Postgres: DATABASE_URL comes from backend/.env (never committed).
     env_file:
       - .env
+      - path: backend/.env
+        required: false
     ports:
       - "8000:8000"
     networks:
@@ -31,7 +31,3 @@ services:
 networks:
   donego-app:
     name: donego-app
-
-volumes:
-  db_data:
-    name: donegoapp_db_data
