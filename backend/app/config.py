@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
+    # Set the real value in .env (never here): Neon URL in production,
+    # e.g. postgresql://user:pass@ep-xxx-pooler....neon.tech/donegoapp?sslmode=require
     DATABASE_URL: str = "sqlite:///./donego.db"
 
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost", "https://donego.rostsin.com"]

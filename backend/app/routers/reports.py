@@ -96,7 +96,7 @@ def list_reports(
     return (
         db.query(WeeklyReport)
         .filter(WeeklyReport.user_id == current_user.id)
-        .order_by(WeeklyReport.year.desc(), WeeklyReport.week_number.desc())
+        .order_by(WeeklyReport.year.desc(), WeeklyReport.week_number.desc(), WeeklyReport.id.desc())
         .offset(skip)
         .limit(limit)
         .all()
