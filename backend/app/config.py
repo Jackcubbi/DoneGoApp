@@ -1,7 +1,21 @@
-from pydantic_settings import BaseSettings
+from pathlib import Path
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/.env, found the same way whatever folder the app or a script runs from.
+# Real environment variables always win over this file.
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE,
+        env_file_encoding="utf-8",
+        extra="ignore",  # an unknown line in .env must not stop the app
+    )
+
+    # Generate: python -c "import secrets; print(secrets.token_hex(32))"
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
@@ -21,7 +35,21 @@ class Settings(BaseSettings):
     # Free-tier keys end with ":fx".  Leave empty to skip translation.
     DEEPL_API_KEY: str = ""
 
-    model_config = {"env_file": ".env"}
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def _strong_secret(cls, v: str) -> str:
+        v = v.strip()
+        if v.startswith("replace") or len(v) < 32:
+            raise ValueError(
+                "SECRET_KEY is missing, the example placeholder, or shorter than 32 characters. "
+                'Generate one: python -c "import secrets; print(secrets.token_hex(32))"'
+            )
+        return v
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _trim_url(cls, v: str) -> str:
+        return v.strip()  # a stray space or newline pasted into .env breaks the URL
 
 
 settings = Settings()

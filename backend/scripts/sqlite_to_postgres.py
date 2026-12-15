@@ -22,7 +22,7 @@ if not os.path.isfile(args.sqlite_path):
 
 # app.* reads settings at import time: point it at the target before importing.
 os.environ["DATABASE_URL"] = args.target_url
-os.environ.setdefault("SECRET_KEY", "migration-script-only")
+os.environ.setdefault("SECRET_KEY", "migration-script-only-never-used-for-tokens")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy import MetaData, create_engine, func, select, text  # noqa: E402

@@ -3,7 +3,7 @@ import os
 
 # Set required env vars BEFORE any app module is imported so pydantic-settings
 # can initialise Settings without needing the real .env file.
-os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only-not-for-production")
 
 # Tests use their own variable, never DATABASE_URL: the session drops every
 # table, so a production URL left in the shell must not be picked up.
