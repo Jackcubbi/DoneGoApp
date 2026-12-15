@@ -379,6 +379,12 @@ onBeforeRouteLeave(async () => {
 });
 
 onMounted(async () => {
+  // A report always belongs to a project; new reports are started from ProjectView.
+  if (isNew.value && !route.query.project_id) {
+    savedOrNavigated.value = true;
+    router.replace("/dashboard");
+    return;
+  }
   await Promise.all([store.fetchWorkCodes(), projectsStore.fetchProjects()]);
   // Pre-select project from query param (e.g. from ProjectView)
   if (route.query.project_id) {

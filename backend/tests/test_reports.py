@@ -1,15 +1,18 @@
 """Tests for report CRUD, pagination, PDF download, and stats endpoints."""
 
 
-# ── helpers ───────────────────────────────────────────────────────────────────
+# в”Ђв”Ђ helpers в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
-def _create_report(client, headers, week=1, year=2026, status="saved"):
+def _create_report(client, headers, week=1, year=2026, status="saved", project_id=None):
+    if project_id is None:
+        project_id = _create_project(client, headers)["id"]
     resp = client.post(
         "/api/reports",
         json={
             "week_number": week,
             "year": year,
             "status": status,
+            "project_id": project_id,
             "entries": [
                 {"day": "Ma", "hours": "8", "area": "20", "work_code": 1},
                 {"day": "Ti", "hours": "6", "area": "15", "work_code": 2},
@@ -31,7 +34,7 @@ def _create_project(client, headers, name="Testiprojekti"):
     return resp.json()
 
 
-# ── report CRUD ───────────────────────────────────────────────────────────────
+# в”Ђв”Ђ report CRUD в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
 def test_create_report(client, auth_headers):
     report = _create_report(client, auth_headers)
@@ -113,7 +116,48 @@ def test_reports_isolated_between_users(client, auth_headers):
     assert resp.status_code == 404
 
 
-# ── PDF download ──────────────────────────────────────────────────────────────
+def _second_user_headers(client):
+    client.post(
+        "/api/register",
+        json={"name": "Vieras", "surname": "Käyttäjä", "email": "vieras.reports@example.com", "password": "salasana789"},
+    )
+    login = client.post("/api/login", json={"email": "vieras.reports@example.com", "password": "salasana789"})
+    assert login.status_code == 200, login.text
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def test_create_report_requires_project(client, auth_headers):
+    resp = client.post(
+        "/api/reports",
+        json={"week_number": 1, "year": 2026, "entries": []},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 422
+
+
+def test_create_report_rejects_foreign_project(client, auth_headers):
+    foreign = _create_project(client, _second_user_headers(client), name="Vieras")
+    resp = client.post(
+        "/api/reports",
+        json={"week_number": 1, "year": 2026, "project_id": foreign["id"], "entries": []},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 404
+
+
+def test_update_report_rejects_foreign_project(client, auth_headers):
+    report = _create_report(client, auth_headers, week=51)
+    foreign = _create_project(client, _second_user_headers(client), name="Vieras 2")
+    resp = client.put(
+        f"/api/reports/{report['id']}",
+        json={"project_id": foreign["id"]},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 404
+    assert client.get(f"/api/reports/{report['id']}", headers=auth_headers).json()["project_id"] == report["project_id"]
+
+
+# в”Ђв”Ђ PDF download в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
 def test_download_pdf(client, auth_headers):
     report = _create_report(client, auth_headers, week=2)
@@ -123,7 +167,7 @@ def test_download_pdf(client, auth_headers):
     assert len(resp.content) > 0
 
 
-# ── stats ─────────────────────────────────────────────────────────────────────
+# в”Ђв”Ђ stats в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
 def test_stats_summary(client, auth_headers):
     _create_report(client, auth_headers, week=3, status="saved")

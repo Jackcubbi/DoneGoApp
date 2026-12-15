@@ -49,82 +49,13 @@ try:
                 os.makedirs(_db_dir, exist_ok=True)
                 _log(f"DB dir ensured: {_db_dir}")
 
-    from app.database import engine, Base
-    import app.models  # registers all ORM models with Base metadata
-    from app.models.work_code import WorkCode
-    from sqlalchemy import text
-    from sqlalchemy.orm import Session
+    # ── Schema + seed (shared with uvicorn via app.bootstrap) ─────────────────
+    # The WSGI bridge below never sends ASGI lifespan events, so run it here.
+    from app.bootstrap import init_db
+    init_db()
 
-    # ── Schema migrations (idempotent ALTER TABLE) ────────────────────────────
-    Base.metadata.create_all(bind=engine)
-
-    _NEW_COLUMNS = [
-        ("work_entries",   "area",           "VARCHAR"),
-        ("work_entries",   "objects",         "VARCHAR"),
-        ("work_entries",   "description",     "VARCHAR"),
-        ("weekly_reports", "project_id",      "INTEGER"),
-        ("work_codes",     "description_fi",  "VARCHAR"),
-        ("work_entries",   "objects_fi",      "VARCHAR"),
-        ("projects",       "hour_price",      "REAL"),
-        ("projects",       "m2_price",        "REAL"),
-    ]
-
-    with engine.connect() as _conn:
-        for _table, _col, _col_type in _NEW_COLUMNS:
-            try:
-                _conn.execute(text(f"ALTER TABLE {_table} ADD COLUMN {_col} {_col_type}"))
-                _conn.commit()
-            except Exception:
-                pass  # column already exists
-        _orphans = _conn.execute(text("""
-            SELECT id FROM weekly_reports
-            WHERE project_id IS NULL
-               OR project_id NOT IN (SELECT id FROM projects)
-        """)).fetchall()
-        if _orphans:
-            _ids = ",".join(str(r[0]) for r in _orphans)
-            _conn.execute(text(f"DELETE FROM work_entries WHERE report_id IN ({_ids})"))
-            _conn.execute(text(f"DELETE FROM weekly_reports WHERE id IN ({_ids})"))
-            _conn.commit()
-
-    # ── Seed default work codes ───────────────────────────────────────────────
-    _DEFAULT_WORK_CODES = [
-        (1, "Jalkojen poraus/asennus"),
-        (2, "Rungon asennus ja suoristus"),
-        (3, "Villan asennus"),
-        (4, "Kipsilevyjen asennus"),
-    ]
-
-    with Session(engine) as _db:
-        for _code, _desc in _DEFAULT_WORK_CODES:
-            if not _db.query(WorkCode).filter(
-                WorkCode.code == _code, WorkCode.user_id == None
-            ).first():
-                _db.add(WorkCode(code=_code, description=_desc, user_id=None))
-        _db.commit()
-
-    # ── FastAPI app ───────────────────────────────────────────────────────────
-    from fastapi import FastAPI
-    from fastapi.middleware.cors import CORSMiddleware
-    from app.routers import auth, reports, work_codes, projects, stats
-
-    _app = FastAPI(title="DoneGo API", version="1.0.0")
-    _app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.CORS_ORIGINS,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-    _app.include_router(auth.router)
-    _app.include_router(reports.router)
-    _app.include_router(work_codes.router)
-    _app.include_router(projects.router)
-    _app.include_router(stats.router)
-
-    @_app.get("/health", tags=["health"])
-    def health():
-        return {"status": "ok"}
+    # ── FastAPI app (single definition in app.main) ───────────────────────────
+    from app.main import app as _app
 
     # ── Async WSGI bridge ─────────────────────────────────────────────────────
     # Passenger is WSGI (sync); FastAPI is ASGI (async).

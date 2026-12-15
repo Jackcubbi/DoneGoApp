@@ -28,7 +28,7 @@ class ReportCreate(BaseModel):
     week_number: int
     year: int
     status: str = "draft"
-    project_id: int | None = None
+    project_id: int
     entries: list[WorkEntryIn] = []
 
 

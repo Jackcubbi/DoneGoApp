@@ -3,6 +3,9 @@
 *.env.local
 *.env.*.local
 backend/.env.cpanel
+*.tar
+*.tar.gz
+*.zip
 
 # ─── Python ──────────────────────────────────────────────
 __pycache__/

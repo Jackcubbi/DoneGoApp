@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.project import Project
 from app.models.weekly_report import WeeklyReport
 from app.models.work_entry import WorkEntry
 from app.models.work_code import WorkCode
@@ -33,6 +34,16 @@ def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
     return report
+
+
+def _ensure_own_project(project_id: int, db: Session, user: User) -> None:
+    exists = (
+        db.query(Project.id)
+        .filter(Project.id == project_id, Project.user_id == user.id)
+        .first()
+    )
+    if not exists:
+        raise HTTPException(status_code=404, detail="Project not found")
 
 
 def _translate_entries(db: Session, entries) -> None:
@@ -98,6 +109,7 @@ def create_report(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    _ensure_own_project(payload.project_id, db, current_user)
     report = WeeklyReport(
         user_id=current_user.id,
         project_id=payload.project_id,
@@ -140,6 +152,7 @@ def update_report(
     if payload.year is not None:
         report.year = payload.year
     if payload.project_id is not None:
+        _ensure_own_project(payload.project_id, db, current_user)
         report.project_id = payload.project_id
     if payload.entries is not None:
         for entry in list(report.entries):
