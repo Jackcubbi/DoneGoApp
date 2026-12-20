@@ -1,12 +1,30 @@
-name: Deploy to donego.rostsin.com
+name: Deploy to donego.app (Loginet)
 
 on:
   push:
     branches: [master]
+  workflow_dispatch: # allows "Run workflow" by hand from the Actions tab
+
+# Never run two deploys at the same time; a newer push waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  # Loginet server (not secret). Only the private key is a GitHub secret.
+  SSH_HOST: 185.31.92.98
+  SSH_PORT: "5022"
+  SSH_USER: vertocci
+  # Server host key (ssh-keyscan -p 5022 185.31.92.98), fingerprint
+  # SHA256:EjrGjDl5T/ac3gk63+fpaL2Fj2vXXtm68Ponw6yw49M — a different key aborts the deploy.
+  SSH_KNOWN_HOST: "[185.31.92.98]:5022 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExsAX5AHh60Encw2Bfzr1z64h0dCN/8ixjI4/uUcnl3"
+  SITE_DIR: domains/donego.app/public_html
+  APP_DIR: domains/donego.app/donego_backend
+  SITE_URL: https://donego.app
 
 jobs:
   # ─────────────────────────────────────────────
-  # 0. Tests: nothing deploys unless these pass
+  # 1. Tests: nothing deploys unless these pass
   # ─────────────────────────────────────────────
   test:
     name: Tests
@@ -28,13 +46,12 @@ jobs:
           --health-retries 10
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Setup Python (same version as the server)
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
           cache: "pip"
           cache-dependency-path: backend/requirements.txt
 
@@ -57,125 +74,107 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Frontend tests
+      - name: Frontend tests and build
         working-directory: frontend
         run: |
           npm ci
           npm test
+          npm run build
+
+      - name: Keep the built frontend for the deploy job
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          include-hidden-files: true # .htaccess
+          retention-days: 7
 
   # ─────────────────────────────────────────────
-  # 1. Build & Deploy Frontend
+  # 2. Deploy over SSH (rsync) to Loginet
   # ─────────────────────────────────────────────
-  deploy-frontend:
-    name: Build & Deploy Frontend
+  deploy:
+    name: Deploy to donego.app
     runs-on: ubuntu-latest
     needs: test
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Get the built frontend
+        uses: actions/download-artifact@v4
         with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
+          name: frontend-dist
+          path: frontend/dist/
 
-      - name: Install dependencies
-        working-directory: frontend
-        run: npm ci
+      - name: Set up SSH (key from secret, pinned server key)
+        env:
+          SSH_KEY: ${{ secrets.LOGINET_SSH_KEY }}
+        run: |
+          test -n "$SSH_KEY" || { echo "::error::Secret LOGINET_SSH_KEY is missing"; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOST" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host loginet
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+          ssh loginet 'echo "connected as $(whoami) on $(hostname)"'
 
-      - name: Build production bundle
-        working-directory: frontend
-        run: npm run build
+      - name: Upload backend code
+        # .env, venv, runtime files and dev-only folders on the server are never touched.
+        run: |
+          rsync -az --delete --itemize-changes \
+            --exclude '.env' --exclude '.env.*' \
+            --exclude 'venv/' --exclude 'tmp/' --exclude 'restart.txt' \
+            --exclude 'data/' --exclude '*.db' --exclude '*.log' \
+            --exclude 'tests/' --exclude 'scripts/' \
+            --exclude '__pycache__/' --exclude '*.pyc' --exclude '.pytest_cache/' \
+            --exclude 'Dockerfile' --exclude 'pytest.ini' \
+            --exclude 'passenger_wsgi.py' --exclude 'donego_app.py' \
+            --exclude '*.tar' --exclude '*.tar.gz' --exclude '*.zip' \
+            backend/ "loginet:$APP_DIR/"
 
-      - name: Deploy frontend via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: s4946.fra1.stableserver.net
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: frontend/dist/
-          server-dir: ${{ secrets.FTP_FRONTEND_DIR }} # e.g. /public_html/donego.rostsin.com/
-          dangerous-clean-slate: false
-          include-hidden-files: true
-          exclude: |
-            **/.git*
-            **/.git*/**
+      - name: Install Python packages on the server
+        run: |
+          ssh loginet "set -e
+            cd $APP_DIR
+            test -f .env || { echo '::error::$APP_DIR/.env is missing on the server'; exit 1; }
+            if [ ! -x venv/bin/pip ]; then
+              python3.11 -m venv --without-pip venv
+              curl -sS https://bootstrap.pypa.io/get-pip.py | venv/bin/python - -q
+            fi
+            venv/bin/pip install -q --disable-pip-version-check -r requirements.txt
+            venv/bin/python -c 'import asgi' && echo 'app imports OK'"
 
-  # ─────────────────────────────────────────────
-  # 2. Deploy Backend
-  # ─────────────────────────────────────────────
-  deploy-backend:
-    name: Deploy Backend
-    runs-on: ubuntu-latest
-    needs: deploy-frontend
+      - name: Upload frontend
+        # Keep the host's error pages and Let's Encrypt challenge folder.
+        run: |
+          rsync -az --delete --itemize-changes \
+            --exclude '.well-known/' --exclude '*.shtml' \
+            frontend/dist/ "loginet:$SITE_DIR/"
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Restart the app (asgi.py reloads when restart.txt changes)
+        run: ssh loginet "touch $APP_DIR/restart.txt"
 
-      - name: Deploy backend via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: s4946.fra1.stableserver.net
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: backend/
-          server-dir: ${{ secrets.FTP_BACKEND_DIR }} # donego.rostsin.com/donego_backend/
-          dangerous-clean-slate: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/data/**
-            **/__pycache__/**
-            **/*.pyc
-            **/tests/**
-            **/scripts/**
-            **/.env
-            **/.env.*
-            **/*.tar
-            **/*.tar.gz
-            **/*.zip
-            **/*.log
-            **/.pytest_cache/**
-            **/passenger_wsgi.py
+      - name: Health check
+        run: |
+          # The first request after a deploy is answered by the old process,
+          # which then exits; keep asking until the new code answers.
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/health" || true)
+            echo "try $i: /health -> $code"
+            [ "$code" = "200" ] && [ "$i" -ge 2 ] && { echo "Deploy OK"; exit 0; }
+            sleep 5
+          done
+          echo "::error::$SITE_URL/health did not return 200 after deploy"
+          exit 1
 
-      - name: Restart Python App via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: s4946.fra1.stableserver.net
-          username: ${{ secrets.SSH_USERNAME }}
-          password: ${{ secrets.SSH_PASSWORD }}
-          port: ${{ secrets.SSH_PORT }}
-          script: |
-            cd ~/donego.rostsin.com/donego_backend
-
-            # Update passenger_wsgi.py (kept chmod 444 on server to prevent cPanel from regenerating it)
-            chmod 644 passenger_wsgi.py 2>/dev/null || true
-            cat > passenger_wsgi.py << 'PYEOF'
-            import importlib.util
-            import os
-            import sys
-
-            # Delegate entirely to donego_app.py which owns all startup logic and the
-            # WSGI bridge. This file is kept minimal so cPanel cannot regenerate it
-            # with the broken `import imp` pattern (Python 3.12 removed imp).
-            # On the server this file is chmod 444.
-            _dir = os.path.dirname(os.path.abspath(__file__))
-            sys.path.insert(0, _dir)
-
-            _spec = importlib.util.spec_from_file_location(
-                "donego_app", os.path.join(_dir, "donego_app.py")
-            )
-            _mod = importlib.util.module_from_spec(_spec)
-            _spec.loader.exec_module(_mod)
-
-            application = _mod.application
-            PYEOF
-            chmod 444 passenger_wsgi.py
-
-            source ~/nodevenv/donego.rostsin.com/donego_backend/3.12/bin/activate 2>/dev/null || true
-            pip install -r requirements.txt -q
-            touch tmp/restart.txt
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

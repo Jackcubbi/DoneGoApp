@@ -24,7 +24,12 @@ class Settings(BaseSettings):
     # e.g. postgresql://user:pass@ep-xxx-pooler....neon.tech/donegoapp?sslmode=require
     DATABASE_URL: str = "sqlite:///./donego.db"
 
-    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost", "https://donego.rostsin.com"]
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:5173",
+        "http://localhost",
+        "https://donego.app",
+        "https://donego.rostsin.com",
+    ]
 
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""
