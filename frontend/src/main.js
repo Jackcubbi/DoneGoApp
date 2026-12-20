@@ -4,7 +4,11 @@ import { createPinia } from "pinia";
 import App from "./App.vue";
 import router from "./router";
 import i18n from "./i18n";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
 import "./assets/main.scss";
+
+document.documentElement.lang = i18n.global.locale.value;
 
 const app = createApp(App);
 app.use(createPinia());

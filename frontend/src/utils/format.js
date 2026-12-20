@@ -1,0 +1,112 @@
+// Shared formatting helpers for the redesigned views.
+
+// vue-i18n locale code -> Intl locale
+const INTL_LOCALES = {
+  fi: "fi-FI",
+  en: "en-GB",
+  ru: "ru-RU",
+  lv: "lv-LV",
+  et: "et-EE",
+};
+
+export function intlLocale(locale) {
+  return INTL_LOCALES[locale] ?? "fi-FI";
+}
+
+/** 10637.5 -> "10 637,50 €" (fi). */
+export function formatMoney(value, locale = "fi") {
+  const n = Number(value) || 0;
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(n);
+}
+
+/** 425.5 -> "425.5", 116 -> "116" (no trailing zeros, max 2 decimals). */
+export function formatNumber(value) {
+  const n = Number(value) || 0;
+  return String(Math.round(n * 100) / 100);
+}
+
+/** ISO string -> "20.12.2026". */
+export function formatDate(iso, locale = "fi") {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString(intlLocale(locale), {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+/** ISO-8601 week number and its year for a date. */
+export function isoWeek(date = new Date()) {
+  const d = new Date(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()),
+  );
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return { week, year: d.getUTCFullYear() };
+}
+
+/**
+ * Two-letter badge for a project or person:
+ *   "Lattian Rakennus" -> "LR", "IV huoneet ..." -> "IV", "FAB8" -> "F8".
+ */
+export function initials(name) {
+  const words = String(name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return "?";
+  const first = words[0];
+  // Short all-caps first word (e.g. "IV") is already an abbreviation.
+  if (first.length <= 3 && first === first.toUpperCase() && /\p{L}/u.test(first))
+    return first.slice(0, 2);
+  if (words.length > 1)
+    return (first[0] + words[1][0]).toUpperCase();
+  const last = first[first.length - 1];
+  return (first[0] + (/\d/.test(last) ? last : first[1] ?? "")).toUpperCase();
+}
+
+const FINAL = ["saved", "sent"];
+
+/** Reports that count towards totals (drafts are excluded). */
+export function countable(reports) {
+  return reports.filter((r) => FINAL.includes(r.status));
+}
+
+function sumEntries(report, field) {
+  return report.entries.reduce((a, e) => {
+    const v = parseFloat(e[field]);
+    return a + (isNaN(v) ? 0 : v);
+  }, 0);
+}
+
+/** Totals for a set of reports; projects give the prices. */
+export function totals(reports, projects) {
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  let hours = 0;
+  let area = 0;
+  let earnings = 0;
+  for (const r of countable(reports)) {
+    const h = sumEntries(r, "hours");
+    const a = sumEntries(r, "area");
+    const p = byId.get(r.project_id);
+    hours += h;
+    area += a;
+    earnings +=
+      h * (parseFloat(p?.hour_price) || 0) + a * (parseFloat(p?.m2_price) || 0);
+  }
+  return { hours, area, earnings };
+}
+
+/** Newest first: year, week, then id. */
+export function sortReports(reports) {
+  return [...reports].sort(
+    (a, b) => b.year - a.year || b.week_number - a.week_number || b.id - a.id,
+  );
+}

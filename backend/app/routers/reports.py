@@ -15,15 +15,6 @@ from app.services.translation import translate_to_finnish
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
-# System work-code labels are always in Finnish in generated PDFs,
-# regardless of the UI language the user has selected.
-FI_SYSTEM_CODE_LABELS: dict[int, str] = {
-    1: "Jalkojen poraus/asennus",
-    2: "Rungon asennus ja suoristus",
-    3: "Villan asennus",
-    4: "Kipsilevyjen asennus",
-}
-
 
 def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
     report = (
@@ -62,25 +53,21 @@ def _translate_entries(db: Session, entries) -> None:
 def _get_wc_map(db: Session, user_id: int) -> dict[int, str]:
     codes = (
         db.query(WorkCode)
-        .filter((WorkCode.user_id == None) | (WorkCode.user_id == user_id))
+        .filter(WorkCode.user_id == user_id)
         .all()
     )
     result: dict[int, str] = {}
     dirty = False
     for wc in codes:
-        if wc.user_id is None:
-            # System code — always Finnish from constant
-            result[wc.code] = FI_SYSTEM_CODE_LABELS.get(wc.code, wc.description)
+        # Use the cached Finnish translation; translate + cache on first use
+        if wc.description_fi:
+            result[wc.code] = wc.description_fi
         else:
-            # Custom code — use cached Finnish translation; translate + cache on first use
-            if wc.description_fi:
-                result[wc.code] = wc.description_fi
-            else:
-                fi = translate_to_finnish(wc.description)
-                if fi:
-                    wc.description_fi = fi
-                    dirty = True
-                result[wc.code] = fi or wc.description
+            fi = translate_to_finnish(wc.description)
+            if fi:
+                wc.description_fi = fi
+                dirty = True
+            result[wc.code] = fi or wc.description
     if dirty:
         db.commit()
     return result

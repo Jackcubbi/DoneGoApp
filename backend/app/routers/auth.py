@@ -7,6 +7,7 @@ from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse
 from app.schemas.user import UserOut
 from app.services.auth import hash_password, verify_password, create_access_token
 from app.dependencies import get_current_user
+from app.services.work_codes import add_default_codes
 
 router = APIRouter(prefix="/api", tags=["auth"])
 
@@ -23,6 +24,8 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         password_hash=hash_password(payload.password),
     )
     db.add(user)
+    db.flush()  # assigns user.id
+    add_default_codes(db, user.id)
     db.commit()
     db.refresh(user)
     return user

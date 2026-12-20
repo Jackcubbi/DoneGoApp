@@ -1,96 +1,151 @@
-@use "sass:color";
 @use "../variables" as *;
 
 // ============================================================
-// Work Codes page
+// WorkCodesView
 // ============================================================
-.workcodes-page {
-  background: $surface-card;
-  border-radius: $radius-lg;
-  padding: 1.75rem;
-  box-shadow: $shadow;
-  border: 1px solid $surface-border;
 
-  &__header {
-    margin-bottom: 1.25rem;
-    p {
-      margin-top: 6px;
+.wc-add {
+  background: $ink;
+  border-radius: $radius-xl;
+  padding: 16px;
+  margin-bottom: 18px;
+  box-shadow: $shadow-lg;
+
+  @media (min-width: $bp-desktop) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 14px 16px 14px 20px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+
+    .hero__label {
+      white-space: nowrap;
     }
-  }
-}
-
-.workcodes-list {
-  border: 1px solid $surface-border;
-  border-radius: $radius;
-  overflow: hidden;
-  margin-bottom: 1.75rem;
-}
-
-.workcode-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid $surface-border;
-  min-height: 52px;
-  transition: background 0.15s;
-
-  &:last-child {
-    border-bottom: none;
-  }
-  &:hover {
-    background: $surface-hover;
-  }
-  &:nth-child(even) {
-    background: color.change($surface-ground, $alpha: 0.45);
-  }
-  &:nth-child(even):hover {
-    background: $surface-hover;
-  }
-}
-
-.workcode-code {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  background: $primary-light;
-  color: $primary;
-  border-radius: $radius;
-  font-weight: 700;
-  font-size: 0.82rem;
-  flex-shrink: 0;
-  border: 1px solid color.change($primary, $alpha: 0.2);
-}
-
-.workcode-desc {
-  flex: 1;
-  font-size: 0.9rem;
-  color: $text-color;
-}
-
-.workcode-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.workcode-add {
-  background: $surface-ground;
-  border-radius: $radius;
-  padding: 1.125rem 1.25rem;
-  border: 1px dashed $surface-border;
-
-  h2 {
-    font-size: 0.9rem;
-    margin-bottom: 0.75rem;
   }
 
   &__row {
     display: flex;
     gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
+    margin-top: 10px;
+
+    @media (min-width: $bp-desktop) {
+      flex: 1;
+      margin-top: 0;
+    }
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid $ink-3;
+    background: $ink-2;
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+
+    &::placeholder {
+      color: #7d8995;
+    }
+
+    &:focus {
+      border-color: $primary;
+    }
+
+    @media (min-width: $bp-desktop) {
+      height: 46px;
+    }
+  }
+
+  .btn {
+    flex-shrink: 0;
+  }
+
+  &__error {
+    width: 100%;
+    margin-top: 8px;
+    color: #ff9b9b;
+    font-size: 0.85rem;
+  }
+}
+
+.wc-list {
+  max-width: 860px;
+}
+
+.wc-row {
+  min-height: 60px;
+  padding: 10px 14px;
+}
+
+.wc-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: $primary-light;
+  color: $text-heading;
+  font-family: $font-display;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.wc-desc {
+  color: $text-heading;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.wc-edit-btn {
+  @media (max-width: #{$bp-desktop - 1px}) {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  @media (min-width: $bp-desktop) {
+    width: auto;
+    padding: 0 12px;
+    gap: 6px;
+    display: inline-flex;
+    font-weight: 600;
+    font-size: 0.82rem;
+  }
+}
+
+.wc-del-btn {
+  @media (max-width: #{$bp-desktop - 1px}) {
+    border-color: transparent;
+    background: transparent;
+  }
+}
+
+.wc-edit-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid $primary;
+  box-shadow: 0 0 0 3px rgba(0, 199, 147, 0.14);
+  font-size: 0.95rem;
+  color: $text-heading;
+  outline: none;
+}
+
+// Loading icons in buttons
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }

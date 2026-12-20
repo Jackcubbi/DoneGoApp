@@ -17,7 +17,7 @@ def list_work_codes(
 ):
     return (
         db.query(WorkCode)
-        .filter((WorkCode.user_id == None) | (WorkCode.user_id == current_user.id))
+        .filter(WorkCode.user_id == current_user.id)
         .order_by(WorkCode.code)
         .all()
     )
@@ -56,8 +56,9 @@ def update_work_code(
         raise HTTPException(status_code=404, detail="Work code not found")
     if payload.code is not None:
         wc.code = payload.code
-    if payload.description is not None:
+    if payload.description is not None and payload.description != wc.description:
         wc.description = payload.description
+        wc.description_fi = None  # re-translate for the PDF on next use
     db.commit()
     db.refresh(wc)
     return wc

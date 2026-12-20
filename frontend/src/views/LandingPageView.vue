@@ -1,194 +1,253 @@
 <template>
-  <div class="landing">
-    <!--
-
-    <LangFab />
-
-    -->
-
-    <!-- ── HERO ─────────────────────────────────────── -->
-    <header class="landing__hero">
-      <div class="landing__hero-inner">
-        <img src="/logo.svg" alt="DoneGo" class="landing__logo" />
-        <h1 class="landing__title">
-          Track work.<br />Generate reports.<br />
-          <span class="landing__title-accent">Stay organized.</span>
-        </h1>
-        <p class="landing__subtitle">
-          DoneGo helps construction and field workers log daily hours, track
-          projects, and send professional weekly reports.
-        </p>
-
-        <div class="landing__cta-group">
-          <!-- Already installed -->
+  <div class="lp">
+    <!-- ── Top bar ─────────────────────────────────────── -->
+    <header class="lp-nav">
+      <div class="lp-wrap lp-nav__inner">
+        <RouterLink to="/" class="lp-nav__logo" aria-label="DoneGo App">
+          <AppLogo :height="46" />
+        </RouterLink>
+        <nav class="lp-nav__links only-desktop" :aria-label="t('nav.main')">
+          <a href="#features">{{ t("landing.navFeatures") }}</a>
+          <a href="#how">{{ t("landing.navHow") }}</a>
+          <RouterLink to="/guide">{{ t("landing.navGuide") }}</RouterLink>
+        </nav>
+        <div class="lp-nav__end">
+          <LangSwitch />
           <RouterLink
-            v-if="isInstalled"
-            to="/login"
-            class="btn btn--primary btn--lg"
+            :to="signedIn ? '/dashboard' : '/login'"
+            class="btn btn--outline lp-nav__signin"
           >
-            Open App
+            {{ signedIn ? t("landing.openApp") : t("landing.signIn") }}
           </RouterLink>
-
-          <!-- PWA prompt ready (Android/Chrome) -->
-          <button
-            v-else-if="installReady"
-            class="btn btn--outline btn--lg"
-            @click="handleInstall"
-          >
-            <DownloadIcon :size="18" />
-            Install App
-          </button>
-
-          <!-- Fallback: prompt not triggered yet or iOS -->
-          <button
-            v-else
-            class="btn btn--outline btn--lg"
-            @click="handleInstall"
-          >
-            <DownloadIcon :size="18" />
-            Install App
-          </button>
-
-          <RouterLink to="/login" class="btn btn--ghost btn--lg"
-            >Sign In</RouterLink
-          >
         </div>
-
-        <!-- iOS tip -->
-        <p v-if="showIosTip" class="landing__ios-tip">
-          On iPhone: tap <strong>Share</strong> →
-          <strong>Add to Home Screen</strong>
-        </p>
       </div>
     </header>
 
-    <!-- ── FEATURES ──────────────────────────────────── -->
-    <section class="landing__features">
-      <div class="landing__section-inner">
-        <h2 class="landing__section-title">Everything you need on site</h2>
-        <div class="landing__feature-grid">
-          <div
-            v-for="f in features"
-            :key="f.title"
-            class="landing__feature-card"
-          >
-            <span class="landing__feature-icon">
-              <component :is="f.icon" :size="32" :stroke-width="1.5" />
+    <!-- ── Hero ────────────────────────────────────────── -->
+    <section class="lp-hero">
+      <div class="lp-wrap lp-hero__grid">
+        <div class="lp-hero__text">
+          <span class="lp-eyebrow">
+            <HardHatIcon :size="16" /> {{ t("landing.eyebrow") }}
+          </span>
+          <h1 class="lp-hero__title">
+            {{ t("landing.title1") }}<br />
+            <span>{{ t("landing.title2") }}</span>
+          </h1>
+          <p class="lp-hero__lead">{{ t("landing.subtitle") }}</p>
+
+          <div class="lp-hero__cta">
+            <RouterLink
+              :to="signedIn ? '/dashboard' : '/register'"
+              class="btn btn--primary btn--lg"
+            >
+              {{ signedIn ? t("landing.openApp") : t("landing.ctaRegister") }}
+              <ArrowRightIcon :size="18" />
+            </RouterLink>
+            <button
+              v-if="installReady"
+              type="button"
+              class="btn btn--outline btn--lg"
+              @click="handleInstall"
+            >
+              <DownloadIcon :size="18" /> {{ t("landing.install") }}
+            </button>
+            <RouterLink
+              v-else-if="!signedIn"
+              to="/login"
+              class="btn btn--outline btn--lg"
+            >
+              {{ t("landing.signIn") }}
+            </RouterLink>
+          </div>
+
+          <p v-if="showIosTip" class="lp-hero__tip">{{ t("landing.iosTip") }}</p>
+
+          <ul class="lp-facts">
+            <li><LanguagesIcon :size="18" /> {{ t("landing.factLanguages") }}</li>
+            <li><FileTextIcon :size="18" /> {{ t("landing.factPdf") }}</li>
+            <li><MonitorSmartphoneIcon :size="18" /> {{ t("landing.factDevices") }}</li>
+          </ul>
+        </div>
+
+        <!-- App preview (decorative) -->
+        <div class="lp-hero__visual" aria-hidden="true">
+          <div class="lp-mock">
+            <div class="lp-mock__top">
+              <span class="lp-mock__project">
+                <span class="avatar avatar--sm">F8</span> FAB8
+              </span>
+              <span class="lp-mock__week">{{ t("landing.previewWeek", { week: week }) }}</span>
+            </div>
+            <span class="lp-mock__label">{{ t("landing.previewHours") }}</span>
+            <strong class="lp-mock__value">38.5<small> h</small></strong>
+            <span class="lp-mock__money">{{ formatMoney(1155, locale) }}</span>
+            <ul class="lp-mock__rows">
+              <li v-for="row in previewRows" :key="row.code">
+                <span class="lp-mock__code">{{ row.code }}</span>
+                <span class="lp-mock__desc">{{ t(row.label) }}</span>
+                <strong>{{ row.hours }} h</strong>
+              </li>
+            </ul>
+          </div>
+          <div class="lp-pdf">
+            <span class="lp-pdf__icon"><FileTextIcon :size="20" /></span>
+            <span>
+              <strong>{{ t("landing.previewPdf") }}</strong>
+              <small>report_week{{ week }}.pdf</small>
             </span>
-            <h3 class="landing__feature-title">{{ f.title }}</h3>
-            <p class="landing__feature-desc">{{ f.desc }}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ── SECOND CTA ─────────────────────────────────── -->
-    <section class="landing__bottom-cta">
-      <div class="landing__section-inner">
-        <h2>Ready to get started?</h2>
-        <p>Create your free account in under a minute.</p>
-        <RouterLink to="/register" class="btn btn--primary btn--lg">
-          Create Account
-        </RouterLink>
+    <!-- ── Features ────────────────────────────────────── -->
+    <section id="features" class="lp-section">
+      <div class="lp-wrap">
+        <div class="lp-section__head">
+          <span class="eyebrow">{{ t("landing.featuresEyebrow") }}</span>
+          <h2>{{ t("landing.featuresTitle") }}</h2>
+        </div>
+        <div class="lp-features">
+          <article v-for="f in features" :key="f.key" class="lp-feature">
+            <span class="lp-feature__icon">
+              <component :is="f.icon" :size="22" />
+            </span>
+            <h3>{{ t(`landing.${f.key}Title`) }}</h3>
+            <p>{{ t(`landing.${f.key}Text`) }}</p>
+          </article>
+        </div>
       </div>
     </section>
 
-    <!-- ── FOOTER ─────────────────────────────────────── -->
-    <footer class="landing__footer">
-      <p>
-        &copy; {{ year }} DoneGo · Rostsin Dev ·
-        <RouterLink to="/guide">User Guide</RouterLink> &middot;
-        <RouterLink to="/privacy">Privacy Policy</RouterLink>
-      </p>
+    <!-- ── How it works ────────────────────────────────── -->
+    <section id="how" class="lp-section lp-section--dark">
+      <div class="lp-wrap">
+        <div class="lp-section__head">
+          <span class="eyebrow">{{ t("landing.howEyebrow") }}</span>
+          <h2>{{ t("landing.howTitle") }}</h2>
+        </div>
+        <ol class="lp-steps">
+          <li v-for="n in 3" :key="n" class="lp-step">
+            <span class="lp-step__num">{{ n }}</span>
+            <h3>{{ t(`landing.step${n}Title`) }}</h3>
+            <p>{{ t(`landing.step${n}Text`) }}</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ── Call to action ──────────────────────────────── -->
+    <section class="lp-section">
+      <div class="lp-wrap">
+        <div class="lp-cta">
+          <div>
+            <h2>{{ t("landing.ctaTitle") }}</h2>
+            <p>{{ t("landing.ctaText") }}</p>
+          </div>
+          <RouterLink
+            :to="signedIn ? '/dashboard' : '/register'"
+            class="btn btn--dark btn--lg"
+          >
+            {{ signedIn ? t("landing.openApp") : t("landing.ctaRegister") }}
+            <ArrowRightIcon :size="18" />
+          </RouterLink>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Footer ──────────────────────────────────────── -->
+    <footer class="lp-footer">
+      <div class="lp-wrap lp-footer__inner">
+        <AppLogo light :height="40" />
+        <nav class="lp-footer__links">
+          <RouterLink to="/guide">{{ t("landing.footerGuide") }}</RouterLink>
+          <RouterLink to="/privacy">{{ t("landing.footerPrivacy") }}</RouterLink>
+          <RouterLink to="/login">{{ t("landing.signIn") }}</RouterLink>
+        </nav>
+        <p class="lp-footer__copy">&copy; {{ year }} DoneGo · Rostsin Dev</p>
+      </div>
     </footer>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import { useI18n } from "vue-i18n";
 import {
-  ClockIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  ClipboardListIcon,
+  DownloadIcon,
   FileTextIcon,
   FolderKanbanIcon,
-  RulerIcon,
-  BadgeEuroIcon,
-  GlobeIcon,
-  DownloadIcon,
+  HardHatIcon,
+  HashIcon,
+  LanguagesIcon,
+  MonitorSmartphoneIcon,
+  SmartphoneIcon,
 } from "lucide-vue-next";
-import LangFab from "../components/LangFab.vue";
+import { useAuthStore } from "../stores/auth";
+import AppLogo from "../components/AppLogo.vue";
+import LangSwitch from "../components/LangSwitch.vue";
+import { formatMoney, isoWeek } from "../utils/format";
 
-const year = computed(() => new Date().getFullYear());
+const { t, locale } = useI18n();
+const auth = useAuthStore();
+
+const signedIn = computed(() => auth.isLoggedIn);
+const year = new Date().getFullYear();
+const week = isoWeek(new Date()).week;
+
+const previewRows = [
+  { code: 101, label: "landing.previewRow1", hours: 16 },
+  { code: 104, label: "landing.previewRow2", hours: 14.5 },
+  { code: 210, label: "landing.previewRow3", hours: 8 },
+];
+
+const features = [
+  { key: "reports", icon: ClipboardListIcon },
+  { key: "pdf", icon: FileTextIcon },
+  { key: "projects", icon: FolderKanbanIcon },
+  { key: "stats", icon: ChartNoAxesColumnIcon },
+  { key: "codes", icon: HashIcon },
+  { key: "app", icon: SmartphoneIcon },
+];
 
 // ── PWA install prompt ─────────────────────────────
 let deferredPrompt = null;
 const installReady = ref(false);
 const showIosTip = ref(false);
-const isInstalled = ref(
-  window.matchMedia("(display-mode: standalone)").matches,
-);
+
+function onBeforeInstall(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  installReady.value = true;
+}
+
+function onInstalled() {
+  installReady.value = false;
+  deferredPrompt = null;
+}
 
 onMounted(() => {
-  // Capture Chrome / Android install prompt
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    installReady.value = true;
-  });
+  window.addEventListener("beforeinstallprompt", onBeforeInstall);
+  window.addEventListener("appinstalled", onInstalled);
 
-  // Hide install button once app is installed
-  window.addEventListener("appinstalled", () => {
-    installReady.value = false;
-    isInstalled.value = true;
-    deferredPrompt = null;
-  });
+  // iOS Safari has no install prompt: show a tip instead
+  const standalone = window.matchMedia("(display-mode: standalone)").matches;
+  showIosTip.value = /iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone;
+});
 
-  // Detect iOS Safari (no beforeinstallprompt support)
-  const isIos =
-    /iphone|ipad|ipod/i.test(navigator.userAgent) &&
-    !window.matchMedia("(display-mode: standalone)").matches;
-  if (isIos) showIosTip.value = true;
+onBeforeUnmount(() => {
+  window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+  window.removeEventListener("appinstalled", onInstalled);
 });
 
 async function handleInstall() {
-  if (deferredPrompt) {
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    installReady.value = false;
-  }
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  onInstalled();
 }
-
-// ── Feature list ──────────────────────────────────
-const features = [
-  {
-    icon: ClockIcon,
-    title: "Daily Time Logging",
-    desc: "Log hours per work code every day. The app keeps weekly totals automatically.",
-  },
-  {
-    icon: FileTextIcon,
-    title: "Weekly PDF Reports",
-    desc: "Generate professional PDF reports in Finnish, ready to send to your employer.",
-  },
-  {
-    icon: FolderKanbanIcon,
-    title: "Multi-Project Support",
-    desc: "Manage multiple projects simultaneously and switch between them instantly.",
-  },
-  {
-    icon: RulerIcon,
-    title: "Area & Hour Tracking",
-    desc: "Track both hours worked and square metres completed per report period.",
-  },
-  {
-    icon: BadgeEuroIcon,
-    title: "Earnings Estimation",
-    desc: "Set hourly and m² rates per project and see your estimated earnings at a glance.",
-  },
-  {
-    icon: GlobeIcon,
-    title: "Multiple Languages",
-    desc: "Full support for Finnish, English, Latvian, Estonian, and Russian. Other languages coming soon!",
-  },
-];
 </script>

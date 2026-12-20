@@ -64,12 +64,12 @@ const routes = [
   {
     path: "/projects/new",
     component: () => import("../views/ProjectNewView.vue"),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, hideTabbar: true },
   },
   {
     path: "/projects/:id/edit",
     component: () => import("../views/ProjectEditView.vue"),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, hideTabbar: true },
   },
   {
     path: "/projects/:id",
@@ -81,6 +81,12 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior(to, _from, saved) {
+    if (saved) return saved;
+    // In-page links such as /#features (landing page)
+    if (to.hash) return { el: to.hash, behavior: "smooth" };
+    return { top: 0 };
+  },
 });
 
 router.beforeEach((to, _from, next) => {

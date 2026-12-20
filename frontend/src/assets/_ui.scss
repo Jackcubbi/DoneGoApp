@@ -1,0 +1,1066 @@
+@use "variables" as *;
+
+// ============================================================
+// Shared UI for the redesigned screens
+// ============================================================
+
+$desk: "(min-width: #{$bp-desktop})";
+$mob: "(max-width: #{$bp-desktop - 1px})";
+
+.only-desktop {
+  @media #{$mob} {
+    display: none !important;
+  }
+}
+
+.only-mobile {
+  @media #{$desk} {
+    display: none !important;
+  }
+}
+
+// ── Typography helpers ───────────────────────────────────────
+.eyebrow {
+  display: block;
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: $text-color-secondary;
+}
+
+// ── Page head ────────────────────────────────────────────────
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h1 {
+    font-size: 2.1rem;
+    margin-top: 4px;
+
+    @media #{$desk} {
+      font-size: 2.4rem;
+    }
+  }
+
+  &__sub {
+    margin-top: 6px;
+    color: $text-color-secondary;
+    font-size: 0.9rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+}
+
+// Mobile top bar: back pill on the left, action on the right
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid $surface-border;
+  color: $text-heading;
+  font-weight: 600;
+  font-size: 0.9rem;
+  max-width: 70vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.back-link-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: $text-color-secondary;
+  font-size: 0.85rem;
+  font-weight: 500;
+
+  &:hover {
+    color: $text-heading;
+  }
+}
+
+// ── Buttons (redesign overrides) ─────────────────────────────
+.btn {
+  border-radius: 14px;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.92rem;
+  gap: 8px;
+}
+
+.btn--outline {
+  background: #fff;
+  border-color: $surface-border;
+  color: $text-heading;
+
+  &:hover:not(:disabled) {
+    background: $surface-hover;
+    border-color: #cfd7e0;
+  }
+}
+
+.btn--lg {
+  padding: 0.95rem 1.4rem;
+  font-size: 1rem;
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--dark {
+  background: $ink;
+  border-color: $ink;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: $ink-2;
+    border-color: $ink-2;
+  }
+}
+
+// ── Logo (original DoneGo artwork, black SVG) ────────────────
+.app-logo {
+  display: block;
+  width: auto;
+  flex-shrink: 0;
+
+  &--light {
+    filter: invert(1);
+  }
+}
+
+// ── Checkbox with label ──────────────────────────────────────
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.92rem;
+  color: $text-color-secondary;
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: $primary;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid $surface-border;
+  background: #fff;
+  color: $text-heading;
+  cursor: pointer;
+  transition: $transition;
+  flex-shrink: 0;
+
+  &:hover {
+    background: $surface-hover;
+  }
+
+  &--ghost {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  &--round {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  &--danger:hover {
+    color: $danger;
+    background: $danger-bg;
+  }
+}
+
+// ── Dark hero card ───────────────────────────────────────────
+.hero {
+  background: $ink;
+  color: $ink-text;
+  border-radius: $radius-xl;
+  padding: 22px;
+  box-shadow: $shadow-lg;
+
+  @media #{$desk} {
+    padding: 22px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  &__label {
+    display: block;
+    font-family: $font-display;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: $ink-muted;
+  }
+
+  &__value {
+    font-family: $font-display;
+    font-size: 3.6rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    margin-top: 8px;
+
+    @media #{$desk} {
+      font-size: 3.2rem;
+    }
+
+    small {
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: $ink-muted;
+      margin-left: 4px;
+      letter-spacing: 0;
+    }
+
+    &--money {
+      color: $primary-ink;
+      font-size: 2.9rem;
+    }
+  }
+
+  // Earnings: full-width row on mobile, box on the right on desktop
+  &__money {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(0, 199, 147, 0.1);
+    border: 1px solid rgba(0, 199, 147, 0.35);
+
+    span {
+      font-size: 0.85rem;
+      color: #dfe7ee;
+    }
+
+    strong {
+      font-family: $font-display;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: $primary-ink;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    @media #{$desk} {
+      margin-top: 0;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 12px 16px;
+      flex-shrink: 0;
+
+      span {
+        font-size: 0.8rem;
+      }
+
+      strong {
+        font-size: 1.35rem;
+      }
+    }
+
+    &--pill {
+      @media #{$mob} {
+        margin-top: 0;
+        padding: 8px 14px;
+
+        span {
+          display: none;
+        }
+      }
+    }
+  }
+
+  &__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  // Dark tiles inside the hero (mobile only)
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 2), 1fr);
+    gap: 10px;
+    margin-top: 12px;
+
+    @media #{$desk} {
+      display: none;
+    }
+  }
+
+  &__tile {
+    background: $ink-2;
+    border-radius: 14px;
+    padding: 12px 14px;
+    min-width: 0;
+
+    span {
+      display: block;
+      font-size: 0.8rem;
+      color: $ink-muted;
+    }
+
+    strong {
+      display: block;
+      font-family: $font-display;
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+  }
+}
+
+// Desktop overview row: hero + white tiles
+.overview {
+  margin-bottom: 18px;
+
+  @media #{$desk} {
+    display: grid;
+    grid-template-columns:
+      minmax(0, var(--hero, 1.9fr))
+      repeat(var(--tiles, 2), minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+}
+
+.tile {
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: $radius-lg;
+  padding: 20px;
+  min-width: 0;
+
+  @media #{$mob} {
+    display: none;
+  }
+
+  &__label {
+    display: block;
+    font-family: $font-display;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: $text-color-secondary;
+  }
+
+  &__value {
+    display: block;
+    margin-top: 10px;
+    font-family: $font-display;
+    font-size: 2.3rem;
+    font-weight: 600;
+    line-height: 1;
+    color: $text-heading;
+    letter-spacing: -0.03em;
+  }
+}
+
+// ── Section heading ──────────────────────────────────────────
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 12px;
+
+  h2 {
+    font-size: 1.3rem;
+  }
+
+  &__meta {
+    color: $text-color-secondary;
+    font-size: 0.85rem;
+  }
+
+  &__link {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: $text-heading;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+}
+
+// ── Cards & list rows ────────────────────────────────────────
+.card {
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: $radius-xl;
+  padding: 20px;
+
+  @media #{$desk} {
+    border-radius: 20px;
+  }
+}
+
+.list-card {
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: $radius-xl;
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  min-height: 76px;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  & + & {
+    border-top: 1px solid $surface-border;
+  }
+
+  &:hover {
+    background: $surface-hover;
+  }
+
+  &--static {
+    cursor: default;
+
+    &:hover {
+      background: none;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    display: block;
+    color: $text-heading;
+    font-weight: 600;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: $text-color-secondary;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__code {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $text-heading;
+  }
+
+  &__end {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    color: $text-color-secondary;
+  }
+}
+
+// Floating report card (dashboard, mobile)
+.float-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: 20px;
+  color: inherit;
+  cursor: pointer;
+
+  & + & {
+    margin-top: 10px;
+  }
+
+  &__end {
+    margin-left: auto;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+
+    > span:first-child {
+      color: $text-heading;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+  }
+}
+
+// ── Small pieces ─────────────────────────────────────────────
+.avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: $primary-light;
+  color: $text-heading;
+  font-family: $font-display;
+  font-weight: 600;
+  font-size: 0.88rem;
+
+  &--grey {
+    background: $avatar-grey;
+  }
+
+  &--round {
+    border-radius: 50%;
+  }
+
+  &--sm {
+    width: 38px;
+    height: 38px;
+    font-size: 0.8rem;
+  }
+}
+
+.count-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: $avatar-grey;
+  color: $text-heading;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid $surface-border;
+  color: $text-heading;
+  font-size: 0.85rem;
+
+  svg {
+    color: $primary;
+    flex-shrink: 0;
+  }
+}
+
+.vk {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: $surface-muted;
+  border: 1px solid $surface-border;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+
+  span {
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: $text-color-secondary;
+  }
+
+  strong {
+    font-family: $font-display;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: $text-heading;
+    margin-top: 3px;
+  }
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: $text-heading;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: $primary;
+  }
+
+  &--draft::before {
+    background: $warn;
+  }
+
+  &--sent::before {
+    background: $info;
+  }
+
+  &--dot-only {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+// Segmented control
+.seg {
+  display: inline-flex;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: $avatar-grey;
+
+  button {
+    border: none;
+    background: none;
+    padding: 7px 14px;
+    border-radius: 999px;
+    color: $text-color-secondary;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: $transition;
+
+    &.is-active {
+      background: #fff;
+      color: $text-heading;
+      box-shadow: $shadow;
+    }
+  }
+
+  &--block {
+    display: flex;
+
+    button {
+      flex: 1;
+    }
+  }
+
+  &--dark button.is-active {
+    background: $ink;
+    color: #fff;
+  }
+}
+
+// ── Desktop table ────────────────────────────────────────────
+.dtable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: 18px;
+  overflow: hidden;
+
+  th {
+    text-align: left;
+    padding: 12px 18px;
+    background: #f7f9fb;
+    border-bottom: 1px solid $surface-border;
+    font-family: $font-display;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: $text-color-secondary;
+  }
+
+  td {
+    padding: 14px 18px;
+    color: $text-color;
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: $surface-hover;
+    }
+
+    & + tr td {
+      border-top: 1px solid $surface-border;
+    }
+  }
+
+  .strong {
+    color: $text-heading;
+    font-weight: 700;
+  }
+
+  .muted {
+    color: $text-color-secondary;
+  }
+
+  .end {
+    text-align: right;
+  }
+
+  .actions {
+    display: inline-flex;
+    gap: 6px;
+  }
+}
+
+// ── Forms (redesign) ─────────────────────────────────────────
+.fieldset {
+  position: relative;
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: $radius-xl;
+  padding: 26px 20px 20px;
+
+  & + & {
+    margin-top: 22px;
+  }
+
+  // Legend sits on the top border on mobile
+  &__legend {
+    position: absolute;
+    top: -9px;
+    left: 18px;
+    padding: 0 10px;
+    background: $surface-ground;
+    font-family: $font-display;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: $text-heading;
+    line-height: 18px;
+  }
+}
+
+// Desktop: one card, sections marked with a green square and a rule
+.form-card {
+  @media #{$desk} {
+    background: #fff;
+    border: 1px solid $surface-border;
+    border-radius: 22px;
+    padding: 28px;
+
+    .fieldset {
+      background: none;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+
+      & + .fieldset {
+        margin-top: 26px;
+      }
+    }
+
+    .fieldset__legend {
+      position: static;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0;
+      margin-bottom: 16px;
+      background: none;
+
+      &::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+        background: $primary;
+      }
+
+      &::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: $surface-border;
+      }
+    }
+  }
+}
+
+.fields {
+  display: grid;
+  gap: 16px;
+
+  &--2 {
+    @media #{$desk} {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  &--2-always {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  & + & {
+    margin-top: 16px;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+
+  label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: $text-heading;
+  }
+
+  .req {
+    color: $primary;
+  }
+
+  &__control {
+    position: relative;
+  }
+
+  input {
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid $surface-border;
+    background: $surface-muted;
+    color: $text-heading;
+    font-size: 1rem;
+    outline: none;
+    transition: $transition;
+
+    &::placeholder {
+      color: #9aa5b1;
+    }
+
+    &:focus {
+      background: #fff;
+      border-color: $primary;
+      box-shadow: 0 0 0 4px rgba(0, 199, 147, 0.14);
+    }
+
+    &.is-invalid {
+      border-color: $danger;
+    }
+
+    // Hide number spinners
+    &[type="number"] {
+      -moz-appearance: textfield;
+
+      &::-webkit-outer-spin-button,
+      &::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+    }
+  }
+
+  &--unit input {
+    padding-right: 54px;
+  }
+
+  &__unit {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: $text-color-secondary;
+    font-size: 0.85rem;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  &__error {
+    color: $danger;
+    font-size: 0.8rem;
+  }
+}
+
+.note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: $avatar-grey;
+  color: $text-heading;
+  font-size: 0.85rem;
+  line-height: 1.45;
+
+  &--mint {
+    background: $primary-light;
+  }
+}
+
+// Bottom action bar: fixed on mobile, inline on desktop
+.action-bar {
+  display: flex;
+  gap: 12px;
+
+  .btn {
+    flex: 1;
+  }
+
+  .btn--primary {
+    flex: 1.6;
+  }
+
+  @media #{$mob} {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 70;
+    padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.97);
+    border-top: 1px solid $surface-border;
+  }
+
+  @media #{$desk} {
+    justify-content: flex-end;
+    margin-top: 26px;
+    padding-top: 22px;
+    border-top: 1px solid $surface-border;
+
+    .btn,
+    .btn--primary {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+// Danger text action (e.g. delete project)
+.danger-action {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+
+  @media #{$desk} {
+    justify-content: flex-start;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid transparent;
+    background: none;
+    color: $text-heading;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 10px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+
+    @media #{$desk} {
+      background: #fff;
+      border-color: $surface-border;
+    }
+
+    &:hover {
+      color: $danger;
+    }
+  }
+}
+
+.empty {
+  text-align: center;
+  padding: 36px 20px;
+  color: $text-color-secondary;
+
+  svg {
+    color: #b7c0ca;
+    margin-bottom: 8px;
+  }
+
+  p + p {
+    margin-top: 4px;
+  }
+
+  .btn {
+    margin-top: 16px;
+  }
+}
+
+.skeleton {
+  height: 120px;
+  border-radius: $radius-xl;
+  background: linear-gradient(90deg, #e6eaef 25%, #f0f3f6 50%, #e6eaef 75%);
+  background-size: 200% 100%;
+  animation: skeleton 1.2s infinite linear;
+
+  & + & {
+    margin-top: 12px;
+  }
+}
+
+@keyframes skeleton {
+  to {
+    background-position: -200% 0;
+  }
+}

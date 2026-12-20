@@ -1,116 +1,97 @@
 <template>
-  <div class="workcodes-page">
-    <div class="workcodes-page__header">
-      <h1>{{ t("workCodes.title") }}</h1>
-      <p class="text-muted">
-        {{ t("workCodes.systemDesc") }}
-      </p>
-    </div>
-
-    <div class="workcodes-list">
-      <div v-for="wc in workCodes" :key="wc.id" class="workcode-item">
-        <template v-if="editingId === wc.id">
-          <input
-            v-model.number="editForm.code"
-            type="number"
-            class="input-sm"
-            style="width: 70px"
-          />
-          <input
-            v-model="editForm.description"
-            type="text"
-            class="input-sm"
-            style="flex: 1"
-          />
-          <button
-            class="btn btn--sm btn--primary"
-            @click="showSaveEditModal = true"
-          >
-            <CheckIcon :size="13" /> {{ t("workCodes.save") }}
-          </button>
-          <button class="btn btn--sm btn--outline" @click="editingId = null">
-            <XIcon :size="13" /> {{ t("workCodes.cancel") }}
-          </button>
-        </template>
-
-        <template v-else>
-          <span class="workcode-code">{{ wc.code }}</span>
-          <span class="workcode-desc">{{
-            wc.user_id === null
-              ? t("workCodes.systemCodes." + wc.code, wc.description)
-              : wc.description
-          }}</span>
-          <span v-if="wc.user_id === null" class="badge badge--system">{{
-            t("workCodes.systemBadge")
-          }}</span>
-          <div v-else class="workcode-actions">
-            <button class="btn btn--sm btn--outline" @click="startEdit(wc)">
-              <PencilIcon :size="13" /> {{ t("workCodes.edit") }}
-            </button>
-            <button
-              class="btn btn--sm btn--danger"
-              @click="confirmRemove(wc.id)"
-            >
-              <Trash2Icon :size="13" /> {{ t("workCodes.delete") }}
-            </button>
-          </div>
-        </template>
+  <div class="wc-page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">{{ t("workCodes.count", workCodes.length) }}</span>
+        <h1>{{ t("workCodes.title") }}</h1>
+        <p class="page-head__sub">{{ t("workCodes.pageDesc") }}</p>
       </div>
     </div>
 
-    <div class="workcode-add">
-      <h2>{{ t("workCodes.addTitle") }}</h2>
-      <div class="workcode-add__row">
+    <!-- Add own code -->
+    <form class="wc-add" @submit.prevent="addCode">
+      <label for="wc-new" class="hero__label">
+        {{ t("workCodes.newCode", { n: nextCode }) }}
+      </label>
+      <div class="wc-add__row">
         <input
-          v-model.number="newForm.code"
-          type="number"
-          class="input-sm"
-          :placeholder="t('workCodes.codePlaceholder')"
-          style="width: 80px"
-        />
-        <input
-          v-model="newForm.description"
+          id="wc-new"
+          v-model="newDescription"
           type="text"
-          class="input-sm"
-          :placeholder="t('workCodes.descPlaceholder')"
-          style="flex: 1"
+          :placeholder="t('workCodes.newPlaceholder')"
+          autocomplete="off"
         />
-        <button class="btn btn--primary" @click="showAddModal = true">
-          <PlusIcon :size="15" /> {{ t("workCodes.add") }}
+        <button type="submit" class="btn btn--primary" :disabled="adding">
+          <PlusIcon :size="17" />
+          <span class="only-mobile">{{ t("workCodes.add") }}</span>
+          <span class="only-desktop">{{ t("workCodes.addCode") }}</span>
         </button>
       </div>
-      <p v-if="addError" class="error-msg" style="margin-top: 8px">
-        {{ addError }}
-      </p>
-    </div>
+      <p v-if="addError" class="wc-add__error">{{ addError }}</p>
+    </form>
+
+    <section class="wc-list">
+      <div class="list-card">
+        <div v-for="wc in workCodes" :key="wc.id" class="row row--static wc-row">
+          <span class="wc-num">{{ wc.code }}</span>
+
+          <template v-if="editingId === wc.id">
+            <input
+              ref="editInput"
+              v-model="editDescription"
+              type="text"
+              class="wc-edit-input"
+              :aria-label="t('workCodes.edit')"
+              @keydown.enter.prevent="saveEdit(wc)"
+              @keydown.esc="editingId = null"
+            />
+            <span class="row__end">
+              <button
+                type="button"
+                class="icon-btn"
+                :aria-label="t('workCodes.save')"
+                @click="saveEdit(wc)"
+              >
+                <CheckIcon :size="16" />
+              </button>
+              <button
+                type="button"
+                class="icon-btn icon-btn--ghost"
+                :aria-label="t('workCodes.cancel')"
+                @click="editingId = null"
+              >
+                <XIcon :size="16" />
+              </button>
+            </span>
+          </template>
+
+          <template v-else>
+            <span class="row__body wc-desc">{{ wc.description }}</span>
+            <span class="row__end">
+              <button
+                type="button"
+                class="icon-btn wc-edit-btn"
+                :aria-label="t('workCodes.edit')"
+                @click="startEdit(wc)"
+              >
+                <PencilIcon :size="15" />
+                <span class="only-desktop">{{ t("workCodes.edit") }}</span>
+              </button>
+              <button
+                type="button"
+                class="icon-btn icon-btn--danger wc-del-btn"
+                :aria-label="t('workCodes.delete')"
+                @click="confirmRemove(wc.id)"
+              >
+                <Trash2Icon :size="15" />
+              </button>
+            </span>
+          </template>
+        </div>
+        <p v-if="!workCodes.length" class="empty">{{ t("workCodes.noOwn") }}</p>
+      </div>
+    </section>
   </div>
-
-  <ConfirmModal
-    v-model="showAddModal"
-    :title="t('workCodes.addConfirmTitle')"
-    :message="
-      t('workCodes.addConfirmMsg', {
-        code: newForm.code,
-        description: newForm.description,
-      })
-    "
-    :confirm-label="t('workCodes.add')"
-    icon="add"
-    variant="info"
-    @confirm="addCode"
-    @cancel="showAddModal = false"
-  />
-
-  <ConfirmModal
-    v-model="showSaveEditModal"
-    :title="t('workCodes.saveConfirmTitle')"
-    :message="t('workCodes.saveConfirmMsg')"
-    :confirm-label="t('workCodes.save')"
-    icon="save"
-    variant="info"
-    @confirm="saveEdit(editingId)"
-    @cancel="showSaveEditModal = false"
-  />
 
   <ConfirmModal
     v-model="showDeleteModal"
@@ -125,7 +106,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   PencilIcon,
@@ -139,28 +120,55 @@ import ConfirmModal from "../components/ConfirmModal.vue";
 
 const { t } = useI18n();
 const store = useReportsStore();
-const workCodes = computed(() => store.workCodes);
 
-const editingId = ref(null);
-const editForm = ref({ code: 0, description: "" });
-const newForm = ref({ code: "", description: "" });
+const newDescription = ref("");
+const adding = ref(false);
 const addError = ref("");
-
-const showAddModal = ref(false);
-const showSaveEditModal = ref(false);
+const editingId = ref(null);
+const editDescription = ref("");
+const editInput = ref(null);
 const showDeleteModal = ref(false);
 const pendingDeleteId = ref(null);
 
+const byCode = (a, b) => a.code - b.code;
+const workCodes = computed(() => [...store.workCodes].sort(byCode));
+const nextCode = computed(
+  () => Math.max(0, ...workCodes.value.map((w) => w.code)) + 1,
+);
+
 onMounted(() => store.fetchWorkCodes());
 
-function startEdit(wc) {
-  editingId.value = wc.id;
-  editForm.value = { code: wc.code, description: wc.description };
+async function addCode() {
+  addError.value = "";
+  const description = newDescription.value.trim();
+  if (!description) {
+    addError.value = t("workCodes.descRequired");
+    return;
+  }
+  adding.value = true;
+  try {
+    await store.createWorkCode({ code: nextCode.value, description });
+    newDescription.value = "";
+  } catch (e) {
+    addError.value = e.response?.data?.detail || t("workCodes.addError");
+  } finally {
+    adding.value = false;
+  }
 }
 
-async function saveEdit(id) {
-  showSaveEditModal.value = false;
-  await store.updateWorkCode(id, editForm.value);
+async function startEdit(wc) {
+  editingId.value = wc.id;
+  editDescription.value = wc.description;
+  await nextTick();
+  editInput.value?.[0]?.focus();
+}
+
+async function saveEdit(wc) {
+  const description = editDescription.value.trim();
+  if (!description) return;
+  if (description !== wc.description) {
+    await store.updateWorkCode(wc.id, { code: wc.code, description });
+  }
   editingId.value = null;
 }
 
@@ -173,23 +181,5 @@ async function removeCode() {
   showDeleteModal.value = false;
   await store.deleteWorkCode(pendingDeleteId.value);
   pendingDeleteId.value = null;
-}
-
-async function addCode() {
-  showAddModal.value = false;
-  addError.value = "";
-  if (!newForm.value.code || !newForm.value.description.trim()) {
-    addError.value = t("workCodes.validationError");
-    return;
-  }
-  try {
-    await store.createWorkCode({
-      code: newForm.value.code,
-      description: newForm.value.description,
-    });
-    newForm.value = { code: "", description: "" };
-  } catch (e) {
-    addError.value = e.response?.data?.detail || t("workCodes.addError");
-  }
 }
 </script>

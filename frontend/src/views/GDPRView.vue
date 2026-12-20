@@ -1,10 +1,5 @@
 <template>
   <div class="gdpr-page">
-    <!--
-
-    <LangFab />
-
-    -->
 
     <div class="gdpr-card">
       <h1 class="gdpr-card__title">Privacy Policy</h1>
@@ -131,5 +126,4 @@
 
 <script setup>
 import { ArrowLeftIcon } from "lucide-vue-next";
-import LangFab from "../components/LangFab.vue";
 </script>

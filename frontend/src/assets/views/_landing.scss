@@ -1,261 +1,529 @@
 @use "../variables" as *;
 
 // ============================================================
-// Landing Page
+// Landing page
 // ============================================================
+$desk: "(min-width: #{$bp-desktop})";
+$tab: "(min-width: 700px)";
 
-.landing {
-  font-family: inherit;
-  color: $text-color;
-  background: $surface-ground;
+.lp {
+  background: #f8fafc;
+  color: $text-heading;
   min-height: 100vh;
   overflow-x: hidden;
 }
 
-// ── Hero ─────────────────────────────────────────────────────
-.landing__hero {
-  background: linear-gradient(145deg, #007d5c 0%, #015a43 100%);
-  color: #fff;
-  padding: 5rem 1.5rem 4rem;
-  text-align: center;
-}
-
-.landing__hero-inner {
-  max-width: 620px;
+.lp-wrap {
+  width: 100%;
+  max-width: 1160px;
   margin: 0 auto;
+  padding: 0 20px;
+
+  @media #{$desk} {
+    padding: 0 40px;
+  }
 }
 
-.landing__logo {
-  height: 90px;
-  width: auto;
-  margin-bottom: 1.5rem;
-  filter: brightness(0) invert(1);
+// ── Top bar ──────────────────────────────────────────────────
+.lp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(248, 250, 252, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid $surface-border;
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 72px;
+  }
+
+  &__logo {
+    display: flex;
+  }
+
+  &__links {
+    display: flex;
+    gap: 28px;
+    margin-left: 32px;
+
+    a {
+      color: $text-color-secondary;
+      font-weight: 600;
+      font-size: 0.92rem;
+
+      &:hover {
+        color: $text-heading;
+      }
+    }
+  }
+
+  &__end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__signin {
+    height: 44px;
+    padding: 0 18px;
+  }
 }
 
-.landing__title {
-  font-size: clamp(2rem, 6vw, 3rem);
-  font-weight: 800;
-  line-height: 1.2;
-  margin-bottom: 1rem;
-  color: #fff;
+// ── Hero ─────────────────────────────────────────────────────
+.lp-hero {
+  padding: 40px 0 56px;
+
+  @media #{$desk} {
+    padding: 72px 0 96px;
+  }
+
+  &__grid {
+    display: grid;
+    gap: 44px;
+
+    @media #{$desk} {
+      grid-template-columns: 1.1fr 0.9fr;
+      align-items: center;
+      gap: 64px;
+    }
+  }
+
+  &__title {
+    font-size: clamp(2.5rem, 9vw, 4.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    margin: 18px 0 20px;
+
+    span {
+      color: $primary;
+    }
+  }
+
+  &__lead {
+    font-size: 1.08rem;
+    line-height: 1.65;
+    color: $text-color-secondary;
+    max-width: 540px;
+    margin-bottom: 28px;
+  }
+
+  &__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    .btn {
+      @media (max-width: 520px) {
+        width: 100%;
+      }
+    }
+  }
+
+  &__tip {
+    margin-top: 12px;
+    font-size: 0.85rem;
+    color: $text-color-secondary;
+  }
 }
 
-.landing__title-accent {
-  color: $primary;
-}
-
-.landing__subtitle {
-  font-size: 1.05rem;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 2.25rem;
-}
-
-.landing__cta-group {
-  display: flex;
+.lp-eyebrow {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: $primary-light;
+  color: $text-heading;
+  font-size: 0.82rem;
+  font-weight: 600;
 
-  .btn--lg {
-    padding: 0.85rem 2rem;
-    font-size: 1rem;
-    border-radius: $radius-lg;
+  svg {
+    color: $primary-hover;
+  }
+}
+
+.lp-facts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid $surface-border;
+
+  li {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-  }
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $text-color-secondary;
 
-  .btn--outline {
-    border: 2px solid rgba(255, 255, 255, 0.55);
-    color: #fff;
-    background: transparent;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-  }
-
-  .btn--ghost {
-    color: rgba(255, 255, 255, 0.75);
-    background: transparent;
-    border: none;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-
-    &:hover {
-      color: #fff;
+    svg {
+      color: $primary-hover;
     }
   }
 }
 
-.landing__ios-tip {
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.6);
-  margin-top: 0.5rem;
-}
-
-// ── Features ─────────────────────────────────────────────────
-.landing__features {
-  padding: 4rem 1.5rem;
-  background: $surface-section;
-}
-
-.landing__section-inner {
-  max-width: 960px;
+// ── App preview ──────────────────────────────────────────────
+.lp-hero__visual {
+  position: relative;
+  max-width: 420px;
+  width: 100%;
   margin: 0 auto;
+  padding-bottom: 44px;
 }
 
-.landing__section-title {
-  text-align: center;
-  font-size: 1.6rem;
-  font-weight: 700;
-  margin-bottom: 2.5rem;
-  color: $text-color;
-}
-
-.landing__feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1.5rem;
-}
-
-.landing__feature-card {
-  border: 1px solid $surface-border;
-  border-radius: $radius-lg;
-  padding: 1.75rem 1.5rem;
-  transition: box-shadow 0.2s;
-
-  &:hover {
-    box-shadow: $shadow-sm;
-  }
-}
-
-.landing__feature-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: $radius;
-  background: rgba($primary, 0.1);
-  color: $primary;
-  margin-bottom: 1rem;
-
-  svg {
-    display: block;
-  }
-}
-
-.landing__feature-title {
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 0.4rem;
-  color: $text-color;
-}
-
-.landing__feature-desc {
-  font-size: 0.875rem;
-  color: $text-color-secondary;
-  line-height: 1.6;
-}
-
-// ── Trust strip ──────────────────────────────────────────────
-.landing__trust {
-  padding: 3rem 1.5rem;
-  background: $primary;
-}
-
-.landing__trust-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  text-align: center;
-}
-
-.landing__trust-item {
+.lp-mock {
+  background: $ink;
+  color: #fff;
+  border-radius: 28px;
+  padding: 24px;
+  box-shadow: 0 30px 60px rgba(17, 26, 33, 0.25);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
+  transform: rotate(-1.5deg);
 
-.landing__trust-value {
-  font-size: 2rem;
-  font-weight: 800;
-  color: #fff;
-  line-height: 1;
-}
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+  }
 
-.landing__trust-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-// ── Bottom CTA ───────────────────────────────────────────────
-.landing__bottom-cta {
-  padding: 4.5rem 1.5rem;
-  background: $surface-ground;
-  text-align: center;
-
-  h2 {
-    font-size: 1.75rem;
+  &__project {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: $font-display;
     font-weight: 700;
-    margin-bottom: 0.5rem;
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+    }
+  }
+
+  &__week {
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  &__label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  &__value {
+    font-family: $font-display;
+    font-size: 3.6rem;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+
+    small {
+      font-size: 1.4rem;
+      color: rgba(255, 255, 255, 0.5);
+    }
+  }
+
+  &__money {
+    align-self: flex-start;
+    margin-top: 10px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: rgba($primary, 0.16);
+    color: $primary-ink;
+    font-family: $font-display;
+    font-weight: 700;
+  }
+
+  &__rows {
+    list-style: none;
+    margin-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 0.9rem;
+    }
+
+    strong {
+      margin-left: auto;
+      font-family: $font-display;
+    }
+  }
+
+  &__code {
+    font-family: $font-display;
+    font-weight: 700;
+    color: $primary-ink;
+    min-width: 32px;
+  }
+
+  &__desc {
+    color: rgba(255, 255, 255, 0.82);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.lp-pdf {
+  position: absolute;
+  right: -6px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid $surface-border;
+  box-shadow: $shadow-md;
+
+  @media #{$desk} {
+    right: -28px;
+  }
+
+  &__icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: $primary-light;
+    color: $primary-hover;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.9rem;
+  }
+
+  small {
+    color: $text-color-secondary;
+    font-size: 0.78rem;
+  }
+}
+
+// ── Sections ─────────────────────────────────────────────────
+.lp-section {
+  padding: 56px 0;
+  scroll-margin-top: 72px;
+
+  @media #{$desk} {
+    padding: 96px 0;
+  }
+
+  &__head {
+    max-width: 620px;
+    margin-bottom: 36px;
+
+    h2 {
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      margin-top: 10px;
+    }
+  }
+
+  &--dark {
+    background: $ink;
+    color: #fff;
+
+    h2,
+    h3 {
+      color: #fff;
+    }
+
+    .eyebrow {
+      color: $primary-ink;
+    }
+  }
+}
+
+.lp-features {
+  display: grid;
+  gap: 16px;
+
+  @media #{$tab} {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media #{$desk} {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+}
+
+.lp-feature {
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: $radius-xl;
+  padding: 26px;
+  transition: $transition;
+
+  &:hover {
+    border-color: #cfd7e0;
+    box-shadow: $shadow-md;
+  }
+
+  &__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: $ink;
+    color: $primary-ink;
+    margin-bottom: 18px;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    margin-bottom: 8px;
   }
 
   p {
     color: $text-color-secondary;
-    margin-bottom: 1.75rem;
+    line-height: 1.6;
+    font-size: 0.95rem;
+  }
+}
+
+.lp-steps {
+  list-style: none;
+  display: grid;
+  gap: 16px;
+
+  @media #{$desk} {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+}
+
+.lp-step {
+  padding: 26px;
+  border-radius: $radius-xl;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  &__num {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: $primary;
+    color: $ink;
+    font-family: $font-display;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 18px;
   }
 
-  .btn--lg {
-    padding: 0.85rem 2.5rem;
-    font-size: 1rem;
-    border-radius: $radius-lg;
+  h3 {
+    font-size: 1.15rem;
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: rgba(255, 255, 255, 0.68);
+    line-height: 1.6;
+    font-size: 0.95rem;
+  }
+}
+
+.lp-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px 26px;
+  border-radius: 28px;
+  background: $primary;
+  color: $ink;
+
+  @media #{$desk} {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 48px 56px;
+  }
+
+  h2 {
+    font-size: clamp(1.7rem, 5vw, 2.4rem);
+    letter-spacing: -0.025em;
+    color: $ink;
+    margin-bottom: 6px;
+  }
+
+  p {
+    font-size: 1.02rem;
+    color: rgba(18, 27, 34, 0.78);
+  }
+
+  .btn {
+    flex-shrink: 0;
   }
 }
 
 // ── Footer ───────────────────────────────────────────────────
-.landing__footer {
-  background: #002d22;
-  color: rgba(255, 255, 255, 0.55);
-  text-align: center;
-  padding: 1.25rem 1.5rem;
-  font-size: 0.8rem;
+.lp-footer {
+  background: $ink;
+  color: rgba(255, 255, 255, 0.6);
+  padding: 32px 0;
 
-  a {
-    color: $primary;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
-
-// ── Responsive ───────────────────────────────────────────────
-@media (max-width: 600px) {
-  .landing__trust-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .landing__feature-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .landing__cta-group {
+  &__inner {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
+    align-items: center;
+    gap: 18px;
+    text-align: center;
 
-    .btn {
-      width: 100%;
-      justify-content: center;
+    @media #{$desk} {
+      flex-direction: row;
+      justify-content: space-between;
+      text-align: left;
     }
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 22px;
+
+    a {
+      color: rgba(255, 255, 255, 0.8);
+      font-weight: 600;
+      font-size: 0.9rem;
+
+      &:hover {
+        color: $primary-ink;
+      }
+    }
+  }
+
+  &__copy {
+    font-size: 0.85rem;
   }
 }

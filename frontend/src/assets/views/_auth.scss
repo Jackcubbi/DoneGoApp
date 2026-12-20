@@ -1,89 +1,271 @@
+@use "sass:color";
 @use "../variables" as *;
 
 // ============================================================
-// Auth pages
+// Login / register: dark side panel on desktop, form beside it
 // ============================================================
-.auth-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: $surface-ground;
-  padding: 1.5rem;
-}
+$desk: "(min-width: #{$bp-desktop})";
 
-.auth-card {
-  background: $surface-card;
-  border-radius: $radius-lg;
-  padding: 2.5rem 2.25rem;
-  width: 100%;
-  max-width: 440px;
-  box-shadow: $shadow-lg;
-  border: 1px solid $surface-border;
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  background: $surface-ground;
+
+  // ── Side panel (desktop only) ──────────────────────────────
+  &__panel {
+    display: none;
+
+    @media #{$desk} {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 40px;
+      width: 44%;
+      max-width: 560px;
+      padding: 40px 48px;
+      background: $ink;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+
+      // Soft green glow in the corner
+      &::after {
+        content: "";
+        position: absolute;
+        right: -160px;
+        bottom: -160px;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba($primary, 0.28), transparent 65%);
+        pointer-events: none;
+      }
+    }
+  }
+
+  &__panel-logo {
+    align-self: flex-start;
+  }
+
+  &__panel-title {
+    font-size: 2.1rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+
+  &__panel-text {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 26px;
+    max-width: 400px;
+  }
+
+  &__points {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 500;
+    }
+  }
+
+  &__check {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: rgba($primary, 0.16);
+    color: $primary-ink;
+    flex-shrink: 0;
+  }
+
+  &__preview {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 300px;
+    padding: 20px 22px;
+    border-radius: $radius-lg;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  &__preview-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  &__preview-value {
+    font-family: $font-display;
+    font-size: 2.6rem;
+    line-height: 1;
+    letter-spacing: -0.03em;
+
+    small {
+      font-size: 1.1rem;
+      color: rgba(255, 255, 255, 0.55);
+    }
+  }
+
+  &__preview-money {
+    color: $primary-ink;
+    font-weight: 700;
+    font-family: $font-display;
+  }
+
+  // ── Form side ──────────────────────────────────────────────
+  &__main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+
+    @media #{$desk} {
+      padding: 24px 40px;
+    }
+  }
+
+  &__body {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 8px 20px 40px;
+
+    @media #{$desk} {
+      margin: auto;
+      padding: 0 0 72px;
+    }
+  }
 
   &__logo {
     display: flex;
     justify-content: center;
-    color: $primary;
-    margin-bottom: 6px;
+    margin-bottom: 20px;
   }
-  .auth-logo {
-    height: 100px;
-    width: auto;
-    object-fit: contain;
-  }
-  &__title {
-    text-align: center;
-    font-size: 1.35rem;
-    margin-bottom: 4px;
-  }
-  &__subtitle {
-    text-align: center;
-    color: $text-color-secondary;
-    margin-bottom: 1.75rem;
-    font-size: 0.875rem;
-  }
-  &__footer {
-    text-align: center;
-    margin-top: 1.25rem;
-    font-size: 0.875rem;
-    color: $text-color-secondary;
-  }
-}
 
-// Show the lang FAB on mobile for auth pages (no navbar present)
-.auth-page .lang-fab {
-  @media (max-width: 768px) {
-    display: flex !important;
+  &__title {
+    font-size: 1.85rem;
+    letter-spacing: -0.02em;
+    color: $text-heading;
+    margin-bottom: 6px;
+    text-align: center;
+
+    @media #{$desk} {
+      font-size: 2.1rem;
+      text-align: left;
+    }
+  }
+
+  &__subtitle {
+    color: $text-color-secondary;
+    margin-bottom: 28px;
+    text-align: center;
+
+    @media #{$desk} {
+      text-align: left;
+    }
+  }
+
+  &__switch {
+    margin-top: 24px;
+    text-align: center;
+    color: $text-color-secondary;
+    font-size: 0.92rem;
+
+    a {
+      color: $primary-hover;
+      font-weight: 700;
+      margin-left: 4px;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
   }
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  .form-group:last-of-type {
-    margin-bottom: 1.25rem;
+  gap: 18px;
+
+  // Inputs sit on the grey page here, so keep them white
+  .field input {
+    background: #fff;
+  }
+
+  .fields + .field {
+    margin-top: 0;
+  }
+
+  .btn--block {
+    margin-top: 4px;
   }
 }
 
-.remember-me {
+.auth-error {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 1.25rem;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: $danger-bg;
+  color: color.adjust($danger, $lightness: -12%);
+  font-size: 0.9rem;
+  line-height: 1.4;
 
-  &__checkbox {
-    width: 17px;
-    height: 17px;
-    accent-color: $primary;
-    cursor: pointer;
+  svg {
     flex-shrink: 0;
+    margin-top: 1px;
+  }
+}
+
+// Password input with a show/hide button inside it
+.password-field {
+  input {
+    padding-right: 52px;
   }
 
-  &__label {
-    font-size: 0.875rem;
+  &__toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
     color: $text-color-secondary;
+    display: grid;
+    place-items: center;
     cursor: pointer;
-    user-select: none;
+
+    &:hover {
+      color: $text-heading;
+      background: $surface-hover;
+    }
   }
 }

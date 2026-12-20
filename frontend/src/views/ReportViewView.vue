@@ -248,11 +248,7 @@ function workCodeLabel(code) {
   if (!code) return "–";
   const wc = workCodes.value.find((w) => w.code === code);
   if (!wc) return String(code);
-  const desc =
-    wc.user_id === null
-      ? t(`workCodes.systemCodes.${wc.code}`, wc.description)
-      : wc.description;
-  return `${wc.code} – ${desc}`;
+  return `${wc.code} – ${wc.description}`;
 }
 
 function formatDate(iso) {

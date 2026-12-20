@@ -94,12 +94,7 @@
                 <select v-model.number="entry.work_code" class="input-sm">
                   <option :value="null">–</option>
                   <option v-for="wc in workCodes" :key="wc.id" :value="wc.code">
-                    {{ wc.code }} –
-                    {{
-                      wc.user_id === null
-                        ? t(`workCodes.systemCodes.${wc.code}`, wc.description)
-                        : wc.description
-                    }}
+                    {{ wc.code }} – {{ wc.description }}
                   </option>
                 </select>
               </td>

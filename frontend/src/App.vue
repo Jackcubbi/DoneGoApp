@@ -1,27 +1,61 @@
 <template>
   <div id="app">
-    <NavBar v-if="auth.isLoggedIn && !route.meta.public" />
-    <main
-      :class="[
-        'main-content',
-        { 'main-content--full': !auth.isLoggedIn || route.meta.public },
-      ]"
-    >
-      <RouterView />
-    </main>
-    <LangFab v-if="!route.meta.public" />
+    <!-- Signed-in app: sidebar on desktop, tab bar on mobile -->
+    <template v-if="inApp">
+      <AppSidebar @logout="showLogout = true" />
+      <main class="app-main">
+        <RouterView />
+      </main>
+      <AppTabBar v-if="!route.meta.hideTabbar" />
+      <AppSheets @logout="showLogout = true" />
+      <ConfirmModal
+        v-model="showLogout"
+        :title="t('nav.logoutTitle')"
+        :message="t('nav.logoutMsg')"
+        :confirm-label="t('nav.logout')"
+        icon="logout"
+        variant="warning"
+        @confirm="handleLogout"
+        @cancel="showLogout = false"
+      />
+    </template>
+
+    <!-- Public and guest pages -->
+    <template v-else>
+      <main
+        :class="['main-content', { 'main-content--full': route.meta.public || route.meta.guest }]"
+      >
+        <RouterView />
+      </main>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { onMounted } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "./stores/auth";
-import NavBar from "./components/NavBar.vue";
-import LangFab from "./components/LangFab.vue";
+import AppSidebar from "./components/AppSidebar.vue";
+import AppTabBar from "./components/AppTabBar.vue";
+import AppSheets from "./components/AppSheets.vue";
+import ConfirmModal from "./components/ConfirmModal.vue";
 
+const { t } = useI18n();
 const auth = useAuthStore();
 const route = useRoute();
+const router = useRouter();
+const showLogout = ref(false);
+
+const inApp = computed(
+  () => auth.isLoggedIn && !route.meta.public && !route.meta.guest,
+);
+
+function handleLogout() {
+  showLogout.value = false;
+  auth.logout();
+  router.push("/login");
+}
 
 onMounted(async () => {
   if (auth.isLoggedIn && !auth.user) {

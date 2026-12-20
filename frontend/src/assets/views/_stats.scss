@@ -3,167 +3,212 @@
 // ============================================================
 // StatsView
 // ============================================================
-.stats-page {
-  &__header {
-    margin-bottom: 1.75rem;
 
-    h1 {
-      margin-bottom: 4px;
+$desk: "(min-width: #{$bp-desktop})";
+
+.mini-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: -4px 0 18px;
+}
+
+.mtile {
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: 20px;
+  padding: 16px 18px;
+
+  span {
+    display: block;
+    color: $text-color-secondary;
+    font-size: 0.85rem;
+  }
+
+  strong {
+    display: block;
+    margin-top: 6px;
+    font-family: $font-display;
+    font-size: 1.9rem;
+    font-weight: 600;
+    color: $text-heading;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+
+    small {
+      font-size: 0.95rem;
+      color: $text-color-secondary;
+      margin-left: 3px;
+      font-weight: 500;
     }
   }
 }
 
-.stats-card {
-  background: $surface-card;
-  border: 1px solid $surface-border;
-  border-radius: $radius-lg;
-  padding: 1.5rem;
-  box-shadow: $shadow-sm;
-  margin-bottom: 1.25rem;
+.stats-grid {
+  display: grid;
+  gap: 16px;
 
-  &__header {
+  @media #{$desk} {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.stats-side {
+  display: grid;
+  gap: 16px;
+}
+
+.card-title {
+  font-size: 1.15rem;
+  margin-bottom: 16px;
+}
+
+.chart-card {
+  &__head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
+    gap: 12px;
+
+    h2 {
+      font-size: 1.2rem;
+    }
   }
 
-  &__title {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: $text-heading;
-    margin-bottom: 0;
+  &__sub {
+    color: $text-color-secondary;
+    font-size: 0.85rem;
+    margin-top: 2px;
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  &__metric {
+    flex-shrink: 0;
+
+    button {
+      padding: 6px 16px;
+    }
+
+    @media #{$desk} {
+      button.is-active {
+        background: $ink;
+        color: #fff;
+      }
+    }
   }
 
   &__chart {
-    height: 260px;
+    position: relative;
+    height: 220px;
+    margin-top: 14px;
 
-    &--doughnut {
-      height: 280px;
+    @media #{$desk} {
+      height: 270px;
     }
-  }
 
-  &--empty {
-    p {
-      font-size: 0.875rem;
+    .empty {
+      padding-top: 80px;
     }
   }
 }
 
-.stats-charts-row {
+// Period presets: separate pills on mobile, one group on desktop
+.presets {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-  margin-bottom: 1.25rem;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 16px;
 
-  .stats-card {
-    margin-bottom: 0;
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.stats-status-row {
-  display: flex;
-  gap: 2rem;
-  flex-wrap: wrap;
-}
-
-.stats-status-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  &__count {
-    font-size: 1.4rem;
-    font-weight: 700;
+  button {
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid $surface-border;
+    background: #fff;
     color: $text-heading;
-  }
-}
-
-.week-filters {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.range-inputs {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.range-sep {
-  font-size: 0.85rem;
-  color: $text-color;
-}
-
-.filter-input-week {
-  font-size: 0.8rem;
-  padding: 3px 8px;
-  border: 1px solid $surface-border;
-  border-radius: $radius;
-  background: $surface-hover;
-  color: $text-heading;
-  outline: none;
-  cursor: pointer;
-
-  &:focus {
-    border-color: $primary;
-  }
-}
-
-.filter-select {
-  font-size: 0.8rem;
-  padding: 3px 10px;
-  border: 1px solid $surface-border;
-  border-radius: $radius;
-  background: $surface-hover;
-  color: $text-heading;
-  cursor: pointer;
-  outline: none;
-
-  &:focus {
-    border-color: $primary;
-  }
-}
-
-.btn-group {
-  display: flex;
-  border: 1px solid $surface-border;
-  border-radius: $radius;
-  overflow: hidden;
-}
-
-.btn--xs {
-  padding: 3px 10px;
-  font-size: 0.78rem;
-  border: none;
-  border-right: 1px solid $surface-border;
-  background: $surface-hover;
-  color: $text-color;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-
-  &:last-child {
-    border-right: none;
-  }
-
-  &.active {
-    background: $primary;
-    color: #fff;
     font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: $transition;
+
+    &.is-active {
+      background: $ink;
+      border-color: $ink;
+      color: #fff;
+    }
   }
 
-  &:hover:not(.active) {
-    background: #e8f8f4;
+  @media #{$desk} {
+    display: inline-flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 12px;
+    background: $avatar-grey;
+    margin: 0;
+
+    button {
+      height: 32px;
+      padding: 0 12px;
+      border: none;
+      background: none;
+      border-radius: 9px;
+      color: $text-color;
+      font-size: 0.8rem;
+    }
+  }
+}
+
+.hbars {
+  display: grid;
+  gap: 14px;
+}
+
+.hbar {
+  &__top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.9rem;
     color: $text-heading;
+    margin-bottom: 6px;
+
+    span {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    strong {
+      font-family: $font-display;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+  }
+
+  &__track {
+    height: 8px;
+    border-radius: 999px;
+    background: $avatar-grey;
+    overflow: hidden;
+  }
+
+  &__fill {
+    height: 100%;
+    border-radius: 999px;
+    background: $primary;
+    transition: width 0.4s ease;
+
+    &--ink {
+      background: $ink;
+    }
   }
 }

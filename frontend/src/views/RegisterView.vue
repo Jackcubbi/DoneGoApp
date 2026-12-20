@@ -1,99 +1,97 @@
 <template>
-  <div class="auth-page">
-    <LangFab />
-    <div class="auth-card">
-      <div class="auth-card__logo">
-        <img src="/logo.svg" alt="DoneGo" class="auth-logo" />
+  <AuthLayout :title="t('auth.registerTitle')" :subtitle="t('auth.registerText')">
+    <form class="auth-form" @submit.prevent="handleRegister">
+      <div class="fields fields--2-always">
+        <div class="field">
+          <label for="name">{{ t("register.firstName") }} <span class="req">*</span></label>
+          <input
+            id="name"
+            v-model="form.name"
+            type="text"
+            required
+            autocomplete="given-name"
+            :placeholder="t('register.firstNamePlaceholder')"
+          />
+        </div>
+        <div class="field">
+          <label for="surname">{{ t("register.lastName") }} <span class="req">*</span></label>
+          <input
+            id="surname"
+            v-model="form.surname"
+            type="text"
+            required
+            autocomplete="family-name"
+            :placeholder="t('register.lastNamePlaceholder')"
+          />
+        </div>
       </div>
-      <p class="auth-card__subtitle">{{ t("register.subtitle") }}</p>
 
-      <form class="auth-form" @submit.prevent="handleRegister">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="name">{{ t("register.firstName") }} *</label>
-            <input
-              id="name"
-              v-model="form.name"
-              type="text"
-              required
-              :placeholder="t('register.firstNamePlaceholder')"
-            />
-          </div>
-          <div class="form-group">
-            <label for="surname">{{ t("register.lastName") }} *</label>
-            <input
-              id="surname"
-              v-model="form.surname"
-              type="text"
-              required
-              :placeholder="t('register.lastNamePlaceholder')"
-            />
-          </div>
-        </div>
+      <div class="field">
+        <label for="email">{{ t("register.email") }} <span class="req">*</span></label>
+        <input
+          id="email"
+          v-model="form.email"
+          type="email"
+          required
+          autocomplete="email"
+          :placeholder="t('register.emailPlaceholder')"
+        />
+      </div>
 
-        <div class="form-group">
-          <label for="email">{{ t("register.email") }} *</label>
-          <input
-            id="email"
-            v-model="form.email"
-            type="email"
-            required
-            autocomplete="email"
-            :placeholder="t('register.emailPlaceholder')"
-          />
-        </div>
+      <div class="field">
+        <label for="phone">
+          {{ t("register.phone") }}
+          <span class="optional">{{ t("register.phoneOptional") }}</span>
+        </label>
+        <input
+          id="phone"
+          v-model="form.phone"
+          type="tel"
+          autocomplete="tel"
+          :placeholder="t('register.phonePlaceholder')"
+        />
+      </div>
 
-        <div class="form-group">
-          <label for="phone">
-            {{ t("register.phone") }}
-            <span class="optional">{{ t("register.phoneOptional") }}</span>
-          </label>
-          <input
-            id="phone"
-            v-model="form.phone"
-            type="tel"
-            :placeholder="t('register.phonePlaceholder')"
-          />
-        </div>
+      <div class="field">
+        <label for="password">{{ t("register.password") }} <span class="req">*</span></label>
+        <PasswordField
+          id="password"
+          v-model="form.password"
+          autocomplete="new-password"
+          minlength="6"
+          :placeholder="t('register.passwordHint')"
+        />
+      </div>
 
-        <div class="form-group">
-          <label for="password">{{ t("register.password") }} *</label>
-          <input
-            id="password"
-            v-model="form.password"
-            type="password"
-            required
-            minlength="6"
-            autocomplete="new-password"
-            :placeholder="t('register.passwordHint')"
-          />
-        </div>
-
-        <p v-if="error" class="error-msg">{{ error }}</p>
-
-        <button
-          type="submit"
-          class="btn btn--primary btn--full"
-          :disabled="loading"
-        >
-          {{ loading ? t("register.submitting") : t("register.submit") }}
-        </button>
-      </form>
-
-      <p class="auth-card__footer">
-        {{ t("register.haveAccount") }}
-        <RouterLink to="/login">{{ t("register.signIn") }}</RouterLink>
+      <p v-if="error" class="auth-error" role="alert">
+        <CircleAlertIcon :size="18" /> {{ error }}
       </p>
-    </div>
-  </div>
+
+      <button
+        type="submit"
+        class="btn btn--primary btn--lg btn--block"
+        :disabled="loading"
+      >
+        <LoaderCircleIcon v-if="loading" :size="18" class="spin" />
+        {{ loading ? t("register.submitting") : t("register.submit") }}
+      </button>
+    </form>
+
+    <p class="auth__switch">
+      {{ t("register.haveAccount") }}
+      <RouterLink to="/login">{{ t("register.signIn") }}</RouterLink>
+    </p>
+  </AuthLayout>
 </template>
 
 <script setup>
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useAuthStore } from "../stores/auth";
 import { useRouter } from "vue-router";
-import LangFab from "../components/LangFab.vue";
+import { CircleAlertIcon, LoaderCircleIcon } from "lucide-vue-next";
+import { useAuthStore } from "../stores/auth";
+import AuthLayout from "../components/AuthLayout.vue";
+import PasswordField from "../components/PasswordField.vue";
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -111,7 +109,9 @@ async function handleRegister() {
     await auth.login(form.value.email, form.value.password);
     router.push("/dashboard");
   } catch (e) {
-    error.value = e.response?.data?.detail || t("register.error");
+    // 422 validation errors come back as an array, not a message
+    const detail = e.response?.data?.detail;
+    error.value = typeof detail === "string" ? detail : t("register.error");
   } finally {
     loading.value = false;
   }

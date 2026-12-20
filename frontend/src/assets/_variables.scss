@@ -1,9 +1,19 @@
 // ============================================================
-// Sakai / PrimeVue Lara-Indigo inspired design tokens
+// DoneGo design tokens (2026 redesign)
 // ============================================================
-$primary: #00c793; // Indigo 500
-$primary-hover: #32daa2; // Indigo 600
-$primary-light: #eef2ff; // Indigo 50
+
+// Brand
+$primary: #00c793;
+$primary-hover: #00b384;
+$primary-light: #dcf6ec; // mint surface (avatars, active nav)
+$primary-ink: #12d39b; // green text on dark surfaces
+
+// Dark "ink" surfaces (hero cards, tab-bar FAB)
+$ink: #121b22;
+$ink-2: #1d2730; // tiles inside ink cards
+$ink-3: #2a3540; // borders inside ink cards
+$ink-text: #ffffff;
+$ink-muted: #9aa6b2;
 
 $success: #22c55e;
 $success-bg: #f0fdf4;
@@ -18,28 +28,36 @@ $help: #a855f7;
 $help-bg: #faf5ff;
 
 // Surfaces
-$surface-ground: #eff3f8;
+$surface-ground: #eef1f5;
 $surface-section: #ffffff;
-$surface-card: #fafafa;
-$surface-hover: #f6f9fc;
-$surface-border: #dfe7ef;
+$surface-card: #ffffff;
+$surface-hover: #f5f7fa;
+$surface-muted: #f3f5f8; // input fill
+$surface-border: #e2e7ed;
 $surface-overlay: #ffffff;
+$avatar-grey: #e6eaef;
 
 // Text
-$text-color: #495057;
-$text-color-secondary: #d3d3d3;
-$text-heading: #343a40;
+$text-color: #3a4550;
+$text-color-secondary: #6b7682;
+$text-heading: #111a21;
 
-// Base
-$radius: 6px;
-$radius-lg: 12px;
-$radius-xl: 2rem;
-$shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.08);
-$shadow:
-  0 3px 5px rgba(0, 0, 0, 0.02),
-  0 0 2px rgba(0, 0, 0, 0.05),
-  0 1px 4px rgba(0, 0, 0, 0.08);
-$shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.12);
-$shadow-md: 0 6px 20px rgba(0, 0, 0, 0.08);
-$shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.08);
-$transition: all 0.2s ease;
+// Type
+$font-body: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system,
+  sans-serif;
+$font-display: "Space Grotesk Variable", "Space Grotesk", $font-body;
+
+// Shape
+$radius: 12px;
+$radius-lg: 18px;
+$radius-xl: 24px;
+$shadow-sm: 0 1px 2px rgba(17, 26, 33, 0.04);
+$shadow: 0 1px 3px rgba(17, 26, 33, 0.06);
+$shadow-md: 0 6px 20px rgba(17, 26, 33, 0.08);
+$shadow-lg: 0 18px 40px rgba(17, 26, 33, 0.18);
+$transition: all 0.18s ease;
+
+// Layout
+$bp-desktop: 1024px; // sidebar from here up, tab bar below
+$sidebar-w: 220px;
+$tabbar-h: 84px;

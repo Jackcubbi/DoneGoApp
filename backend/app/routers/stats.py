@@ -164,7 +164,7 @@ def get_by_workcode(
     work_codes = {
         wc.code: f"{wc.code} – {wc.description}"
         for wc in db.query(WorkCode)
-        .filter((WorkCode.user_id == None) | (WorkCode.user_id == current_user.id))
+        .filter(WorkCode.user_id == current_user.id)
         .all()
     }
 

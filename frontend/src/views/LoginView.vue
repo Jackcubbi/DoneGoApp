@@ -1,74 +1,62 @@
 <template>
-  <div class="auth-page">
-    <LangFab />
-    <div class="auth-card">
-      <div class="auth-card__logo">
-        <img src="/logo.svg" alt="DoneGo" class="auth-logo" />
+  <AuthLayout :title="t('auth.loginTitle')" :subtitle="t('login.subtitle')">
+    <form class="auth-form" @submit.prevent="handleLogin">
+      <div class="field">
+        <label for="email">{{ t("login.email") }}</label>
+        <input
+          id="email"
+          v-model="form.email"
+          type="email"
+          required
+          autocomplete="email"
+          :placeholder="t('login.emailPlaceholder')"
+        />
       </div>
-      <p class="auth-card__subtitle">{{ t("login.subtitle") }}</p>
 
-      <form class="auth-form" @submit.prevent="handleLogin">
-        <div class="form-group">
-          <label for="email">{{ t("login.email") }}</label>
-          <input
-            id="email"
-            v-model="form.email"
-            type="email"
-            required
-            autocomplete="email"
-            :placeholder="t('login.emailPlaceholder')"
-          />
-        </div>
+      <div class="field">
+        <label for="password">{{ t("login.password") }}</label>
+        <PasswordField
+          id="password"
+          v-model="form.password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+        />
+      </div>
 
-        <div class="form-group">
-          <label for="password">{{ t("login.password") }}</label>
-          <input
-            id="password"
-            v-model="form.password"
-            type="password"
-            required
-            autocomplete="current-password"
-            placeholder="••••••••"
-          />
-        </div>
+      <label class="check">
+        <input v-model="rememberMe" type="checkbox" />
+        <span>{{ t("login.rememberMe") }}</span>
+      </label>
 
-        <div class="remember-me">
-          <input
-            id="remember"
-            v-model="rememberMe"
-            type="checkbox"
-            class="remember-me__checkbox"
-          />
-          <label for="remember" class="remember-me__label">
-            {{ t("login.rememberMe") }}
-          </label>
-        </div>
-
-        <p v-if="error" class="error-msg">{{ error }}</p>
-
-        <button
-          type="submit"
-          class="btn btn--primary btn--full"
-          :disabled="loading"
-        >
-          {{ loading ? t("login.submitting") : t("login.submit") }}
-        </button>
-      </form>
-
-      <p class="auth-card__footer">
-        {{ t("login.noAccount") }}
-        <RouterLink to="/register">{{ t("login.createAccount") }}</RouterLink>
+      <p v-if="error" class="auth-error" role="alert">
+        <CircleAlertIcon :size="18" /> {{ error }}
       </p>
-    </div>
-  </div>
+
+      <button
+        type="submit"
+        class="btn btn--primary btn--lg btn--block"
+        :disabled="loading"
+      >
+        <LoaderCircleIcon v-if="loading" :size="18" class="spin" />
+        {{ loading ? t("login.submitting") : t("login.submit") }}
+      </button>
+    </form>
+
+    <p class="auth__switch">
+      {{ t("login.noAccount") }}
+      <RouterLink to="/register">{{ t("login.createAccount") }}</RouterLink>
+    </p>
+  </AuthLayout>
 </template>
 
 <script setup>
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useAuthStore } from "../stores/auth";
 import { useRouter } from "vue-router";
-import LangFab from "../components/LangFab.vue";
+import { CircleAlertIcon, LoaderCircleIcon } from "lucide-vue-next";
+import { useAuthStore } from "../stores/auth";
+import AuthLayout from "../components/AuthLayout.vue";
+import PasswordField from "../components/PasswordField.vue";
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -86,7 +74,9 @@ async function handleLogin() {
     await auth.login(form.value.email, form.value.password, rememberMe.value);
     router.push("/dashboard");
   } catch (e) {
-    error.value = e.response?.data?.detail || t("login.error");
+    // 422 validation errors come back as an array, not a message
+    const detail = e.response?.data?.detail;
+    error.value = typeof detail === "string" ? detail : t("login.error");
   } finally {
     loading.value = false;
   }

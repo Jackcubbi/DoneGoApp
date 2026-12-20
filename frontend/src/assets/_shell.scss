@@ -1,0 +1,356 @@
+@use "variables" as *;
+
+// ============================================================
+// App shell: sidebar (desktop) + tab bar (mobile)
+// ============================================================
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 20px calc(#{$tabbar-h} + 32px + env(safe-area-inset-bottom));
+
+  @media (min-width: 641px) and (max-width: #{$bp-desktop - 1px}) {
+    max-width: 880px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  @media (min-width: $bp-desktop) {
+    max-width: none;
+    margin: 0 0 0 $sidebar-w;
+    width: auto;
+    padding: 40px 48px 64px;
+
+    > * {
+      max-width: 1120px;
+    }
+  }
+}
+
+// ── Brand ────────────────────────────────────────────────────
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: $text-heading;
+  font-family: $font-display;
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+// ── Sidebar (desktop) ────────────────────────────────────────
+.sidebar {
+  display: none;
+
+  @media (min-width: $bp-desktop) {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: $sidebar-w;
+    padding: 20px 14px 16px;
+    background: #f8fafc;
+    border-right: 1px solid $surface-border;
+    z-index: 50;
+  }
+
+  .brand {
+    padding: 0 8px;
+    margin-bottom: 28px;
+  }
+
+  &__nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    color: $text-color;
+    font-weight: 500;
+    transition: $transition;
+
+    &:hover {
+      background: $surface-hover;
+      color: $text-heading;
+    }
+
+    &.router-link-active {
+      background: $primary-light;
+      color: $text-heading;
+      font-weight: 700;
+    }
+  }
+
+  &__footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: #fff;
+    border: 1px solid $surface-border;
+    border-radius: 14px;
+    min-width: 0;
+  }
+
+  &__user-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+
+    strong {
+      color: $text-heading;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    span {
+      color: $text-color-secondary;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 8px;
+
+    .btn {
+      flex: 1;
+    }
+  }
+}
+
+// ── Tab bar (mobile) ─────────────────────────────────────────
+.tabbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 60;
+  height: calc(#{$tabbar-h} + env(safe-area-inset-bottom));
+  padding: 8px 8px env(safe-area-inset-bottom);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid $surface-border;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: start;
+
+  @media (min-width: $bp-desktop) {
+    display: none;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-top: 8px;
+    color: $text-color-secondary;
+    font-size: 0.72rem;
+    font-weight: 500;
+    background: none;
+    border: none;
+    cursor: pointer;
+
+    &.router-link-active,
+    &--active {
+      color: $text-heading;
+      font-weight: 700;
+    }
+  }
+
+  &__fab {
+    justify-self: center;
+    width: 58px;
+    height: 58px;
+    margin-top: -2px;
+    border-radius: 18px;
+    border: none;
+    background: $ink;
+    color: $primary;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: $shadow-lg;
+    transition: transform 0.15s ease;
+
+    &:active {
+      transform: scale(0.94);
+    }
+  }
+}
+
+// ── Bottom sheet ─────────────────────────────────────────────
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 26, 33, 0.45);
+  z-index: 900;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+
+  @media (min-width: $bp-desktop) {
+    align-items: center;
+  }
+}
+
+.sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: $radius-xl $radius-xl 0 0;
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+
+  @media (min-width: $bp-desktop) {
+    border-radius: $radius-xl;
+    padding-bottom: 24px;
+  }
+
+  &__handle {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: $surface-border;
+    margin: 0 auto 16px;
+  }
+
+  &__title {
+    font-size: 1.1rem;
+    margin-bottom: 14px;
+  }
+
+  &__section {
+    margin-top: 20px;
+  }
+
+  &__label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $text-color-secondary;
+    margin-bottom: 8px;
+  }
+}
+
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: opacity 0.2s ease;
+
+  .sheet {
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+  opacity: 0;
+
+  .sheet {
+    transform: translateY(40px);
+  }
+}
+
+// ── Language switch ──────────────────────────────────────────
+.lang-switch {
+  position: relative;
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid $surface-border;
+    background: #fff;
+    color: $text-heading;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &--square {
+      border-radius: 12px;
+      padding: 0;
+      height: 40px;
+      min-width: 40px;
+    }
+  }
+
+  &__menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 170px;
+    background: #fff;
+    border: 1px solid $surface-border;
+    border-radius: 14px;
+    box-shadow: $shadow-md;
+    padding: 6px;
+    z-index: 100;
+
+    &--up {
+      top: auto;
+      bottom: calc(100% + 6px);
+      left: 0;
+      right: auto;
+    }
+  }
+
+  &__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+  }
+}
+
+// Shared list of languages (dropdown and profile sheet)
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: $text-color;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: $surface-hover;
+  }
+
+  &--active {
+    background: $primary-light;
+    color: $text-heading;
+    font-weight: 700;
+  }
+}

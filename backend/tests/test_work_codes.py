@@ -32,12 +32,50 @@ def test_list_workcodes(client, auth_headers):
     assert 1002 in codes
 
 
-def test_list_workcodes_includes_global(client, auth_headers):
-    """GET /api/workcodes should include codes with user_id=None (global defaults)."""
-    resp = client.get("/api/workcodes", headers=auth_headers)
+def test_new_user_gets_default_codes_as_own(client, auth_headers):
+    """Registration gives the user codes 1-4 as their own, editable codes."""
+    data = client.get("/api/workcodes", headers=auth_headers).json()
+    defaults = {w["code"]: w for w in data if w["code"] in (1, 2, 3, 4)}
+    assert sorted(defaults) == [1, 2, 3, 4]
+    assert all(w["user_id"] is not None for w in data)
+
+    resp = client.put(
+        f"/api/workcodes/{defaults[1]['id']}",
+        json={"description": "Oma kuvaus"},
+        headers=auth_headers,
+    )
     assert resp.status_code == 200
-    # At minimum the user's own codes are returned; just assert it is a list
-    assert isinstance(resp.json(), list)
+    assert resp.json()["description"] == "Oma kuvaus"
+
+
+def test_move_system_codes_to_users():
+    """Old shared codes become every user's own codes; running it again changes nothing."""
+    from app.models.user import User
+    from app.models.work_code import WorkCode
+    from app.services.work_codes import move_system_codes_to_users
+    from tests.conftest import TestingSessionLocal
+
+    with TestingSessionLocal() as db:
+        user = User(name="Siirto", surname="Testi", email="siirto@example.com",
+                    password_hash="x")
+        db.add(user)
+        db.flush()
+        # The user already has their own code 2; it must be kept, not duplicated
+        db.add(WorkCode(code=2, description="Oma kakkonen", user_id=user.id))
+        db.add_all([
+            WorkCode(code=1, description="Jalkojen poraus/asennus", user_id=None),
+            WorkCode(code=2, description="Rungon asennus ja suoristus", user_id=None),
+        ])
+        db.commit()
+
+        assert move_system_codes_to_users(db) == 2
+        assert db.query(WorkCode).filter(WorkCode.user_id.is_(None)).count() == 0
+        own = {w.code: w.description for w in
+               db.query(WorkCode).filter(WorkCode.user_id == user.id)}
+        assert own == {1: "Jalkojen poraus/asennus", 2: "Oma kakkonen"}
+
+        assert move_system_codes_to_users(db) == 0
+        assert db.query(WorkCode).filter(WorkCode.user_id == user.id).count() == 2
 
 
 def test_update_workcode(client, auth_headers):

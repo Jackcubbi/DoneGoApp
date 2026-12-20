@@ -1,11 +1,5 @@
 <template>
   <div class="guide-page">
-    <!--
-
-    <LangFab />
-
-    -->
-
     <div class="guide-wrap">
       <!-- Header -->
       <div class="guide-header">
@@ -107,7 +101,6 @@
 <script setup>
 import { ref } from "vue";
 import { ArrowLeftIcon, CameraIcon } from "lucide-vue-next";
-import LangFab from "../components/LangFab.vue";
 
 // Default to app locale if set, fallback to 'en'
 const saved = localStorage.getItem("locale") || "en";
@@ -121,7 +114,7 @@ const steps = {
       subtitle: "Add DoneGo to your home screen for the best experience",
       imgLabel: "Landing page — Install App button",
       instructions: [
-        'Open <strong><a href="https://donego.rostsin.com" target="_blank">donego.rostsin.com</a></strong> in Chrome (Android) or Safari (iOS).',
+        'Open <strong><a href="https://donego.app" target="_blank">donego.app</a></strong> in Chrome (Android) or Safari (iOS).',
         'Tap the <strong>"Install App"</strong> button on the landing page.',
         '<strong>Android / Chrome:</strong> A native install dialog appears — tap <em>"Install"</em>.',
         '<strong>iPhone / Safari:</strong> Tap the <em>Share</em> icon (box with arrow) → <em>"Add to Home Screen"</em> → <em>"Add"</em>.',
@@ -202,10 +195,10 @@ const steps = {
       imgLabel: "Work Codes list screen",
       instructions: [
         'Tap <strong>"Work Codes"</strong> in the navigation bar.',
-        "The default system codes (Normal hours, Overtime 50%, etc.) are pre-loaded and cannot be deleted.",
-        'Tap <strong>"Add Code"</strong> to create a custom work code with your own label.',
-        "Your custom codes appear in the work entry form when creating reports.",
-        "Tap the trash icon next to a custom code to delete it.",
+        "Your account starts with four ready-made codes (1–4). All codes are yours: edit or delete any of them.",
+        'Type a description and tap <strong>"Add code"</strong>. The new code gets the next free number automatically.',
+        'Tap <strong>"Edit"</strong> to change a description, or the trash icon to delete a code.',
+        "Your codes appear in the work entry form when creating reports.",
       ],
     },
     {
@@ -228,7 +221,7 @@ const steps = {
       subtitle: "Lisää DoneGo aloitusnäytöllesi parasta käyttökokemusta varten",
       imgLabel: "Etusivu — Asenna sovellus -painike",
       instructions: [
-        'Avaa <strong><a href="https://donego.rostsin.com" target="_blank">donego.rostsin.com</a></strong> Chrome-selaimessa (Android) tai Safarissa (iOS).',
+        'Avaa <strong><a href="https://donego.app" target="_blank">donego.app</a></strong> Chrome-selaimessa (Android) tai Safarissa (iOS).',
         'Napauta etusivun <strong>"Asenna sovellus"</strong> -painiketta.',
         '<strong>Android / Chrome:</strong> Näytölle ilmestyy asennusdialogi — napauta <em>"Asenna"</em>.',
         '<strong>iPhone / Safari:</strong> Napauta <em>Jaa</em>-kuvaketta (neliö nuolella) → <em>"Lisää Koti-näyttöön"</em> → <em>"Lisää"</em>.',
@@ -309,10 +302,10 @@ const steps = {
       imgLabel: "Työkoodien listanäkymä",
       instructions: [
         'Napauta navigaatiossa <strong>"Työkoodit"</strong>.',
-        "Oletuskoodit (Normaalitunnit, Ylityö 50% jne.) ovat valmiiksi ladattu eikä niitä voi poistaa.",
-        'Napauta <strong>"Lisää koodi"</strong> luodaksesi oman työkoodin omalla nimellä.',
-        "Omat koodit näkyvät työmerkintälomakkeessa raportteja luodessa.",
-        "Napauta roskakorikuvaketta poistaaksesi oman koodin.",
+        "Tililläsi on valmiina neljä koodia (1–4). Kaikki koodit ovat omiasi: voit muokata tai poistaa niitä.",
+        'Kirjoita kuvaus ja napauta <strong>"Lisää koodi"</strong>. Uusi koodi saa automaattisesti seuraavan vapaan numeron.',
+        'Napauta <strong>"Muokkaa"</strong> muuttaaksesi kuvausta tai roskakorikuvaketta poistaaksesi koodin.',
+        "Koodisi näkyvät työmerkintälomakkeessa raportteja luodessa.",
       ],
     },
     {
@@ -335,7 +328,7 @@ const steps = {
       subtitle: "Добавьте DoneGo на главный экран для лучшего опыта",
       imgLabel: "Главная страница — кнопка «Установить приложение»",
       instructions: [
-        'Откройте <strong><a href="https://donego.rostsin.com" target="_blank">donego.rostsin.com</a></strong> в браузере Chrome (Android) или Safari (iOS).',
+        'Откройте <strong><a href="https://donego.app" target="_blank">donego.app</a></strong> в браузере Chrome (Android) или Safari (iOS).',
         "Нажмите кнопку <strong>«Установить приложение»</strong> на главной странице.",
         "<strong>Android / Chrome:</strong> появится диалог установки — нажмите <em>«Установить»</em>.",
         "<strong>iPhone / Safari:</strong> нажмите значок <em>Поделиться</em> (прямоугольник со стрелкой) → <em>«На экран «Домой»»</em> → <em>«Добавить»</em>.",
@@ -416,10 +409,10 @@ const steps = {
       imgLabel: "Список кодов работ",
       instructions: [
         "Нажмите <strong>«Коды работ»</strong> в навигации.",
-        "Стандартные коды (Нормальные часы, Сверхурочные 50% и др.) предустановлены и не могут быть удалены.",
-        "Нажмите <strong>«Добавить код»</strong>, чтобы создать собственный код с нужным названием.",
+        "В аккаунте сразу есть четыре готовых кода (1–4). Все коды ваши: их можно редактировать и удалять.",
+        "Введите описание и нажмите <strong>«Добавить код»</strong>. Новый код автоматически получит следующий свободный номер.",
+        "Нажмите <strong>«Изменить»</strong>, чтобы поменять описание, или значок корзины, чтобы удалить код.",
         "Ваши коды будут доступны при добавлении записей в отчёт.",
-        "Нажмите значок корзины рядом с кодом, чтобы удалить его.",
       ],
     },
     {

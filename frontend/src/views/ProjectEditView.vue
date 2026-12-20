@@ -1,166 +1,63 @@
 <template>
-  <div class="project-edit">
-    <div class="project-edit__header">
-      <RouterLink :to="`/projects/${projectId}`" class="back-link">
-        <ArrowLeftIcon />
-        <p>{{ t("projectForm.backToProject") }}</p>
-      </RouterLink>
-      <h1>{{ t("projectForm.titleEdit") }}</h1>
-    </div>
-
-    <div v-if="notFound" class="empty-state">
-      <p>{{ t("projectForm.notFound") }}</p>
-      <RouterLink
-        to="/dashboard"
-        class="btn btn--outline"
-        style="margin-top: 16px"
-      >
-        {{ t("projectForm.backToHome") }}
-      </RouterLink>
-    </div>
-
-    <div v-else class="project-edit__card">
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ t("projectForm.idLabel") }}</label>
-          <input
-            v-model="form.project_code"
-            type="text"
-            :placeholder="t('projectForm.idPlaceholder')"
-          />
-        </div>
-        <div class="form-group">
-          <label
-            >{{ t("projectForm.nameLabel") }}
-            <span class="required">*</span></label
-          >
-          <input
-            v-model="form.name"
-            type="text"
-            :placeholder="t('projectForm.namePlaceholder')"
-            :class="{ 'input--error': nameError }"
-            @input="nameError = false"
-          />
-          <span v-if="nameError" class="field-error">{{
-            t("projectForm.nameRequired")
-          }}</span>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>{{ t("projectForm.addressLabel") }}</label>
-        <input
-          v-model="form.address"
-          type="text"
-          :placeholder="t('projectForm.addressPlaceholder')"
-        />
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ t("projectForm.generalCompanyLabel") }}</label>
-          <input
-            v-model="form.general_company"
-            type="text"
-            :placeholder="t('projectForm.generalCompanyPlaceholder')"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ t("projectForm.employerLabel") }}</label>
-          <input
-            v-model="form.employer"
-            type="text"
-            :placeholder="t('projectForm.employerPlaceholder')"
-          />
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ t("projectForm.hourPrice") }}</label>
-          <input
-            v-model.number="form.hour_price"
-            type="number"
-            min="0"
-            step="0.01"
-            :placeholder="t('projectForm.hourPricePlaceholder')"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ t("projectForm.m2Price") }}</label>
-          <input
-            v-model.number="form.m2_price"
-            type="number"
-            min="0"
-            step="0.01"
-            :placeholder="t('projectForm.m2PricePlaceholder')"
-          />
-        </div>
-      </div>
-
-      <p v-if="error" class="error-msg">{{ error }}</p>
-
-      <div class="project-edit__actions">
-        <RouterLink :to="`/projects/${projectId}`" class="btn btn--outline">
-          {{ t("projectForm.cancel") }}
-        </RouterLink>
-        <button class="btn btn--primary" :disabled="saving" @click="handleSave">
-          <LoaderIcon v-if="saving" :size="14" class="spin" />
-          {{ saving ? t("projectForm.saving") : t("projectForm.saveChanges") }}
-        </button>
-      </div>
-    </div>
+  <div v-if="notFound" class="card empty">
+    <p>{{ t("projectForm.notFound") }}</p>
+    <RouterLink to="/dashboard" class="btn btn--outline">
+      {{ t("projectForm.backToHome") }}
+    </RouterLink>
   </div>
+
+  <ProjectForm
+    v-else
+    :title="t('projectForm.titleEdit')"
+    :submit-label="t('projectForm.saveChanges')"
+    :back-to="`/projects/${projectId}`"
+    :back-label="project?.name || t('projectForm.backToProject')"
+    :initial="initial"
+    :hours="hours"
+    :saving="saving"
+    :error="error"
+    @submit="save"
+  />
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowLeftIcon, LoaderIcon } from "lucide-vue-next";
 import { useRoute, useRouter } from "vue-router";
 import { useProjectsStore } from "../stores/projects";
+import { useReportsStore } from "../stores/reports";
+import ProjectForm from "../components/ProjectForm.vue";
+import { totals } from "../utils/format";
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const store = useProjectsStore();
+const reportsStore = useReportsStore();
 
 const projectId = computed(() => parseInt(route.params.id));
+const project = computed(() =>
+  store.projects.find((p) => p.id === projectId.value),
+);
 
 const saving = ref(false);
-const nameError = ref(false);
 const error = ref("");
 const notFound = ref(false);
+const initial = ref({});
 
-const form = ref({
-  project_code: "",
-  name: "",
-  address: "",
-  general_company: "",
-  employer: "",
-  hour_price: null,
-  m2_price: null,
-});
+// Hours logged on this project, for the earnings preview
+const hours = computed(
+  () =>
+    totals(
+      reportsStore.reports.filter((r) => r.project_id === projectId.value),
+      [],
+    ).hours,
+);
 
-async function handleSave() {
-  if (!form.value.name?.trim()) {
-    nameError.value = true;
-    return;
-  }
+async function save(payload) {
   saving.value = true;
   error.value = "";
   try {
-    const payload = {
-      ...form.value,
-      hour_price:
-        form.value.hour_price === "" || form.value.hour_price === null
-          ? null
-          : Number(form.value.hour_price),
-      m2_price:
-        form.value.m2_price === "" || form.value.m2_price === null
-          ? null
-          : Number(form.value.m2_price),
-    };
     await store.updateProject(projectId.value, payload);
     router.replace(`/projects/${projectId.value}`);
   } catch (e) {
@@ -171,20 +68,23 @@ async function handleSave() {
 }
 
 onMounted(async () => {
-  await store.fetchProjects();
-  const project = store.projects.find((p) => p.id === projectId.value);
-  if (!project) {
+  await Promise.all([
+    store.fetchProjects(),
+    reportsStore.reports.length ? null : reportsStore.fetchReports(),
+  ]);
+  const p = project.value;
+  if (!p) {
     notFound.value = true;
     return;
   }
-  form.value = {
-    project_code: project.project_code ?? "",
-    name: project.name ?? "",
-    address: project.address ?? "",
-    general_company: project.general_company ?? "",
-    employer: project.employer ?? "",
-    hour_price: project.hour_price ?? null,
-    m2_price: project.m2_price ?? null,
+  initial.value = {
+    project_code: p.project_code ?? "",
+    name: p.name ?? "",
+    address: p.address ?? "",
+    general_company: p.general_company ?? "",
+    employer: p.employer ?? "",
+    hour_price: p.hour_price ?? null,
+    m2_price: p.m2_price ?? null,
   };
 });
 </script>
