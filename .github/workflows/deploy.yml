@@ -1,13 +1,18 @@
-name: Deploy to donego.app (Loginet)
+name: CI / Deploy to donego.app (Loginet)
 
+# master      -> tests only
+# production  -> tests, then deploy to donego.app
+# Release:  git push origin master:production
 on:
   push:
+    branches: [master, production]
+  pull_request:
     branches: [master]
-  workflow_dispatch: # allows "Run workflow" by hand from the Actions tab
+  workflow_dispatch: # "Run workflow" by hand; deploys only when run on production
 
-# Never run two deploys at the same time; a newer push waits for the running one.
+# One run per branch at a time; a newer push waits for the running one.
 concurrency:
-  group: deploy-production
+  group: ci-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -96,6 +101,11 @@ jobs:
     name: Deploy to donego.app
     runs-on: ubuntu-latest
     needs: test
+    # Only the production branch deploys; master and pull requests stop after tests.
+    if: github.ref == 'refs/heads/production' && github.event_name != 'pull_request'
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
 
     steps:
       - uses: actions/checkout@v4
