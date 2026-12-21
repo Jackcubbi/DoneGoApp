@@ -6,7 +6,7 @@
         <ArrowLeftIcon :size="18" /> {{ t("project.backToDashboard") }}
       </RouterLink>
       <RouterLink
-        v-if="project"
+        v-if="project?.can_manage"
         :to="`/projects/${project.id}/edit`"
         class="icon-btn icon-btn--round"
         :aria-label="t('project.edit')"
@@ -38,7 +38,7 @@
           <h1>{{ project.name }}</h1>
         </div>
         <div class="page-head__actions only-desktop">
-          <RouterLink :to="`/projects/${project.id}/edit`" class="btn btn--outline">
+          <RouterLink v-if="project.can_manage" :to="`/projects/${project.id}/edit`" class="btn btn--outline">
             <PencilIcon :size="15" /> {{ t("project.edit") }}
           </RouterLink>
           <RouterLink :to="newReportPath" class="btn btn--primary">
@@ -48,6 +48,9 @@
       </div>
 
       <div class="chips">
+        <span v-if="project.org" class="chip chip--firm">
+          <BriefcaseIcon :size="14" /> {{ project.org.name }}
+        </span>
         <span v-if="project.project_code" class="chip">
           <HashIcon :size="14" /> {{ project.project_code }}
         </span>
@@ -173,6 +176,9 @@
               <span class="row__title">
                 {{ t("dashboard.weekLong", { week: r.week_number, year: r.year }) }}
               </span>
+              <span v-if="r.review_status" class="rchip" :class="`rchip--${r.review_status}`">
+                {{ t(`review.status.${r.review_status}`) }}
+              </span>
               <span class="row__sub">
                 <span
                   class="status status--dot-only"
@@ -185,6 +191,7 @@
             </span>
             <span class="row__end">
               <RouterLink
+                v-if="!isLocked(r)"
                 :to="`/reports/${r.id}/edit`"
                 class="icon-btn icon-btn--ghost"
                 :aria-label="t('project.edit2')"
@@ -193,6 +200,7 @@
                 <PencilIcon :size="17" />
               </RouterLink>
               <button
+                v-if="!isLocked(r)"
                 type="button"
                 class="icon-btn icon-btn--ghost icon-btn--danger"
                 :aria-label="t('project.delete')"
@@ -233,13 +241,17 @@
               <td>{{ r.entries.length }}</td>
               <td class="muted">{{ formatDate(r.created_at, locale) }}</td>
               <td>
-                <span class="status" :class="`status--${r.status}`">
+                <span v-if="r.review_status" class="rchip" :class="`rchip--${r.review_status}`">
+                  {{ t(`review.status.${r.review_status}`) }}
+                </span>
+                <span v-else class="status" :class="`status--${r.status}`">
                   {{ statusLabel(r.status) }}
                 </span>
               </td>
               <td class="end">
                 <span class="actions">
                   <RouterLink
+                    v-if="!isLocked(r)"
                     :to="`/reports/${r.id}/edit`"
                     class="icon-btn"
                     :aria-label="t('project.edit2')"
@@ -248,6 +260,7 @@
                     <PencilIcon :size="15" />
                   </RouterLink>
                   <button
+                    v-if="!isLocked(r)"
                     type="button"
                     class="icon-btn icon-btn--danger"
                     :aria-label="t('project.delete')"
@@ -263,7 +276,7 @@
         </table>
       </template>
 
-      <div class="danger-action">
+      <div v-if="project.can_manage" class="danger-action">
         <button type="button" @click="showDeleteProject = true">
           <Trash2Icon :size="16" /> {{ t("project.deleteProject") }}
         </button>
@@ -311,6 +324,7 @@ import {
   UserIcon,
   CalendarDaysIcon,
   HashIcon,
+  BriefcaseIcon,
 } from "lucide-vue-next";
 import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
@@ -355,6 +369,8 @@ const filteredReports = computed(() =>
 const sum = computed(() =>
   totals(projectReports.value, project.value ? [project.value] : []),
 );
+const isLocked = (r) => ["submitted", "approved"].includes(r.review_status) || !!r.contractor_status;
+
 const hasPrice = computed(
   () =>
     parseFloat(project.value?.hour_price) > 0 ||

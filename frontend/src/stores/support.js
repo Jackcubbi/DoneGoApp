@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../api";
 import { useAuthStore } from "./auth";
+import { useNotificationsStore } from "./notifications";
 
 const UNREAD_EVERY_MS = 60_000;
 
@@ -66,6 +67,7 @@ export const useSupportStore = defineStore("support", {
     async refreshUnread() {
       const auth = useAuthStore();
       if (!auth.isLoggedIn || !auth.user) return;
+      useNotificationsStore().refreshCount();
       try {
         this.unread = (await api.get("/support/unread")).data.count;
         if (auth.user.is_admin) {
@@ -92,6 +94,7 @@ export const useSupportStore = defineStore("support", {
       this.unread = 0;
       this.adminUnread = 0;
       this.adminOpen = 0;
+      useNotificationsStore().reset();
     },
     _onFocus() {
       useSupportStore().refreshUnread();

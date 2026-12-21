@@ -6,6 +6,7 @@ from app.database import engine, Base
 import app.models  # noqa: F401  registers all ORM models with Base metadata
 from app.services.work_codes import move_system_codes_to_users
 from app.services.maintenance import purge_old_rows, sync_admins
+from app.services.firm_sync import backfill_firms
 
 # Columns added after the first release; created on older databases.
 _NEW_COLUMNS = [
@@ -29,6 +30,19 @@ _NEW_COLUMNS = [
     ("users", "is_admin", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("users", "is_blocked", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("users", "last_login_at", "TIMESTAMP"),
+    ("projects", "org_id", "INTEGER"),
+    ("projects", "parent_project_id", "INTEGER"),
+    ("weekly_reports", "worker_name", "VARCHAR"),
+    ("weekly_reports", "review_status", "VARCHAR"),
+    ("weekly_reports", "submitted_at", "TIMESTAMP"),
+    ("weekly_reports", "reviewed_by", "INTEGER"),
+    ("weekly_reports", "reviewed_at", "TIMESTAMP"),
+    ("weekly_reports", "review_comment", "VARCHAR"),
+    ("weekly_reports", "contractor_status", "VARCHAR"),
+    ("weekly_reports", "forwarded_at", "TIMESTAMP"),
+    ("weekly_reports", "contractor_comment", "VARCHAR"),
+    ("users", "discoverable", "BOOLEAN NOT NULL DEFAULT TRUE"),
+    ("org_invites", "user_id", "INTEGER"),
 ]
 
 
@@ -39,6 +53,11 @@ def _add_missing_columns() -> None:
             existing = {c["name"] for c in inspector.get_columns(table)}
             if col not in existing:
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {col_type}"))
+        # Firm records outlive a deleted author: weekly_reports.user_id may be NULL
+        if engine.dialect.name == "postgresql":
+            cols = {c["name"]: c for c in inspector.get_columns("weekly_reports")}
+            if not cols["user_id"]["nullable"]:
+                conn.execute(text("ALTER TABLE weekly_reports ALTER COLUMN user_id DROP NOT NULL"))
 
 
 def init_db() -> None:
@@ -48,4 +67,5 @@ def init_db() -> None:
     with Session(engine) as db:
         move_system_codes_to_users(db)
         sync_admins(db)
+        backfill_firms(db)  # company accounts with company details get their firm
         purge_old_rows(db)

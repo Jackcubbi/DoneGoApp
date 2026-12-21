@@ -13,6 +13,10 @@ from app.services.pdf import generate_report_pdf
 from app.services.whatsapp import send_whatsapp_report
 from app.services.translation import translate_to_finnish
 from app.services import app_settings
+from app.services.access import can_report_on
+from app.services.accounts import utcnow
+from app.services.notify import manager_ids, notify
+from app.models.firm import Organization
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -28,14 +32,20 @@ def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
     return report
 
 
-def _ensure_own_project(project_id: int, db: Session, user: User) -> None:
-    exists = (
-        db.query(Project.id)
-        .filter(Project.id == project_id, Project.user_id == user.id)
-        .first()
-    )
-    if not exists:
+def _ensure_own_project(project_id: int, db: Session, user: User) -> Project:
+    """The user's own project, or a firm project they report on."""
+    project = db.get(Project, project_id)
+    if not can_report_on(db, user, project):
         raise HTTPException(status_code=404, detail="Project not found")
+    return project
+
+
+LOCKED = ("submitted", "approved")
+
+
+def _ensure_editable(report: WeeklyReport) -> None:
+    if report.review_status in LOCKED:
+        raise HTTPException(status_code=409, detail="Report is locked")
 
 
 def _translate_entries(db: Session, entries) -> None:
@@ -138,11 +148,14 @@ def update_report(
     current_user: User = Depends(get_current_user),
 ):
     report = _get_own_report(report_id, db, current_user)
+    _ensure_editable(report)
     if payload.week_number is not None:
         report.week_number = payload.week_number
     if payload.year is not None:
         report.year = payload.year
-    if payload.project_id is not None:
+    if payload.project_id is not None and payload.project_id != report.project_id:
+        if report.review_status is not None:
+            raise HTTPException(status_code=409, detail="Report is locked")
         _ensure_own_project(payload.project_id, db, current_user)
         report.project_id = payload.project_id
     if payload.entries is not None:
@@ -214,5 +227,39 @@ def delete_report(
     current_user: User = Depends(get_current_user),
 ):
     report = _get_own_report(report_id, db, current_user)
+    if report.review_status in LOCKED or report.contractor_status is not None:
+        raise HTTPException(status_code=409, detail="Report is locked")
     db.delete(report)
     db.commit()
+
+
+@router.post("/{report_id}/submit", response_model=ReportOut)
+def submit_report(
+    report_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Send a week on a firm project to the firm for approval."""
+    report = _get_own_report(report_id, db, current_user)
+    project = db.get(Project, report.project_id) if report.project_id else None
+    if not project or project.org_id is None:
+        raise HTTPException(status_code=400, detail="Not a firm project")
+    if not can_report_on(db, current_user, project):
+        raise HTTPException(status_code=404, detail="Project not found")
+    _ensure_editable(report)
+    if not report.entries:
+        raise HTTPException(status_code=400, detail="Report is empty")
+    report.review_status = "submitted"
+    report.submitted_at = utcnow()
+    report.worker_name = f"{current_user.name} {current_user.surname}".strip()
+    if report.status == "draft":
+        report.status = "saved"
+    org = db.get(Organization, project.org_id)
+    notify(
+        db, manager_ids(db, org.id, exclude=current_user.id), "report_submitted",
+        org_id=org.id, org=org.name, report_id=report.id, user=report.worker_name,
+        project=project.name, week=report.week_number, year=report.year,
+    )
+    db.commit()
+    db.refresh(report)
+    return report

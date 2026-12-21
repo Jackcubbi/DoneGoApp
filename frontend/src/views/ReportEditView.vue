@@ -27,6 +27,8 @@
       <small>/ {{ form.year }}</small>
     </h1>
 
+    <ReviewBanner :report="loadedReport" :project="project" />
+
     <!-- Mobile: week totals -->
     <div class="rsum only-mobile">
       <div>
@@ -265,7 +267,16 @@
         <span class="only-desktop">{{ t("report.downloadPdf") }}</span>
       </button>
       <button
-        v-if="!isNew"
+        v-if="!isNew && isFirm"
+        class="btn btn--outline btn--lg rbtn"
+        :disabled="saving || submitting"
+        @click="showSubmitModal = true"
+      >
+        <SendIcon :size="18" />
+        <span class="only-desktop">{{ t("review.submit") }}</span>
+      </button>
+      <button
+        v-if="!isNew && !isFirm"
         class="btn btn--outline btn--lg rbtn"
         :aria-label="t('report.send')"
         :disabled="sending"
@@ -314,6 +325,18 @@
   />
 
   <ConfirmModal
+    v-model="showSubmitModal"
+    :title="t('review.submitTitle')"
+    :message="t('review.submitMsg', { firm: project?.org?.name ?? '' })"
+    :confirm-label="t('review.submit')"
+    icon="send"
+    variant="success"
+    :loading="submitting"
+    @confirm="handleSubmit"
+    @cancel="showSubmitModal = false"
+  />
+
+  <ConfirmModal
     v-model="showSendModal"
     :title="t('report.sendConfirmTitle')"
     :message="t('report.sendConfirmMsg')"
@@ -342,6 +365,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 import ConfirmModal from "../components/ConfirmModal.vue";
+import ReviewBanner from "../components/ReviewBanner.vue";
 
 const { t } = useI18n();
 const DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
@@ -390,6 +414,10 @@ const projects = computed(() => projectsStore.projects);
 const project = computed(
   () => projects.value.find((p) => p.id === form.value.project_id) ?? null,
 );
+const isFirm = computed(() => !!project.value?.org);
+const loadedReport = ref(null);
+const showSubmitModal = ref(false);
+const submitting = ref(false);
 
 // Map day names to actual dates for the selected week/year
 const weekDates = computed(() => {
@@ -521,6 +549,13 @@ onMounted(async () => {
   if (!isNew.value && reportId.value) {
     await store.fetchReport(reportId.value);
     const r = store.currentReport;
+    loadedReport.value = r;
+    // Waiting for or already approved by the firm: read-only
+    if (["submitted", "approved"].includes(r.review_status)) {
+      savedOrNavigated.value = true;
+      router.replace(`/reports/${r.id}/view`);
+      return;
+    }
     form.value.week_number = r.week_number;
     form.value.year = r.year;
     form.value.project_id = r.project_id ?? null;
@@ -584,6 +619,28 @@ function handleDownloadPdf() {
     .catch(() => {
       error.value = t("report.errorPdf");
     });
+}
+
+async function handleSubmit() {
+  showSubmitModal.value = false;
+  error.value = "";
+  successMsg.value = "";
+  submitting.value = true;
+  try {
+    await store.updateReport(reportId.value, {
+      week_number: form.value.week_number,
+      year: form.value.year,
+      project_id: form.value.project_id,
+      entries: form.value.entries,
+    });
+    await store.submitReport(reportId.value);
+    savedOrNavigated.value = true;
+    router.replace(`/reports/${reportId.value}/view`);
+  } catch (e) {
+    error.value = e.response?.data?.detail || t("report.errorSend");
+  } finally {
+    submitting.value = false;
+  }
 }
 
 async function handleSend() {

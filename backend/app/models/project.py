@@ -15,6 +15,8 @@ class Project(Base):
     address = Column(String, nullable=True)
     general_company = Column(String, nullable=True)   # Main / general contractor
     employer = Column(String, nullable=True)          # Worker's employer on this project
+    org_id = Column(Integer, ForeignKey("organizations.id"), nullable=True, index=True)  # firm project
+    parent_project_id = Column(Integer, ForeignKey("projects.id"), nullable=True)  # subcontracted site
     hour_price = Column(Float, nullable=True)         # Price per hour (€)
     m2_price = Column(Float, nullable=True)           # Price per m² (€)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

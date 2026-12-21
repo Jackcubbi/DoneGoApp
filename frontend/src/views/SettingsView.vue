@@ -174,6 +174,9 @@
         </div>
       </form>
 
+      <!-- Firms: memberships, invites, join with a code, create -->
+      <MyFirms />
+
       <!-- 4. Privacy: export and delete -->
       <section class="settings__section">
         <div class="fieldset">
@@ -248,6 +251,7 @@ import {
   Trash2Icon,
 } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
+import MyFirms from "../components/MyFirms.vue";
 import PasswordField from "../components/PasswordField.vue";
 import RolePicker from "../components/RolePicker.vue";
 import UserAvatar from "../components/UserAvatar.vue";
@@ -316,6 +320,7 @@ function errorText(e) {
   const detail = e?.response?.data?.detail;
   if (detail === "Invalid password") return t("settings.wrongPassword");
   if (detail === "Email already registered") return t("settings.emailTaken");
+  if (detail === "Transfer or delete your firm first") return t("firm.mine.ownerDelete");
   return t("settings.error");
 }
 

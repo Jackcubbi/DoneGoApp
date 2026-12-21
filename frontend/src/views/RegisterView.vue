@@ -11,6 +11,15 @@
         <RolePicker v-model="form.role" :label="t('register.role')" required />
       </fieldset>
 
+      <div v-if="canJoin" class="field">
+        <label for="join-firm">
+          {{ t("register.joinFirm") }}
+          <span class="optional">{{ t("register.phoneOptional") }}</span>
+        </label>
+        <FirmPicker v-model="joinFirm" input-id="join-firm" />
+        <p class="field__hint">{{ t("register.joinFirmHint") }}</p>
+      </div>
+
       <div class="fields fields--2-always">
         <div class="field">
           <label for="name">{{ t("register.firstName") }} <span class="req">*</span></label>
@@ -100,14 +109,17 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { CircleAlertIcon, LoaderCircleIcon } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
 import AuthLayout from "../components/AuthLayout.vue";
+import { safeRedirect } from "../utils/format";
 import PasswordField from "../components/PasswordField.vue";
 import RolePicker from "../components/RolePicker.vue";
+import FirmPicker from "../components/FirmPicker.vue";
+import { JOINER_ROLES } from "../constants/roles";
 import { useAppConfigStore } from "../stores/appConfig";
 
 const { t } = useI18n();
@@ -120,6 +132,13 @@ const form = ref({ role: "", name: "", surname: "", email: "", phone: "", passwo
 const error = ref("");
 const loading = ref(false);
 
+// Worker roles may send a join request to a firm together with the sign-up
+const joinFirm = ref(null);
+const canJoin = computed(() => JOINER_ROLES.includes(form.value.role));
+watch(canJoin, (ok) => {
+  if (!ok) joinFirm.value = null;
+});
+
 async function handleRegister() {
   error.value = "";
   if (!form.value.role) {
@@ -128,9 +147,9 @@ async function handleRegister() {
   }
   loading.value = true;
   try {
-    await auth.register(form.value);
+    await auth.register({ ...form.value, join_org_id: canJoin.value ? joinFirm.value?.id ?? null : null });
     await auth.login(form.value.email, form.value.password);
-    router.push("/dashboard");
+    router.push(safeRedirect(router.currentRoute.value.query.redirect));
   } catch (e) {
     // 422 validation errors come back as an array, not a message
     const detail = e.response?.data?.detail;

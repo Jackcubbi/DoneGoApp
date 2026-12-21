@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import api from "../api";
+import { useFirmsStore } from "./firms";
 
 const REMEMBER_EXPIRY_DAYS = 14;
 const REMEMBER_KEY = "token_expiry";
@@ -56,6 +57,10 @@ export const useAuthStore = defineStore("auth", {
     async updateMe(changes) {
       const { data } = await api.patch("/me", changes);
       this.user = data;
+      // Company details or role may create or rename the user's firm on the server
+      if (["company_name", "business_id", "role"].some((k) => k in changes)) {
+        useFirmsStore().loadMine().catch(() => {});
+      }
     },
 
     async changePassword(currentPassword, newPassword) {

@@ -17,6 +17,7 @@ from app.database import get_db
 from app.dependencies import get_admin_user
 from app.models.admin import AuditLog, PasswordReset
 from app.models.project import Project
+from app.models.firm import OrgMember, Organization
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
 from app.schemas.user import (
@@ -144,6 +145,8 @@ def overview(db: Session = Depends(get_db), admin: User = Depends(get_admin_user
         "reports_total": db.query(func.count(WeeklyReport.id)).scalar(),
         "reports_7d": db.query(func.count(WeeklyReport.id)).filter(WeeklyReport.created_at >= week_ago).scalar(),
         "projects_total": db.query(func.count(Project.id)).scalar(),
+        "firms_total": db.query(func.count(Organization.id)).scalar(),
+        "firm_members": db.query(func.count(OrgMember.id)).filter(OrgMember.status == "active").scalar(),
         "signups_by_week": weeks,
         "db_size_bytes": db_size,
     }
@@ -258,7 +261,7 @@ def remove_user(user_id: int, request: Request, db: Session = Depends(get_db),
     user = _target(db, user_id, admin)
     # Keep who was deleted readable in the log after the row is gone
     details = {"name": f"{user.name} {user.surname}", "email": user.email}
-    delete_user(db, user)
+    delete_user(db, user, delete_firms=True)
     audit.log(db, "user_deleted", actor_id=admin.id, details=details, request=request)
     db.commit()
     return {"ok": True}

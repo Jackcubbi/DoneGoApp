@@ -20,6 +20,7 @@
       <div class="admin-stat">
         <span>{{ t("admin.overview.projects") }}</span>
         <strong>{{ data.projects_total }}</strong>
+        <small>{{ t("admin.overview.firms", { n: data.firms_total ?? 0, m: data.firm_members ?? 0 }) }}</small>
       </div>
       <div class="admin-stat">
         <span>{{ t("admin.overview.blocked") }}</span>

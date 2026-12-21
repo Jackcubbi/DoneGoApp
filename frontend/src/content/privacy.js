@@ -41,6 +41,8 @@ export const POLICY = {
           "Työtiedot, jotka itse syötät: projektit (nimi, osoite, pääurakoitsija, työnantaja, tunti- ja neliöhinnat), viikkoraportit, työrivit (päivä, tunnit, neliöt, kohteet, työkoodi) ja omat työkoodit.",
           "Tekniset tiedot: palvelimen lokit (IP-osoite, selaimen tiedot, aikaleimat ja pyydetyt osoitteet), joita syntyy jokaisesta palvelimelle tehdystä pyynnöstä.",
           "Tietoturvaloki: epäonnistuneet kirjautumisyritykset (sähköpostiosoite, IP-osoite ja aika) säilytetään 30 päivää ja ylläpidon toimenpiteet 12 kuukautta väärinkäytösten estämiseksi (oikeutettu etu).",
+          "Yritykset: kun liityt yritykseen, yritys näkee nimesi, sähköpostisi ja raportit, jotka lähetät sen projekteihin hyväksyttäviksi. Luonnoksia ja omia projektejasi yritys ei näe. Pääurakoitsija näkee aliurakoitsijan välittämät tunnit ja tekijöiden nimet ilman hintoja. Hyväksytyt raportit säilyvät yrityksellä palkanmaksun ja laskutuksen kirjanpitona myös, jos eroat yrityksestä tai poistat tilisi (oikeutettu etu ja kirjanpitovelvollisuus).",
+          "Yrityshaku: yrityksen nimi ja Y-tunnus löytyvät sovelluksen yrityshausta, kun yritys sallii liittymisen. Jos olet työntekijä, kevytyrittäjä tai freelancer, yritysten työnjohtajat voivat löytää nimesi ja roolisi sekä peitetyn sähköpostiosoitteen kutsuakseen sinut. Voit kytkeä tämän pois Asetuksissa (Yritykset). Liityt yritykseen vain hyväksymällä kutsun.",
           "Tukiviestit: tukeen lähettämäsi viestit ja kuvakaappaukset näkyvät palvelun ylläpidolle. Suljetut tiketit poistetaan 24 kuukauden kuluttua viimeisestä viestistä, ja kaikki tikettisi poistetaan tilin poiston yhteydessä.",
         ],
         after: [
@@ -167,6 +169,8 @@ export const POLICY = {
           "Work data you enter yourself: projects (name, address, main contractor, employer, hourly and per-m² prices), weekly reports, work entries (day, hours, square metres, objects, work code) and your work codes.",
           "Technical data: server logs (IP address, browser details, timestamps and requested addresses), created for every request to the server.",
           "Security log: failed sign-in attempts (email address, IP address and time) are kept for 30 days and administrator actions for 12 months, to prevent abuse (legitimate interest).",
+          "Firms: when you join a firm, the firm sees your name, email and the reports you submit on its projects for approval. It does not see drafts or your own projects. A main contractor sees the hours forwarded by its subcontractor and the workers' names, without prices. Approved reports stay with the firm as payroll and billing records even if you leave the firm or delete your account (legitimate interest and bookkeeping obligation).",
+          "Firm search: a firm's name and business ID can be found in the app's firm search while the firm allows joining. If you are an employee, light entrepreneur or freelancer, firm managers can find your name and role and a masked email address in order to invite you. You can turn this off in Settings (Firms). You join a firm only by accepting an invite.",
           "Support messages: the messages and screenshots you send to support are visible to the service administrator. Closed tickets are deleted 24 months after the last message, and all your tickets are deleted with your account.",
         ],
         after: [

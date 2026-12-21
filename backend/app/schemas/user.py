@@ -28,6 +28,7 @@ class UserOut(BaseModel):
     invoicing_service: str | None = None
     avatar_key: str | None = Field(default=None, exclude=True)
     is_admin: bool = False
+    discoverable: bool = True
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -70,6 +71,7 @@ class UserUpdate(BaseModel):
     iban: str | None = None
     employer: str | None = None
     invoicing_service: str | None = None
+    discoverable: bool | None = None
 
     @field_validator("*", mode="before")
     @classmethod

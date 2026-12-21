@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, String, DateTime, false
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, false, true
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 
@@ -28,6 +28,8 @@ class User(Base):
     # Platform admin (DoneGo operator). Emails in ADMIN_EMAILS are always admins.
     admin_flag = Column("is_admin", Boolean, nullable=False, default=False, server_default=false())
     is_blocked = Column(Boolean, nullable=False, default=False, server_default=false())
+    # Firms may find this person by name in their people search (worker roles only)
+    discoverable = Column(Boolean, nullable=False, default=True, server_default=true())
     last_login_at = Column(DateTime, nullable=True)
     password_hash = Column(String, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

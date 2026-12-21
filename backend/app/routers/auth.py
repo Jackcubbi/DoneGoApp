@@ -18,6 +18,11 @@ from app.schemas.user import (
 from app.services.auth import hash_password, verify_password, create_access_token
 from app.dependencies import get_current_user
 from app.services.work_codes import add_default_codes
+from app.services.notify import notify_open_invites
+from app.models.firm import Organization
+from app.routers.firms import request_join
+from app.services.access import JOINER_ROLES
+from app.services.firm_sync import ensure_firm
 
 router = APIRouter(prefix="/api", tags=["auth"])
 
@@ -39,6 +44,14 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.add(user)
     db.flush()  # assigns user.id
     add_default_codes(db, user.id)
+    notify_open_invites(db, user)
+    if payload.join_org_id and user.role in JOINER_ROLES:
+        org = db.get(Organization, payload.join_org_id)
+        if org and org.join_open:  # a firm that closed joining meanwhile is skipped: sign-up still succeeds
+            try:
+                request_join(db, user, org)
+            except HTTPException:
+                pass  # firm full: the person can ask again from Settings
     db.commit()
     db.refresh(user)
     return user
@@ -112,7 +125,10 @@ def update_me(
     db: Session = Depends(get_db),
 ):
     for field, value in payload.model_dump(exclude_unset=True).items():
+        if field == "discoverable" and value is None:
+            continue  # NOT NULL column
         setattr(current_user, field, value)
+    ensure_firm(db, current_user)  # Yritys/Toiminimi: the firm follows the company details
     db.commit()
     db.refresh(current_user)
     return current_user

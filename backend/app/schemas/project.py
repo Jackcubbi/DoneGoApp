@@ -33,5 +33,9 @@ class ProjectOut(BaseModel):
     hour_price: float | None
     m2_price: float | None
     created_at: datetime
+    org_id: int | None = None
+    parent_project_id: int | None = None
+    org: dict | None = None  # {id, name} for a firm project
+    can_manage: bool = True
 
     model_config = {"from_attributes": True}

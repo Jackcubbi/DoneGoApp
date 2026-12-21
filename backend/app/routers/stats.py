@@ -10,6 +10,29 @@ from app.models.work_code import WorkCode
 from app.models.project import Project
 from app.models.user import User
 from app.dependencies import get_current_user
+from app.services.access import MANAGE, reportable_project_ids
+from app.models.firm import OrgMember
+
+
+def _my_projects(db: Session, user: User) -> list[Project]:
+    """Own personal projects plus firm projects the user reports on.
+
+    Prices of firm projects are hidden from workers: those projects are returned
+    as detached copies with no prices, so earnings count only what the user may see.
+    """
+    ids = reportable_project_ids(db, user)
+    q = db.query(Project).filter((Project.user_id == user.id) | (Project.id.in_(ids or [-1])))
+    managed_orgs = {
+        oid for (oid,) in db.query(OrgMember.org_id).filter(
+            OrgMember.user_id == user.id, OrgMember.status == "active", OrgMember.role.in_(MANAGE)
+        )
+    }
+    out = []
+    for p in q.all():
+        if p.org_id is not None and p.org_id not in managed_orgs:
+            p = Project(id=p.id, name=p.name, project_code=p.project_code, org_id=p.org_id)
+        out.append(p)
+    return out
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
@@ -25,11 +48,7 @@ def get_summary(
         .filter(WeeklyReport.user_id == current_user.id)
         .all()
     )
-    projects_list = (
-        db.query(Project)
-        .filter(Project.user_id == current_user.id)
-        .all()
-    )
+    projects_list = _my_projects(db, current_user)
     project_map = {p.id: p for p in projects_list}
 
     total_hours = 0.0
@@ -126,7 +145,7 @@ def get_by_project(
 
     projects = {
         p.id: (f"{p.project_code} – {p.name}" if p.project_code else p.name)
-        for p in db.query(Project).filter(Project.user_id == current_user.id).all()
+        for p in _my_projects(db, current_user)
     }
 
     project_map: dict[str, float] = {}

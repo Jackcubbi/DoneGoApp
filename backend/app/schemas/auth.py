@@ -10,6 +10,7 @@ class RegisterRequest(BaseModel):
     phone: str | None = None
     password: str
     role: UserRole
+    join_org_id: int | None = None  # optional join request sent with the sign-up (worker roles)
 
 
 class LoginRequest(BaseModel):

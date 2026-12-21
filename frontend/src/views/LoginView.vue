@@ -44,22 +44,26 @@
 
     <p class="auth__switch">
       {{ t("login.noAccount") }}
-      <RouterLink to="/register">{{ t("login.createAccount") }}</RouterLink>
+      <RouterLink :to="{ path: '/register', query: redirectQuery }">{{ t("login.createAccount") }}</RouterLink>
     </p>
   </AuthLayout>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { CircleAlertIcon, LoaderCircleIcon } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
 import AuthLayout from "../components/AuthLayout.vue";
+import { safeRedirect } from "../utils/format";
 import PasswordField from "../components/PasswordField.vue";
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const redirectQuery = computed(() =>
+  router.currentRoute.value.query.redirect ? { redirect: router.currentRoute.value.query.redirect } : {},
+);
 const router = useRouter();
 
 const form = ref({ email: "", password: "" });
@@ -73,7 +77,7 @@ async function handleLogin() {
   loading.value = true;
   try {
     await auth.login(form.value.email, form.value.password, rememberMe.value);
-    router.push("/dashboard");
+    router.push(safeRedirect(router.currentRoute.value.query.redirect));
   } catch (e) {
     const status = e.response?.status;
     error.value =

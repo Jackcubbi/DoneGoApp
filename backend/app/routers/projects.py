@@ -2,38 +2,89 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.firm import OrgMember, Organization, ProjectMember, SiteLink
 from app.models.project import Project
 from app.models.weekly_report import WeeklyReport
 from app.models.work_entry import WorkEntry
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate, ProjectOut
 from app.dependencies import get_current_user
+from app.services.access import MANAGE, can_manage_project, reportable_project_ids
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
 
-def _get_own_project(project_id: int, db: Session, user: User) -> Project:
-    project = (
-        db.query(Project)
-        .filter(Project.id == project_id, Project.user_id == user.id)
-        .first()
-    )
-    if not project:
+def managed_org_ids(db: Session, user: User) -> set[int]:
+    return {
+        oid
+        for (oid,) in db.query(OrgMember.org_id).filter(
+            OrgMember.user_id == user.id, OrgMember.status == "active", OrgMember.role.in_(MANAGE)
+        )
+    }
+
+
+def project_out(db: Session, project: Project, managed: set[int]) -> dict:
+    """A project as this user may see it: firm prices only for the firm's managers."""
+    data = ProjectOut.model_validate(project).model_dump()
+    if project.org_id is not None:
+        org = db.get(Organization, project.org_id)
+        data["org"] = {"id": org.id, "name": org.name} if org else None
+        data["can_manage"] = project.org_id in managed
+        if not data["can_manage"]:
+            data["hour_price"] = data["m2_price"] = None
+    return data
+
+
+def _get_manageable_project(project_id: int, db: Session, user: User) -> Project:
+    project = db.get(Project, project_id)
+    if not project or not can_manage_project(db, user, project):
         raise HTTPException(status_code=404, detail="Project not found")
     return project
 
 
-@router.get("", response_model=list[ProjectOut])
+def delete_project_rows(db: Session, project: Project) -> None:
+    """Delete a project (no commit).
+
+    Personal project: its reports go with it. Firm project: the workers keep their
+    reports (detached), assignments and site links are removed.
+    """
+    if project.org_id is None:
+        report_ids = [r for (r,) in db.query(WeeklyReport.id).filter(WeeklyReport.project_id == project.id)]
+        if report_ids:
+            db.query(WorkEntry).filter(WorkEntry.report_id.in_(report_ids)).delete(synchronize_session=False)
+            db.query(WeeklyReport).filter(WeeklyReport.id.in_(report_ids)).delete(synchronize_session=False)
+    else:
+        db.query(WeeklyReport).filter(WeeklyReport.project_id == project.id).update(
+            {WeeklyReport.project_id: None}, synchronize_session=False
+        )
+        db.query(ProjectMember).filter(ProjectMember.project_id == project.id).delete(synchronize_session=False)
+        db.query(Project).filter(Project.parent_project_id == project.id).update(
+            {Project.parent_project_id: None}, synchronize_session=False
+        )
+        db.query(SiteLink).filter(
+            (SiteLink.parent_project_id == project.id) | (SiteLink.child_project_id == project.id)
+        ).delete(synchronize_session=False)
+    db.query(Project).filter(Project.id == project.id).delete(synchronize_session=False)
+
+
+@router.get("")
 def list_projects(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return (
+    """Personal projects plus the firm projects this user reports on."""
+    firm_ids = reportable_project_ids(db, current_user)
+    rows = (
         db.query(Project)
-        .filter(Project.user_id == current_user.id)
+        .filter(
+            ((Project.user_id == current_user.id) & Project.org_id.is_(None))
+            | Project.id.in_(firm_ids or [-1])
+        )
         .order_by(Project.created_at.desc())
         .all()
     )
+    managed = managed_org_ids(db, current_user)
+    return [project_out(db, p, managed) for p in rows]
 
 
 @router.post("", response_model=ProjectOut, status_code=201)
@@ -58,19 +109,19 @@ def create_project(
     return project
 
 
-@router.put("/{project_id}", response_model=ProjectOut)
+@router.put("/{project_id}")
 def update_project(
     project_id: int,
     payload: ProjectUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    project = _get_own_project(project_id, db, current_user)
+    project = _get_manageable_project(project_id, db, current_user)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(project, field, value)
     db.commit()
     db.refresh(project)
-    return project
+    return project_out(db, project, managed_org_ids(db, current_user))
 
 
 @router.delete("/{project_id}", status_code=204)
@@ -79,21 +130,6 @@ def delete_project(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    project = _get_own_project(project_id, db, current_user)
-    # Explicitly delete all work entries and reports for this project
-    # so they are removed regardless of SQLite FK enforcement state.
-    report_ids = [
-        r.id
-        for r in db.query(WeeklyReport.id)
-        .filter(WeeklyReport.project_id == project_id)
-        .all()
-    ]
-    if report_ids:
-        db.query(WorkEntry).filter(WorkEntry.report_id.in_(report_ids)).delete(
-            synchronize_session=False
-        )
-        db.query(WeeklyReport).filter(WeeklyReport.id.in_(report_ids)).delete(
-            synchronize_session=False
-        )
-    db.delete(project)
+    project = _get_manageable_project(project_id, db, current_user)
+    delete_project_rows(db, project)
     db.commit()

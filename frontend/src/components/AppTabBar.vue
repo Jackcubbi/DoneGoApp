@@ -28,7 +28,7 @@
     >
       <span class="tabbar__icon">
         <UserRoundIcon :size="22" />
-        <span v-if="support.unread || support.adminUnread" class="badge-dot" />
+        <span v-if="support.unread || support.adminUnread || notes.count" class="badge-dot" />
       </span>
       <span>{{ t("nav.profile") }}</span>
       <span v-if="support.unread" class="visually-hidden">{{ t("support.unreadCount", { n: support.unread }) }}</span>
@@ -49,10 +49,12 @@ import {
 } from "lucide-vue-next";
 import { useUiStore } from "../stores/ui";
 import { useSupportStore } from "../stores/support";
+import { useNotificationsStore } from "../stores/notifications";
 
 const { t } = useI18n();
 const ui = useUiStore();
 const support = useSupportStore();
+const notes = useNotificationsStore();
 const route = useRoute();
 
 const dashActive = computed(() =>

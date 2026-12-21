@@ -33,6 +33,26 @@
       </div>
     </div>
 
+    <div v-if="pendingFirm" class="announce announce--info firm-prompt">
+      <ClockIcon :size="20" />
+      <span class="firm-prompt__text">
+        <strong>{{ t("firm.search.pendingTitle") }}</strong>
+        {{ t("firm.search.pendingText", { firm: pendingFirm.name }) }}
+      </span>
+    </div>
+
+    <div v-if="showFirmPrompt" class="announce announce--info firm-prompt">
+      <BriefcaseIcon :size="20" />
+      <span class="firm-prompt__text">
+        <strong>{{ t("firm.prompt.title") }}</strong>
+        {{ t("firm.prompt.text") }}
+      </span>
+      <span class="firm-prompt__actions">
+        <RouterLink to="/settings#firms" class="btn btn--primary btn--sm">{{ t("firm.prompt.button") }}</RouterLink>
+        <button type="button" class="btn btn--outline btn--sm" @click="dismissFirmPrompt">{{ t("firm.prompt.dismiss") }}</button>
+      </span>
+    </div>
+
     <template v-if="loading">
       <div class="skeleton" style="height: 220px" />
       <div class="skeleton" />
@@ -57,7 +77,7 @@
               {{ formatNumber(sum.hours) }}<small>h</small>
             </div>
           </div>
-          <div class="hero__money">
+          <div v-if="showEarnings" class="hero__money">
             <span>{{ t("dashboard.earnings") }}</span>
             <strong>{{ formatMoney(sum.earnings, locale) }}</strong>
           </div>
@@ -112,6 +132,7 @@
           </span>
           <span class="row__body">
             <span class="row__title">{{ p.name }}</span>
+            <span v-if="p.org" class="firm-tag">{{ p.org.name }}</span>
             <span v-if="p.project_code" class="row__code">#{{ p.project_code }}</span>
             <span v-if="placeLine(p)" class="row__sub">{{ placeLine(p) }}</span>
           </span>
@@ -142,6 +163,7 @@
             </span>
           </div>
           <div class="project-tile__lines">
+            <span v-if="p.org" class="firm-tag">{{ p.org.name }}</span>
             <span v-if="p.address">{{ p.address }}</span>
             <span v-if="p.general_company">{{ p.general_company }}</span>
           </div>
@@ -191,7 +213,10 @@
             </span>
             <span class="float-card__end">
               <span>{{ formatDate(r.created_at, locale) }}</span>
-              <span class="status" :class="`status--${r.status}`">
+              <span v-if="r.review_status" class="rchip" :class="`rchip--${r.review_status}`">
+                {{ t(`review.status.${r.review_status}`) }}
+              </span>
+              <span v-else class="status" :class="`status--${r.status}`">
                 {{ statusLabel(r.status) }}
               </span>
             </span>
@@ -223,7 +248,10 @@
               <td>{{ r.entries.length }}</td>
               <td class="muted">{{ formatDate(r.created_at, locale) }}</td>
               <td>
-                <span class="status" :class="`status--${r.status}`">
+                <span v-if="r.review_status" class="rchip" :class="`rchip--${r.review_status}`">
+                  {{ t(`review.status.${r.review_status}`) }}
+                </span>
+                <span v-else class="status" :class="`status--${r.status}`">
                   {{ statusLabel(r.status) }}
                 </span>
               </td>
@@ -248,6 +276,8 @@ import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 import { useAuthStore } from "../stores/auth";
 import { useUiStore } from "../stores/ui";
+import { useFirmsStore } from "../stores/firms";
+import { BriefcaseIcon, ClockIcon } from "lucide-vue-next";
 import LangSwitch from "../components/LangSwitch.vue";
 import AppLogo from "../components/AppLogo.vue";
 import UserAvatar from "../components/UserAvatar.vue";
@@ -268,6 +298,19 @@ const router = useRouter();
 const reportsStore = useReportsStore();
 const projectsStore = useProjectsStore();
 const auth = useAuthStore();
+const firms = useFirmsStore();
+
+// Companies and sole traders without a firm yet: suggest creating one (once)
+const firmPromptDismissed = ref(localStorage.getItem("firm_prompt_dismissed") === "1");
+const showFirmPrompt = computed(
+  () => !firmPromptDismissed.value && firms.mine?.can_create === true && !firms.firms.length,
+);
+// A join request (e.g. sent with the sign-up) still waiting for the firm
+const pendingFirm = computed(() => firms.firms.find((f) => f.my_status === "pending") ?? null);
+function dismissFirmPrompt() {
+  localStorage.setItem("firm_prompt_dismissed", "1");
+  firmPromptDismissed.value = true;
+}
 const ui = useUiStore();
 
 const loading = ref(true);
@@ -290,6 +333,9 @@ const greeting = computed(() => {
 function reportCountFor(projectId) {
   return reportsStore.reports.filter((r) => r.project_id === projectId).length;
 }
+
+// Workers don't see firm prices: hide earnings when every project is someone else's firm project.
+const showEarnings = computed(() => !projects.value.length || projects.value.some((p) => !p.org || p.can_manage));
 
 function projectName(projectId) {
   return projects.value.find((p) => p.id === projectId)?.name ?? "—";

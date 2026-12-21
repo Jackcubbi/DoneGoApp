@@ -59,6 +59,7 @@ import RoleDialog from "./components/RoleDialog.vue";
 import { InfoIcon, TriangleAlertIcon, XIcon } from "lucide-vue-next";
 import { useAppConfigStore } from "./stores/appConfig";
 import { useSupportStore } from "./stores/support";
+import { useFirmsStore } from "./stores/firms";
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -70,11 +71,20 @@ const needsRole = computed(() => !!auth.user && !auth.user.role);
 // Announcement banner set by an admin; hiding it remembers that exact text
 const appConfig = useAppConfigStore();
 const support = useSupportStore();
+const firms = useFirmsStore();
 
 // Support badges refresh while someone is signed in
 watch(
   () => auth.user?.id,
-  (id) => (id ? support.startPolling() : support.stopPolling()),
+  (id) => {
+    if (id) {
+      support.startPolling();
+      firms.loadMine().catch(() => {});
+    } else {
+      support.stopPolling();
+      firms.reset();
+    }
+  },
   { immediate: true },
 );
 const DISMISS_KEY = "announcement_dismissed";

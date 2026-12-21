@@ -30,6 +30,14 @@ export const useReportsStore = defineStore("reports", {
       return data;
     },
 
+    async submitReport(id) {
+      const { data } = await api.post(`/reports/${id}/submit`);
+      this.currentReport = data;
+      const idx = this.reports.findIndex((r) => r.id === id);
+      if (idx !== -1) this.reports[idx] = data;
+      return data;
+    },
+
     async sendReport(id) {
       const { data } = await api.post(`/reports/${id}/send`);
       if (this.currentReport?.id === id) {

@@ -35,6 +35,8 @@
       </h1>
       <p class="rdate only-mobile">{{ formatDate(report.created_at, locale) }}</p>
 
+      <ReviewBanner :report="report" :project="project" />
+
       <div class="rsum only-mobile">
         <div>
           <span class="hero__label">{{ t("report.hoursTotal") }}</span>
@@ -172,6 +174,17 @@
 
       <div class="report-view__actions">
         <button
+          v-if="isFirm && canSubmit"
+          class="btn btn--primary btn--lg rview-send"
+          :disabled="submitting"
+          @click="submitConfirmOpen = true"
+        >
+          <LoaderIcon v-if="submitting" :size="18" class="spin" />
+          <SendIcon v-else :size="18" />
+          {{ t("review.submit") }}
+        </button>
+        <button
+          v-if="!isFirm"
           class="btn btn--primary btn--lg rview-send"
           :disabled="sending"
           @click="sendConfirmOpen = true"
@@ -186,7 +199,7 @@
                 : t("report.sendWhatsApp")
           }}
         </button>
-        <RouterLink :to="`/reports/${report.id}/edit`" class="btn btn--outline btn--lg">
+        <RouterLink v-if="!locked" :to="`/reports/${report.id}/edit`" class="btn btn--outline btn--lg">
           <PencilIcon :size="18" /> {{ t("report.edit") }}
         </RouterLink>
         <button class="btn btn--outline btn--lg" @click="handleDownloadPdf">
@@ -198,6 +211,17 @@
     </template>
   </div>
 
+  <ConfirmModal
+    v-model="submitConfirmOpen"
+    :title="t('review.submitTitle')"
+    :message="t('review.submitMsg', { firm: project?.org?.name ?? '' })"
+    :confirm-label="t('review.submit')"
+    variant="success"
+    icon="send"
+    :loading="submitting"
+    @confirm="handleSubmit"
+    @cancel="submitConfirmOpen = false"
+  />
   <ConfirmModal
     v-model="sendConfirmOpen"
     :title="t('report.sendWaTitle')"
@@ -225,6 +249,7 @@ import {
   LoaderIcon,
 } from "lucide-vue-next";
 import ConfirmModal from "../components/ConfirmModal.vue";
+import ReviewBanner from "../components/ReviewBanner.vue";
 import { formatDate } from "../utils/format";
 import { useRoute } from "vue-router";
 import { useReportsStore } from "../stores/reports";
@@ -268,6 +293,25 @@ const project = computed(() => {
     projectsStore.projects.find((p) => p.id === report.value.project_id) ?? null
   );
 });
+
+const isFirm = computed(() => !!project.value?.org);
+const locked = computed(() => ["submitted", "approved"].includes(report.value?.review_status));
+const canSubmit = computed(() => !locked.value && report.value?.entries?.length > 0);
+const submitConfirmOpen = ref(false);
+const submitting = ref(false);
+
+async function handleSubmit() {
+  submitConfirmOpen.value = false;
+  submitting.value = true;
+  sendError.value = "";
+  try {
+    await store.submitReport(report.value.id);
+  } catch (e) {
+    sendError.value = e.response?.data?.detail || t("report.errorSend");
+  } finally {
+    submitting.value = false;
+  }
+}
 
 const groupedEntries = computed(() => {
   const map = Object.fromEntries(DAYS.map((d) => [d, []]));

@@ -72,6 +72,15 @@
           </div>
 
           <div v-if="auth.user" class="sheet__section">
+            <button type="button" class="sheet-role" @click="go('/notifications')">
+              <BellIcon :size="20" />
+              <span>{{ t("nav.notifications") }}</span>
+              <span v-if="notes.count" class="count-badge">{{ notes.count }}</span>
+            </button>
+            <button v-if="firms.managed.length" type="button" class="sheet-role" @click="go('/firm')">
+              <BriefcaseIcon :size="20" />
+              <span>{{ t("nav.firm") }}</span>
+            </button>
             <button type="button" class="sheet-role" @click="go('/support')">
               <LifeBuoyIcon :size="20" />
               <span>{{ t("nav.support") }}</span>
@@ -118,10 +127,12 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { FolderPlusIcon, FilePlusIcon, LifeBuoyIcon, LogOutIcon, SettingsIcon, ShieldIcon } from "lucide-vue-next";
+import { BellIcon, BriefcaseIcon, FolderPlusIcon, FilePlusIcon, LifeBuoyIcon, LogOutIcon, SettingsIcon, ShieldIcon } from "lucide-vue-next";
 import { useUiStore } from "../stores/ui";
 import { useAuthStore } from "../stores/auth";
 import { useSupportStore } from "../stores/support";
+import { useFirmsStore } from "../stores/firms";
+import { useNotificationsStore } from "../stores/notifications";
 import { roleIcon } from "../constants/roles";
 import UserAvatar from "./UserAvatar.vue";
 import { useProjectsStore } from "../stores/projects";
@@ -134,6 +145,8 @@ const { t, locale } = useI18n();
 const ui = useUiStore();
 const auth = useAuthStore();
 const support = useSupportStore();
+const firms = useFirmsStore();
+const notes = useNotificationsStore();
 const projectsStore = useProjectsStore();
 const router = useRouter();
 const panel = ref(null);

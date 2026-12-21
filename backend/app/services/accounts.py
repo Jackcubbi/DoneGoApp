@@ -1,11 +1,14 @@
 """Account-wide operations shared by the user's own settings and the admin area."""
 from datetime import date, datetime, timezone
 
+from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.admin import AuditLog, PasswordReset
 from app.models.avatar import Avatar
+from app.models.firm import Notification, OrgInvite, OrgMember, Organization, ProjectMember
 from app.models.project import Project
 from app.models.support import SupportAttachment, SupportMessage, SupportTicket
 from app.models.user import User
@@ -34,6 +37,13 @@ def build_export(db: Session, user: User) -> dict:
         "projects": [ProjectOut.model_validate(p).model_dump() for p in projects],
         "reports": [ReportOut.model_validate(r).model_dump() for r in reports],
         "work_codes": [WorkCodeOut.model_validate(c).model_dump() for c in codes],
+        "firms": [
+            {"firm": org.name, "business_id": org.business_id, "role": m.role, "status": m.status,
+             "joined_at": m.joined_at}
+            for m, org in db.query(OrgMember, Organization)
+            .join(Organization, Organization.id == OrgMember.org_id)
+            .filter(OrgMember.user_id == user.id)
+        ],
     }
     return jsonable_encoder(data)
 
@@ -57,9 +67,39 @@ def delete_tickets(db: Session, ticket_ids: list[int]) -> None:
     db.query(SupportTicket).filter(SupportTicket.id.in_(ticket_ids)).delete(synchronize_session=False)
 
 
-def delete_user(db: Session, user: User) -> None:
-    """Permanently delete the account and everything that belongs to it (no commit)."""
+def delete_user(db: Session, user: User, *, delete_firms: bool = False) -> None:
+    """Permanently delete the account and everything that belongs to it (no commit).
+
+    A firm owner must hand the firm over or delete it first; the platform admin may
+    delete the firm together with the account (delete_firms=True). Approved firm
+    reports stay with the firm as payroll / billing records, without the author link.
+    """
     uid = user.id
+    owned = db.query(Organization).filter(Organization.owner_id == uid).all()
+    if owned and not delete_firms:
+        raise HTTPException(status_code=409, detail="Transfer or delete your firm first")
+    if owned:
+        from app.routers.firms import delete_firm
+        for org in owned:
+            delete_firm(db, org)
+        db.flush()
+
+    # Firm projects this person created stay with the firm (owner takes them over)
+    for project in db.query(Project).filter(Project.user_id == uid, Project.org_id.isnot(None)):
+        org = db.get(Organization, project.org_id)
+        project.user_id = org.owner_id
+    db.query(ProjectMember).filter(ProjectMember.user_id == uid).delete(synchronize_session=False)
+    db.query(OrgMember).filter(OrgMember.user_id == uid).delete(synchronize_session=False)
+    db.query(OrgInvite).filter(OrgInvite.email == user.email.lower()).delete(synchronize_session=False)
+    db.query(Notification).filter(Notification.user_id == uid).delete(synchronize_session=False)
+    kept = db.query(WeeklyReport).filter(
+        WeeklyReport.user_id == uid,
+        or_(WeeklyReport.review_status == "approved", WeeklyReport.contractor_status.isnot(None)),
+    )
+    kept.update(
+        {WeeklyReport.user_id: None, WeeklyReport.worker_name: f"{user.name} {user.surname}".strip()},
+        synchronize_session=False,
+    )
     delete_tickets(db, [t for (t,) in db.query(SupportTicket.id).filter(SupportTicket.user_id == uid)])
     # Replies this person wrote in other people's tickets (as an admin) stay, unsigned
     db.query(SupportMessage).filter(SupportMessage.author_id == uid).update(

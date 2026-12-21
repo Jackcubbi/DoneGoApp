@@ -14,6 +14,13 @@
       <RouterLink to="/stats" class="sidebar__link">
         <ChartNoAxesColumnIcon :size="18" /> {{ t("nav.stats") }}
       </RouterLink>
+      <RouterLink v-if="firms.managed.length" to="/firm" class="sidebar__link" :class="firmActive">
+        <BriefcaseIcon :size="18" /> {{ t("nav.firm") }}
+      </RouterLink>
+      <RouterLink to="/notifications" class="sidebar__link">
+        <BellIcon :size="18" /> {{ t("nav.notifications") }}
+        <span v-if="notes.count" class="count-badge" :aria-label="t('support.unreadCount', { n: notes.count })">{{ notes.count }}</span>
+      </RouterLink>
       <RouterLink to="/support" class="sidebar__link">
         <LifeBuoyIcon :size="18" /> {{ t("nav.support") }}
         <span v-if="support.unread" class="count-badge" :aria-label="t('support.unreadCount', { n: support.unread })">{{ support.unread }}</span>
@@ -63,12 +70,16 @@ import {
   LayoutGridIcon,
   ListIcon,
   ChartNoAxesColumnIcon,
+  BellIcon,
+  BriefcaseIcon,
   LifeBuoyIcon,
   SettingsIcon,
   ShieldIcon,
 } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
 import { useSupportStore } from "../stores/support";
+import { useFirmsStore } from "../stores/firms";
+import { useNotificationsStore } from "../stores/notifications";
 import LangSwitch from "./LangSwitch.vue";
 import AppLogo from "./AppLogo.vue";
 import UserAvatar from "./UserAvatar.vue";
@@ -78,6 +89,9 @@ defineEmits(["logout"]);
 const { t } = useI18n();
 const auth = useAuthStore();
 const support = useSupportStore();
+const firms = useFirmsStore();
+const notes = useNotificationsStore();
+const firmActive = computed(() => (route.path.startsWith("/firm/") ? "router-link-active" : ""));
 const route = useRoute();
 
 // Projects and reports live "under" the dashboard

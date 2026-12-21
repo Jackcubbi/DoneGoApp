@@ -41,4 +41,8 @@ def purge_old_rows(db: Session) -> None:
         SupportTicket.status == "closed", SupportTicket.last_message_at < now - timedelta(days=730)
     )
     delete_tickets(db, [t for (t,) in old])
+    from app.models.firm import Notification
+    db.query(Notification).filter(Notification.created_at < now - timedelta(days=90)).delete(
+        synchronize_session=False
+    )
     db.commit()

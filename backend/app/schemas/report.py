@@ -41,12 +41,20 @@ class ReportUpdate(BaseModel):
 
 class ReportOut(BaseModel):
     id: int
-    user_id: int
+    user_id: int | None
     project_id: int | None
     week_number: int
     year: int
     status: str
     created_at: datetime
+    worker_name: str | None = None
+    review_status: str | None = None
+    submitted_at: datetime | None = None
+    reviewed_at: datetime | None = None
+    review_comment: str | None = None
+    contractor_status: str | None = None
+    forwarded_at: datetime | None = None
+    contractor_comment: str | None = None
     entries: list[WorkEntryOut] = []
 
     model_config = {"from_attributes": True}

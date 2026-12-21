@@ -1,0 +1,679 @@
+@use "../variables" as *;
+
+// ============================================================
+// Firms: firm area, members, projects, review, partners, joining
+// ============================================================
+
+$desk: "(min-width: #{$bp-desktop})";
+
+.firm {
+  &__tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  &__switch {
+    height: 44px;
+    max-width: 260px;
+    padding: 0 14px;
+    border: 1px solid $surface-border;
+    border-radius: 12px;
+    background: #fff;
+    font: inherit;
+  }
+
+  .admin-stats {
+    @media #{$desk} {
+      grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .admin-card {
+    margin-top: 16px;
+  }
+}
+
+.firm-stat {
+  color: inherit;
+  text-decoration: none;
+  transition: $transition;
+
+  &:hover {
+    border-color: $primary-hover;
+  }
+}
+
+.firm-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  .admin-card__title {
+    margin: 0;
+  }
+
+  &__nav {
+    display: flex;
+    gap: 6px;
+  }
+}
+
+.firm-sum {
+  width: 100%;
+  margin-top: 12px;
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  tfoot td {
+    border-top: 1px solid $surface-border;
+    padding-top: 10px;
+  }
+}
+
+// ── lists of people / firms ──
+.firm-list {
+  display: grid;
+  gap: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 12px 0;
+    border-top: 1px solid $surface-border;
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    color: #0a8a66;
+  }
+
+  &__main {
+    display: grid;
+    flex: 1 1 180px;
+    min-width: 0;
+
+    strong {
+      color: $text-heading;
+      overflow-wrap: anywhere;
+    }
+
+    small {
+      color: $text-color-secondary;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+
+    select {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid $surface-border;
+      border-radius: 10px;
+      background: #fff;
+      font: inherit;
+      font-size: 0.875rem;
+    }
+  }
+
+  &--invites > li {
+    padding: 12px;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    background: $info-bg;
+
+    & + li {
+      margin-top: 8px;
+    }
+  }
+}
+
+.firm-members__wide {
+  @media #{$desk} {
+    grid-column: 1 / -1;
+  }
+}
+
+.firm-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+
+  code {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: $surface-muted;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: $text-heading;
+  }
+
+  &__rotate {
+    margin-top: 12px;
+  }
+}
+
+.firm-invite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+
+  input,
+  select {
+    flex: 1 1 200px;
+    min-width: 0;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid $surface-border;
+    border-radius: 12px;
+    background: #fff;
+    font: inherit;
+  }
+
+  select {
+    flex: 0 1 160px;
+  }
+
+  &--stack select {
+    flex: 1 1 100%;
+  }
+}
+
+.firm-create {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid $surface-border;
+}
+
+// ── projects ──
+.firm-projects {
+  display: grid;
+  gap: 12px;
+
+  .admin-card {
+    margin-top: 0;
+  }
+}
+
+.firm-project {
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+
+    .admin-card__title {
+      margin-bottom: 4px;
+
+      a {
+        color: inherit;
+      }
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.firm-assign {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid $surface-border;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+
+    input {
+      width: 20px;
+      height: 20px;
+      accent-color: #0a8a66;
+    }
+
+    small {
+      color: $text-color-secondary;
+    }
+  }
+
+  &__save {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+// ── review ──
+.firm-review {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+
+  &__comment textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid $surface-border;
+    border-radius: $radius;
+    background: #fff;
+    font: inherit;
+    resize: vertical;
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .btn {
+      flex: 1 1 200px;
+    }
+
+    @media #{$desk} {
+      .btn {
+        flex: 0 0 auto;
+      }
+    }
+  }
+
+  &__reopen {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+  }
+}
+
+.report-sheet {
+  display: grid;
+  gap: 14px;
+
+  .rsum {
+    display: grid;
+  }
+}
+
+.review-banner {
+  margin: 0 0 14px;
+
+  &__comment {
+    display: block;
+    margin-top: 4px;
+    font-style: italic;
+    white-space: pre-wrap;
+  }
+}
+
+// Review state chips
+.rchip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &--submitted,
+  &--c-forwarded {
+    background: $warn-bg;
+    color: #92400e;
+  }
+
+  &--approved,
+  &--c-accepted {
+    background: $primary-light;
+    color: #065f46;
+  }
+
+  &--returned,
+  &--c-returned {
+    background: $danger-bg;
+    color: #991b1b;
+  }
+}
+
+.row .rchip {
+  margin-left: 8px;
+}
+
+.row__title + .rchip {
+  margin: 2px 0 0;
+  justify-self: start;
+}
+
+.firm-tag,
+.chip--firm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: $primary-light;
+  color: #065f46;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.chip--firm {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+// ── partners ──
+.firm-sites {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+
+  > li > strong {
+    color: $text-heading;
+  }
+
+  .firm-list {
+    margin-top: 4px;
+  }
+}
+
+// ── join page ──
+.join__card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 28px 20px;
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  .btn {
+    margin-top: 8px;
+  }
+}
+
+.join__icon {
+  color: #0a8a66;
+}
+
+// ── notifications ──
+.notif {
+  &__icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: $surface-muted;
+    color: $text-color-secondary;
+  }
+
+  &--unread .notif__icon {
+    background: $primary-light;
+    color: #0a8a66;
+  }
+
+  &--unread .row__title {
+    font-weight: 700;
+  }
+
+  .row__title {
+    white-space: normal;
+  }
+}
+
+// Stacked menu rows in the profile sheet
+.sheet__section .sheet-role + .sheet-role {
+  margin-top: 8px;
+}
+
+// Dashboard suggestion for companies and sole traders
+.firm-prompt {
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+
+  &__text {
+    flex: 1 1 240px;
+
+    strong {
+      display: block;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 6px;
+  }
+}
+
+// Notifications head: the "mark all read" button wraps under the title on phones.
+.notifications .page-head {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+// ── firm picker (sign-up and Settings): search a firm and pick one ──
+.firm-picker {
+  position: relative;
+
+  &__box {
+    position: relative;
+
+    input {
+      padding-left: 44px;
+      padding-right: 44px;
+    }
+  }
+
+  &__icon,
+  &__spinner {
+    position: absolute;
+    top: 50%;
+    margin-top: -9px;
+    color: $text-color-secondary;
+    pointer-events: none;
+  }
+
+  &__icon {
+    left: 15px;
+  }
+
+  &__spinner {
+    right: 15px;
+  }
+
+  &__list {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: #fff;
+    border: 1px solid $surface-border;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(18, 26, 34, 0.12);
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+
+      &.is-active {
+        background: $primary-light;
+      }
+    }
+  }
+
+  &__row-icon,
+  &__chosen-icon {
+    flex-shrink: 0;
+    color: #0a8a66;
+  }
+
+  &__text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      overflow: hidden;
+      color: $text-heading;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      color: $text-color-secondary;
+      font-size: 0.8rem;
+    }
+  }
+
+  &__chosen {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 8px 8px 16px;
+    border: 1px solid $primary;
+    border-radius: 14px;
+    background: $primary-light;
+  }
+
+  &__none {
+    margin: 8px 2px 0;
+    color: $text-color-secondary;
+    font-size: 0.86rem;
+  }
+}
+
+// Search people to invite (firm Tekijät tab)
+.firm-people {
+  margin-top: 12px;
+
+  &__tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin-bottom: 12px;
+    padding: 4px;
+    border-radius: 12px;
+    background: $surface-muted;
+
+    button {
+      padding: 7px 14px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: $text-color-secondary;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+
+      &.is-active {
+        background: #fff;
+        color: $text-heading;
+        box-shadow: 0 1px 3px rgba(18, 26, 34, 0.08);
+      }
+    }
+  }
+
+  .firm-picker__box input {
+    width: 100%;
+    height: 44px;
+    border: 1px solid $surface-border;
+    border-radius: 12px;
+    background: #fff;
+    font: inherit;
+    outline: none;
+
+    &:focus {
+      border-color: $primary;
+    }
+  }
+}
+
+.firm-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+
+  .field {
+    flex: 1 1 260px;
+  }
+
+  > .btn {
+    height: 52px;
+  }
+}
+
+.firm-discover {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid $surface-border;
+
+  .toggle__text small {
+    display: block;
+    margin-top: 2px;
+    color: $text-color-secondary;
+    font-size: 0.82rem;
+    font-weight: 400;
+  }
+}
+
+.firm-people__role {
+  width: 100%;
+  height: 40px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid $surface-border;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+}

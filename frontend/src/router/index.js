@@ -82,6 +82,45 @@ const routes = [
     ],
   },
   {
+    path: "/join/:code",
+    component: () => import("../views/JoinView.vue"),
+    meta: { requiresAuth: true, hideTabbar: true },
+  },
+  {
+    path: "/notifications",
+    component: () => import("../views/NotificationsView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/firm",
+    component: () => import("../views/firm/FirmHome.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/firm/:id(\\d+)/projects/new",
+    component: () => import("../views/firm/FirmProjectNew.vue"),
+    meta: { requiresAuth: true, hideTabbar: true },
+  },
+  {
+    path: "/firm/:id(\\d+)",
+    component: () => import("../views/firm/FirmLayout.vue"),
+    meta: { requiresAuth: true },
+    children: [
+      { path: "", component: () => import("../views/firm/FirmOverview.vue") },
+      { path: "reports", component: () => import("../views/firm/FirmReports.vue") },
+      { path: "reports/:rid(\\d+)", component: () => import("../views/firm/FirmReport.vue") },
+      {
+        path: "incoming/:rid(\\d+)",
+        component: () => import("../views/firm/FirmReport.vue"),
+        props: { incoming: true },
+      },
+      { path: "members", component: () => import("../views/firm/FirmMembers.vue") },
+      { path: "projects", component: () => import("../views/firm/FirmProjects.vue") },
+      { path: "partners", component: () => import("../views/firm/FirmPartners.vue") },
+      { path: "settings", component: () => import("../views/firm/FirmSettings.vue") },
+    ],
+  },
+  {
     path: "/support",
     component: () => import("../views/SupportView.vue"),
     meta: { requiresAuth: true },
@@ -131,7 +170,9 @@ const router = createRouter({
 
 router.beforeEach(async (to, _from, next) => {
   const auth = useAuthStore();
-  if (to.meta.requiresAuth && !auth.isLoggedIn) return next("/login");
+  // Come back to the page after signing in (e.g. a firm's join link)
+  if (to.meta.requiresAuth && !auth.isLoggedIn)
+    return next(to.path === "/dashboard" ? "/login" : { path: "/login", query: { redirect: to.fullPath } });
   if (to.meta.guest && auth.isLoggedIn) return next("/dashboard");
   if (to.meta.requiresAdmin) {
     if (!auth.user) {

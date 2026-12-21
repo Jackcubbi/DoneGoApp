@@ -129,3 +129,8 @@ export function sortReports(reports) {
     (a, b) => b.year - a.year || b.week_number - a.week_number || b.id - a.id,
   );
 }
+
+/** Only same-site paths are allowed as a post-login target. */
+export function safeRedirect(value) {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
+}
