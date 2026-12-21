@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     # Free-tier keys end with ":fx".  Leave empty to skip translation.
     DEEPL_API_KEY: str = ""
 
+    # Platform admins, comma-separated: ADMIN_EMAILS=you@example.com,other@example.com
+    ADMIN_EMAILS: str = ""
+
+    @property
+    def admin_emails(self) -> set[str]:
+        return {e.strip().lower() for e in self.ADMIN_EMAILS.split(",") if e.strip()}
+
     @field_validator("SECRET_KEY")
     @classmethod
     def _strong_secret(cls, v: str) -> str:

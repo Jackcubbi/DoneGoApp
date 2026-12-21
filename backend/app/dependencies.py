@@ -31,4 +31,13 @@ def get_current_user(
     user = db.query(User).filter(User.id == int(user_id)).first()
     if user is None:
         raise credentials_exception
+    if user.is_blocked:
+        # Stops sessions that were open when the account was blocked
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account blocked")
+    return user
+
+
+def get_admin_user(user=Depends(get_current_user)):
+    if not user.is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin only")
     return user

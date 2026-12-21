@@ -40,6 +40,8 @@ export const POLICY = {
           "Yritystiedot, jos annat ne asetuksissa: yrityksen nimi, Y-tunnus, ALV-tunnus, osoite, tilinumero (IBAN), työnantaja tai laskutuspalvelu.",
           "Työtiedot, jotka itse syötät: projektit (nimi, osoite, pääurakoitsija, työnantaja, tunti- ja neliöhinnat), viikkoraportit, työrivit (päivä, tunnit, neliöt, kohteet, työkoodi) ja omat työkoodit.",
           "Tekniset tiedot: palvelimen lokit (IP-osoite, selaimen tiedot, aikaleimat ja pyydetyt osoitteet), joita syntyy jokaisesta palvelimelle tehdystä pyynnöstä.",
+          "Tietoturvaloki: epäonnistuneet kirjautumisyritykset (sähköpostiosoite, IP-osoite ja aika) säilytetään 30 päivää ja ylläpidon toimenpiteet 12 kuukautta väärinkäytösten estämiseksi (oikeutettu etu).",
+          "Tukiviestit: tukeen lähettämäsi viestit ja kuvakaappaukset näkyvät palvelun ylläpidolle. Suljetut tiketit poistetaan 24 kuukauden kuluttua viimeisestä viestistä, ja kaikki tikettisi poistetaan tilin poiston yhteydessä.",
         ],
         after: [
           "Työtiedot voivat sisältää muiden henkilöiden tai yritysten tietoja, kuten työmaan osoitteen tai työnantajan nimen. Syötä vain tietoja, joita tarvitset raportointiin.",
@@ -101,6 +103,7 @@ export const POLICY = {
         title: "Tietoturva",
         paragraphs: [
           "Kaikki liikenne sovelluksen, palvelimen ja tietokannan välillä on salattu (HTTPS/TLS). Salasanat tallennetaan vain tiivisteinä. Jokainen käyttäjä näkee vain omat tietonsa, ja pääsy palvelimelle ja tietokantaan on rajattu ylläpitäjiin.",
+          "Palvelun ylläpitäjä näkee käyttäjien tilitiedot ja määrät (esim. projektien ja raporttien lukumäärän), mutta ei raporttien tai projektien sisältöä. Ylläpidon toimenpiteet kirjataan lokiin.",
         ],
       },
       {
@@ -163,6 +166,8 @@ export const POLICY = {
           "Business details, if you enter them in Settings: company name, business ID (Y-tunnus), VAT number, address, bank account (IBAN), employer or invoicing service.",
           "Work data you enter yourself: projects (name, address, main contractor, employer, hourly and per-m² prices), weekly reports, work entries (day, hours, square metres, objects, work code) and your work codes.",
           "Technical data: server logs (IP address, browser details, timestamps and requested addresses), created for every request to the server.",
+          "Security log: failed sign-in attempts (email address, IP address and time) are kept for 30 days and administrator actions for 12 months, to prevent abuse (legitimate interest).",
+          "Support messages: the messages and screenshots you send to support are visible to the service administrator. Closed tickets are deleted 24 months after the last message, and all your tickets are deleted with your account.",
         ],
         after: [
           "Work data may include information about other people or companies, such as a site address or an employer's name. Only enter what you need for your reports.",
@@ -224,6 +229,7 @@ export const POLICY = {
         title: "Security",
         paragraphs: [
           "All traffic between the app, the server and the database is encrypted (HTTPS/TLS). Passwords are stored only as hashes. Each user sees only their own data, and access to the server and database is limited to administrators.",
+          "The service administrator can see account details and counts (such as the number of projects and reports), but not the contents of reports or projects. Administrator actions are logged.",
         ],
       },
       {

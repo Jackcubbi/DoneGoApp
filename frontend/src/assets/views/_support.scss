@@ -1,0 +1,524 @@
+@use "../variables" as *;
+
+// ============================================================
+// Support Room: ticket list, FAQ, chat thread, composer, badges
+// ============================================================
+
+// ── badges ──
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: $danger;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.badge-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: $danger;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.tabbar__icon,
+.admin__tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.dot-unread {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: $primary-hover;
+  vertical-align: middle;
+}
+
+// ── status chip ──
+.tstatus {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--open {
+    background: $warn-bg;
+    color: #92400e;
+  }
+
+  &--answered {
+    background: $primary-light;
+    color: #065f46;
+  }
+
+  &--closed {
+    background: $avatar-grey;
+    color: $text-color-secondary;
+  }
+}
+
+// ── pages ──
+.support {
+  max-width: 760px;
+
+  &--narrow {
+    max-width: 640px;
+  }
+
+  &__new {
+    margin-bottom: 16px;
+  }
+
+  &__continue {
+    margin-top: 20px;
+  }
+
+  &__form {
+    display: grid;
+    gap: 14px;
+  }
+
+  &__form-title {
+    margin: 0;
+    font-size: 1.35rem;
+  }
+
+  &__select {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid $surface-border;
+    border-radius: $radius;
+    background: $surface-muted;
+    color: $text-heading;
+    font: inherit;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 4px 0 18px;
+
+    h1,
+    h2 {
+      margin: 0 0 4px;
+      font-size: 1.3rem;
+      overflow-wrap: anywhere;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+    }
+  }
+
+  &__closed {
+    margin: 12px 0 0;
+    color: $text-color-secondary;
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  &__composer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 16px;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, $surface-ground 80%, rgba(238, 241, 245, 0));
+
+    .auth-error {
+      margin-bottom: 8px;
+    }
+  }
+}
+
+.support--chat {
+  max-width: 760px;
+}
+
+.list-card .row .tstatus {
+  margin-left: 8px;
+}
+
+// ── FAQ ──
+.faq {
+  display: grid;
+  gap: 8px;
+
+  &__item {
+    border: 1px solid $surface-border;
+    border-radius: $radius-lg;
+    background: #fff;
+
+    summary {
+      padding: 16px 18px;
+      font-weight: 600;
+      color: $text-heading;
+      cursor: pointer;
+      list-style-position: inside;
+    }
+
+    p {
+      margin: 0;
+      padding: 0 18px 10px;
+      color: $text-color;
+      line-height: 1.55;
+    }
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 18px 16px;
+    color: #0a8a66;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+}
+
+// ── thread ──
+.sthread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__msg {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 86%;
+
+    &--mine {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+  }
+
+  &__who {
+    margin: 0 6px 4px;
+    color: $text-color-secondary;
+    font-size: 0.75rem;
+  }
+
+  &__bubble {
+    padding: 12px 14px;
+    border: 1px solid $surface-border;
+    border-radius: 18px 18px 18px 6px;
+    background: #fff;
+    color: $text-heading;
+
+    .sthread__msg--mine & {
+      border-color: transparent;
+      border-radius: 18px 18px 6px 18px;
+      background: $ink;
+      color: $ink-text;
+    }
+  }
+
+  &__text {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  &__imgs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  &__img {
+    display: block;
+    width: 160px;
+    max-height: 220px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: $avatar-grey;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &--loading {
+      opacity: 0.6;
+    }
+  }
+}
+
+// ── composer ──
+.scomposer {
+  border: 1px solid $surface-border;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: $shadow-md;
+
+  &__row {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    max-height: 160px;
+    padding: 11px 8px;
+    border: 0;
+    background: transparent;
+    color: $text-heading;
+    font: inherit;
+    line-height: 1.4;
+    resize: none;
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &:focus-within {
+    border-color: $primary-hover;
+  }
+
+  &__attach,
+  &__send {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: $text-color-secondary;
+    cursor: pointer;
+
+    &:hover {
+      background: $surface-hover;
+      color: $text-heading;
+    }
+
+    &.is-disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+
+  &__attach:focus-within {
+    outline: 2px solid $primary-hover;
+  }
+
+  &__send {
+    background: $primary;
+    color: #fff;
+
+    &:hover {
+      background: $primary-hover;
+      color: #fff;
+    }
+
+    &:disabled {
+      background: $avatar-grey;
+      color: $text-color-secondary;
+      cursor: not-allowed;
+    }
+  }
+
+  &__thumbs {
+    display: flex;
+    gap: 8px;
+    padding: 10px 10px 0;
+  }
+
+  &__thumb {
+    position: relative;
+
+    img {
+      display: block;
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    button {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: $ink;
+      color: #fff;
+      cursor: pointer;
+    }
+  }
+
+  &__error {
+    margin: 8px 12px 0;
+    color: $danger-hover;
+    font-size: 0.85rem;
+  }
+}
+
+// ── canned replies ──
+.canned-menu {
+  position: relative;
+
+  &__list {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    z-index: 20;
+    width: min(340px, 80vw);
+    max-height: 300px;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    border: 1px solid $surface-border;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: $shadow-lg;
+    list-style: none;
+
+    button {
+      display: grid;
+      gap: 2px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: $surface-hover;
+      }
+    }
+
+    strong {
+      color: $text-heading;
+      font-size: 0.9rem;
+    }
+
+    span {
+      overflow: hidden;
+      color: $text-color-secondary;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.canned-form {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid $surface-border;
+    border-radius: $radius;
+    background: $surface-muted;
+    font: inherit;
+    resize: vertical;
+  }
+}
+
+.canned-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid $surface-border;
+
+    &:first-child {
+      border-top: 0;
+    }
+
+    > div:first-child {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    p {
+      margin: 4px 0 0;
+      color: $text-color-secondary;
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 6px;
+  }
+}
+
+@media (max-width: #{$bp-desktop - 1px}) {
+  .support__composer {
+    margin-inline: -4px;
+  }
+}
+
+// Ticket rows: let the name and date wrap instead of hiding behind the status chip
+.list-card .row:has(.tstatus) .row__sub {
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .list-card .row .tstatus {
+    padding: 3px 8px;
+    font-size: 0.7rem;
+  }
+}

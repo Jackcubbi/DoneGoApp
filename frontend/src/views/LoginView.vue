@@ -64,7 +64,8 @@ const router = useRouter();
 
 const form = ref({ email: "", password: "" });
 const rememberMe = ref(false);
-const error = ref("");
+// Sent here after an admin blocked the account mid-session
+const error = ref(router.currentRoute.value.query.blocked ? t("login.blocked") : "");
 const loading = ref(false);
 
 async function handleLogin() {
@@ -74,9 +75,9 @@ async function handleLogin() {
     await auth.login(form.value.email, form.value.password, rememberMe.value);
     router.push("/dashboard");
   } catch (e) {
-    // 422 validation errors come back as an array, not a message
-    const detail = e.response?.data?.detail;
-    error.value = typeof detail === "string" ? detail : t("login.error");
+    const status = e.response?.status;
+    error.value =
+      status === 429 ? t("login.throttled") : status === 403 ? t("login.blocked") : t("login.error");
   } finally {
     loading.value = false;
   }

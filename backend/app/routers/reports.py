@@ -12,6 +12,7 @@ from app.dependencies import get_current_user
 from app.services.pdf import generate_report_pdf
 from app.services.whatsapp import send_whatsapp_report
 from app.services.translation import translate_to_finnish
+from app.services import app_settings
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -39,6 +40,8 @@ def _ensure_own_project(project_id: int, db: Session, user: User) -> None:
 
 def _translate_entries(db: Session, entries) -> None:
     """Translate entry.objects to Finnish, caching in objects_fi. Commits if any row updated."""
+    if not app_settings.get(db, "deepl_enabled"):
+        return
     dirty = False
     for entry in entries:
         if entry.objects and not entry.objects_fi:
@@ -58,12 +61,13 @@ def _get_wc_map(db: Session, user_id: int) -> dict[int, str]:
     )
     result: dict[int, str] = {}
     dirty = False
+    translate = app_settings.get(db, "deepl_enabled")
     for wc in codes:
         # Use the cached Finnish translation; translate + cache on first use
         if wc.description_fi:
             result[wc.code] = wc.description_fi
         else:
-            fi = translate_to_finnish(wc.description)
+            fi = translate_to_finnish(wc.description) if translate else None
             if fi:
                 wc.description_fi = fi
                 dirty = True

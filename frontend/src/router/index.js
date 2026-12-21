@@ -62,6 +62,41 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/reset-password",
+    component: () => import("../views/ResetPasswordView.vue"),
+    meta: { public: true },
+  },
+  {
+    path: "/admin",
+    component: () => import("../views/admin/AdminLayout.vue"),
+    meta: { requiresAuth: true, requiresAdmin: true },
+    children: [
+      { path: "", component: () => import("../views/admin/AdminOverview.vue") },
+      { path: "users", component: () => import("../views/admin/AdminUsers.vue") },
+      { path: "users/:id", component: () => import("../views/admin/AdminUser.vue") },
+      { path: "settings", component: () => import("../views/admin/AdminSettings.vue") },
+      { path: "support", component: () => import("../views/admin/AdminSupport.vue") },
+      { path: "support/canned", component: () => import("../views/admin/AdminCanned.vue") },
+      { path: "support/:id(\\d+)", component: () => import("../views/admin/AdminSupportTicket.vue") },
+      { path: "audit", component: () => import("../views/admin/AdminAudit.vue") },
+    ],
+  },
+  {
+    path: "/support",
+    component: () => import("../views/SupportView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/support/new",
+    component: () => import("../views/SupportNewView.vue"),
+    meta: { requiresAuth: true, hideTabbar: true },
+  },
+  {
+    path: "/support/:id(\\d+)",
+    component: () => import("../views/SupportTicketView.vue"),
+    meta: { requiresAuth: true, hideTabbar: true },
+  },
+  {
     path: "/settings",
     component: () => import("../views/SettingsView.vue"),
     meta: { requiresAuth: true, hideTabbar: true },
@@ -94,10 +129,20 @@ const router = createRouter({
   },
 });
 
-router.beforeEach((to, _from, next) => {
+router.beforeEach(async (to, _from, next) => {
   const auth = useAuthStore();
   if (to.meta.requiresAuth && !auth.isLoggedIn) return next("/login");
   if (to.meta.guest && auth.isLoggedIn) return next("/dashboard");
+  if (to.meta.requiresAdmin) {
+    if (!auth.user) {
+      try {
+        await auth.fetchMe();
+      } catch {
+        return next("/login");
+      }
+    }
+    if (!auth.user?.is_admin) return next("/dashboard");
+  }
   next();
 });
 

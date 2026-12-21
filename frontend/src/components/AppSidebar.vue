@@ -14,6 +14,14 @@
       <RouterLink to="/stats" class="sidebar__link">
         <ChartNoAxesColumnIcon :size="18" /> {{ t("nav.stats") }}
       </RouterLink>
+      <RouterLink to="/support" class="sidebar__link">
+        <LifeBuoyIcon :size="18" /> {{ t("nav.support") }}
+        <span v-if="support.unread" class="count-badge" :aria-label="t('support.unreadCount', { n: support.unread })">{{ support.unread }}</span>
+      </RouterLink>
+      <RouterLink v-if="auth.user?.is_admin" to="/admin" class="sidebar__link">
+        <ShieldIcon :size="18" /> {{ t("nav.admin") }}
+        <span v-if="support.adminUnread" class="count-badge" :aria-label="t('support.unreadCount', { n: support.adminUnread })">{{ support.adminUnread }}</span>
+      </RouterLink>
     </nav>
 
     <div class="sidebar__footer">
@@ -55,9 +63,12 @@ import {
   LayoutGridIcon,
   ListIcon,
   ChartNoAxesColumnIcon,
+  LifeBuoyIcon,
   SettingsIcon,
+  ShieldIcon,
 } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
+import { useSupportStore } from "../stores/support";
 import LangSwitch from "./LangSwitch.vue";
 import AppLogo from "./AppLogo.vue";
 import UserAvatar from "./UserAvatar.vue";
@@ -66,6 +77,7 @@ defineEmits(["logout"]);
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const support = useSupportStore();
 const route = useRoute();
 
 // Projects and reports live "under" the dashboard

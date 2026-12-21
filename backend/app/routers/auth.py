@@ -1,21 +1,17 @@
-from datetime import date
+from datetime import timedelta
+import hashlib
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
-from fastapi.encoders import jsonable_encoder
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.admin import AuditLog, PasswordReset
 from app.models.user import User
-from app.models.avatar import Avatar
-from app.models.project import Project
-from app.models.weekly_report import WeeklyReport
-from app.models.work_code import WorkCode
-from app.models.work_entry import WorkEntry
-from app.schemas.project import ProjectOut
-from app.schemas.report import ReportOut
-from app.schemas.work_code import WorkCodeOut
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse
+from app.services import app_settings, audit
+from app.services.accounts import build_export, delete_user, export_filename, utcnow
+from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, PasswordResetRequest
 from app.schemas.user import (
     UserOut, UserUpdate, PasswordChange, EmailChange, AccountDelete,
 )
@@ -28,6 +24,8 @@ router = APIRouter(prefix="/api", tags=["auth"])
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+    if not app_settings.get(db, "registration_open"):
+        raise HTTPException(status_code=403, detail="Registration closed")
     if db.query(User).filter(User.email == payload.email).first():
         raise HTTPException(status_code=400, detail="Email already registered")
     user = User(
@@ -46,12 +44,60 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     return user
 
 
+# Sign-in throttling: this many failures for one email within the window
+MAX_FAILED_LOGINS = 5
+FAILED_LOGIN_WINDOW = timedelta(minutes=15)
+
+
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email).first()
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    email = payload.email.lower()
+    since = utcnow() - FAILED_LOGIN_WINDOW
+    failures = (
+        db.query(func.count(AuditLog.id))
+        .filter(AuditLog.action == "login_failed", AuditLog.email == email, AuditLog.at >= since)
+        .scalar()
+    )
+    if failures >= MAX_FAILED_LOGINS:
+        audit.log(db, "login_throttled", email=email, request=request)
+        db.commit()
+        raise HTTPException(status_code=429, detail="Too many attempts")
+
+    user = db.query(User).filter(func.lower(User.email) == email).first()
     if not user or not verify_password(payload.password, user.password_hash):
+        audit.log(db, "login_failed", email=email,
+                  target_user_id=user.id if user else None, request=request)
+        db.commit()
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    if user.is_blocked:
+        raise HTTPException(status_code=403, detail="Account blocked")
+    user.last_login_at = utcnow()
+    db.commit()
     return TokenResponse(access_token=create_access_token(user.id))
+
+
+@router.get("/app-config")
+def app_config(db: Session = Depends(get_db)):
+    """Public settings the app needs before or right after sign-in."""
+    data = app_settings.get_all(db)
+    return {"registration_open": data["registration_open"], "announcement": data["announcement"]}
+
+
+@router.post("/password-reset", status_code=status.HTTP_204_NO_CONTENT)
+def reset_password(payload: PasswordResetRequest, request: Request, db: Session = Depends(get_db)):
+    """Use a single-use reset link created by an admin."""
+    token_hash = hashlib.sha256(payload.token.encode()).hexdigest()
+    reset = db.query(PasswordReset).filter(PasswordReset.token_hash == token_hash).first()
+    if reset is None or reset.used_at is not None or reset.expires_at < utcnow():
+        raise HTTPException(status_code=400, detail="Invalid or expired link")
+    user = db.get(User, reset.user_id)
+    if user is None:
+        raise HTTPException(status_code=400, detail="Invalid or expired link")
+    user.password_hash = hash_password(payload.new_password)
+    reset.used_at = utcnow()
+    audit.log(db, "password_reset_used", actor_id=user.id, target_user_id=user.id, request=request)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/me", response_model=UserOut)
@@ -115,20 +161,9 @@ def export_my_data(
     db: Session = Depends(get_db),
 ):
     """Everything stored about the user, as a JSON download (GDPR art. 15/20)."""
-    projects = db.query(Project).filter(Project.user_id == current_user.id).all()
-    reports = db.query(WeeklyReport).filter(WeeklyReport.user_id == current_user.id).all()
-    codes = db.query(WorkCode).filter(WorkCode.user_id == current_user.id).all()
-    data = {
-        "exported_at": date.today().isoformat(),
-        "user": UserOut.model_validate(current_user).model_dump(),
-        "projects": [ProjectOut.model_validate(p).model_dump() for p in projects],
-        "reports": [ReportOut.model_validate(r).model_dump() for r in reports],
-        "work_codes": [WorkCodeOut.model_validate(c).model_dump() for c in codes],
-    }
-    filename = f"donego-export-{date.today().isoformat()}.json"
     return JSONResponse(
-        content=jsonable_encoder(data),
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        content=build_export(db, current_user),
+        headers={"Content-Disposition": f'attachment; filename="{export_filename()}"'},
     )
 
 
@@ -140,16 +175,6 @@ def delete_account(
 ):
     """Permanently delete the account and everything that belongs to it."""
     _check_password(current_user, payload.password)
-    uid = current_user.id
-    report_ids = [r.id for r in db.query(WeeklyReport.id).filter(WeeklyReport.user_id == uid)]
-    if report_ids:
-        db.query(WorkEntry).filter(WorkEntry.report_id.in_(report_ids)).delete(
-            synchronize_session=False
-        )
-    db.query(WeeklyReport).filter(WeeklyReport.user_id == uid).delete(synchronize_session=False)
-    db.query(Project).filter(Project.user_id == uid).delete(synchronize_session=False)
-    db.query(WorkCode).filter(WorkCode.user_id == uid).delete(synchronize_session=False)
-    db.query(Avatar).filter(Avatar.user_id == uid).delete(synchronize_session=False)
-    db.query(User).filter(User.id == uid).delete(synchronize_session=False)
+    delete_user(db, current_user)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

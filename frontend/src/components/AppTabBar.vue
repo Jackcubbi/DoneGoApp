@@ -26,8 +26,12 @@
       :class="{ 'tabbar__item--active': ui.sheet === 'profile' }"
       @click="ui.open('profile')"
     >
-      <UserRoundIcon :size="22" />
+      <span class="tabbar__icon">
+        <UserRoundIcon :size="22" />
+        <span v-if="support.unread || support.adminUnread" class="badge-dot" />
+      </span>
       <span>{{ t("nav.profile") }}</span>
+      <span v-if="support.unread" class="visually-hidden">{{ t("support.unreadCount", { n: support.unread }) }}</span>
     </button>
   </nav>
 </template>
@@ -44,9 +48,11 @@ import {
   UserRoundIcon,
 } from "lucide-vue-next";
 import { useUiStore } from "../stores/ui";
+import { useSupportStore } from "../stores/support";
 
 const { t } = useI18n();
 const ui = useUiStore();
+const support = useSupportStore();
 const route = useRoute();
 
 const dashActive = computed(() =>

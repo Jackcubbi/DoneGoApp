@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, false
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 
@@ -25,8 +25,22 @@ class User(Base):
     invoicing_service = Column(String, nullable=True)  # light entrepreneurs
     # Random key in the public image URL; changes on every upload (cache busting)
     avatar_key = Column(String, nullable=True, unique=True)
+    # Platform admin (DoneGo operator). Emails in ADMIN_EMAILS are always admins.
+    admin_flag = Column("is_admin", Boolean, nullable=False, default=False, server_default=false())
+    is_blocked = Column(Boolean, nullable=False, default=False, server_default=false())
+    last_login_at = Column(DateTime, nullable=True)
     password_hash = Column(String, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    @property
+    def is_protected_admin(self) -> bool:
+        """Admin through ADMIN_EMAILS: cannot be demoted, blocked or deleted from the UI."""
+        from app.config import settings
+        return (self.email or "").lower() in settings.admin_emails
+
+    @property
+    def is_admin(self) -> bool:
+        return bool(self.admin_flag) or self.is_protected_admin
 
     reports = relationship("WeeklyReport", back_populates="user")
     work_codes = relationship("WorkCode", back_populates="user")

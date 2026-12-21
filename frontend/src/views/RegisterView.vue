@@ -1,6 +1,11 @@
 <template>
   <AuthLayout :title="t('auth.registerTitle')" :subtitle="t('auth.registerText')">
-    <form class="auth-form" @submit.prevent="handleRegister">
+    <div v-if="!appConfig.registrationOpen" class="auth-form">
+      <p class="auth-error" role="alert">
+        <CircleAlertIcon :size="18" /> {{ t("register.closed") }}
+      </p>
+    </div>
+    <form v-else class="auth-form" @submit.prevent="handleRegister">
       <fieldset class="field role-field">
         <legend>{{ t("register.role") }} <span class="req">*</span></legend>
         <RolePicker v-model="form.role" :label="t('register.role')" required />
@@ -95,7 +100,7 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { CircleAlertIcon, LoaderCircleIcon } from "lucide-vue-next";
@@ -103,10 +108,13 @@ import { useAuthStore } from "../stores/auth";
 import AuthLayout from "../components/AuthLayout.vue";
 import PasswordField from "../components/PasswordField.vue";
 import RolePicker from "../components/RolePicker.vue";
+import { useAppConfigStore } from "../stores/appConfig";
 
 const { t } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
+const appConfig = useAppConfigStore();
+onMounted(() => appConfig.load(true));
 
 const form = ref({ role: "", name: "", surname: "", email: "", phone: "", password: "" });
 const error = ref("");

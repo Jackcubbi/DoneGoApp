@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import engine, Base
 import app.models  # noqa: F401  registers all ORM models with Base metadata
 from app.services.work_codes import move_system_codes_to_users
+from app.services.maintenance import purge_old_rows, sync_admins
 
 # Columns added after the first release; created on older databases.
 _NEW_COLUMNS = [
@@ -25,6 +26,9 @@ _NEW_COLUMNS = [
     ("users", "employer", "VARCHAR"),
     ("users", "invoicing_service", "VARCHAR"),
     ("users", "avatar_key", "VARCHAR"),
+    ("users", "is_admin", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("users", "is_blocked", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("users", "last_login_at", "TIMESTAMP"),
 ]
 
 
@@ -43,3 +47,5 @@ def init_db() -> None:
     _add_missing_columns()
     with Session(engine) as db:
         move_system_codes_to_users(db)
+        sync_admins(db)
+        purge_old_rows(db)

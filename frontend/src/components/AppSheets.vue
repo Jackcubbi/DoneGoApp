@@ -71,6 +71,19 @@
             </button>
           </div>
 
+          <div v-if="auth.user" class="sheet__section">
+            <button type="button" class="sheet-role" @click="go('/support')">
+              <LifeBuoyIcon :size="20" />
+              <span>{{ t("nav.support") }}</span>
+              <span v-if="support.unread" class="count-badge">{{ support.unread }}</span>
+            </button>
+            <button v-if="auth.user.is_admin" type="button" class="sheet-role" @click="go('/admin')">
+              <ShieldIcon :size="20" />
+              <span>{{ t("nav.admin") }}</span>
+              <span v-if="support.adminUnread" class="count-badge">{{ support.adminUnread }}</span>
+            </button>
+          </div>
+
           <div class="sheet__section">
             <p class="sheet__label">{{ t("nav.language") }}</p>
             <button
@@ -105,9 +118,10 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { FolderPlusIcon, FilePlusIcon, LogOutIcon, SettingsIcon } from "lucide-vue-next";
+import { FolderPlusIcon, FilePlusIcon, LifeBuoyIcon, LogOutIcon, SettingsIcon, ShieldIcon } from "lucide-vue-next";
 import { useUiStore } from "../stores/ui";
 import { useAuthStore } from "../stores/auth";
+import { useSupportStore } from "../stores/support";
 import { roleIcon } from "../constants/roles";
 import UserAvatar from "./UserAvatar.vue";
 import { useProjectsStore } from "../stores/projects";
@@ -119,6 +133,7 @@ const emit = defineEmits(["logout"]);
 const { t, locale } = useI18n();
 const ui = useUiStore();
 const auth = useAuthStore();
+const support = useSupportStore();
 const projectsStore = useProjectsStore();
 const router = useRouter();
 const panel = ref(null);

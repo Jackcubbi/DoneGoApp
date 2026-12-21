@@ -40,6 +40,25 @@ export function formatDate(iso, locale = "fi") {
   });
 }
 
+/** Server times are UTC without a zone ("2026-12-21T10:00:00"): read them as UTC. */
+export function parseUtc(iso) {
+  if (!iso) return null;
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+}
+
+/** UTC ISO string -> "21.12.2026 12.00" in the user's time zone. */
+export function formatDateTime(iso, locale = "fi") {
+  const d = parseUtc(iso);
+  if (!d) return "";
+  return d.toLocaleString(intlLocale(locale), {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** ISO-8601 week number and its year for a date. */
 export function isoWeek(date = new Date()) {
   const d = new Date(

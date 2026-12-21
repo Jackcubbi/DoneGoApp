@@ -38,7 +38,7 @@
 
       <!-- Steps -->
       <div class="guide-steps">
-        <div v-for="step in steps[lang]" :key="step.number" class="guide-step">
+        <div v-for="step in steps[lang]" :id="`step-${step.number}`" :key="step.number" class="guide-step">
           <div class="guide-step__meta">
             <span class="guide-step__num">{{ step.number }}</span>
             <div>

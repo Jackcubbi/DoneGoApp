@@ -1,0 +1,675 @@
+@use "../variables" as *;
+
+// ============================================================
+// Platform admin area
+// ============================================================
+$desk: "(min-width: #{$bp-desktop})";
+$bar-color: #0a8a66; // validated (dataviz): >= 3:1 on white
+
+.admin {
+  max-width: 1100px;
+
+  // Mobile: 4 equal columns, icon above label; desktop: one pill row
+  &__tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0 0 20px;
+    padding: 4px;
+    border-radius: 18px;
+    background: $avatar-grey;
+
+    @media #{$desk} {
+      display: inline-flex;
+      border-radius: 999px;
+    }
+  }
+
+  &__tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 8px 4px;
+    border-radius: 14px;
+    color: $text-color-secondary;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    @media #{$desk} {
+      flex-direction: row;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+    }
+
+    &.is-active {
+      background: #fff;
+      color: $text-heading;
+      box-shadow: $shadow;
+    }
+  }
+}
+
+.admin-card {
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: $radius-xl;
+  padding: 20px;
+  min-width: 0;
+
+  & + & {
+    margin-top: 16px;
+  }
+
+  &__title {
+    margin: 0 0 14px;
+    font-family: $font-display;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: $text-heading;
+  }
+
+  &__foot {
+    margin: 14px 0 0;
+    color: $text-color-secondary;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+}
+
+.admin-grid {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+
+  @media #{$desk} {
+    grid-template-columns: 1.4fr 1fr;
+  }
+
+  .admin-card + .admin-card {
+    margin-top: 0;
+  }
+}
+
+// ── Overview tiles ───────────────────────────────────────────
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  @media #{$desk} {
+    grid-template-columns: 1.6fr repeat(5, minmax(0, 1fr));
+  }
+}
+
+.admin-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: $radius-lg;
+  background: #fff;
+  border: 1px solid $surface-border;
+  min-width: 0;
+
+  span {
+    font-family: $font-display;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: $text-color-secondary;
+  }
+
+  strong {
+    font-family: $font-display;
+    font-size: 1.9rem;
+    font-weight: 600;
+    line-height: 1;
+    color: $text-heading;
+  }
+
+  small {
+    color: $text-color-secondary;
+    font-size: 0.78rem;
+  }
+
+  &--hero {
+    grid-column: 1 / -1;
+    background: $ink;
+    border-color: $ink;
+
+    @media #{$desk} {
+      grid-column: auto;
+    }
+
+    span,
+    small {
+      color: $ink-muted;
+    }
+
+    strong {
+      color: #fff;
+      font-size: 2.6rem;
+    }
+  }
+}
+
+// ── Signups bar chart (one series) ───────────────────────────
+.bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  height: 180px;
+  padding-top: 22px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid $surface-border; // baseline
+
+  &__col {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    outline: none;
+    cursor: default;
+
+    &:hover .bars__tip,
+    &:focus-visible .bars__tip {
+      opacity: 1;
+    }
+
+    &:focus-visible .bars__bar {
+      outline: 2px solid $text-heading;
+      outline-offset: 2px;
+    }
+  }
+
+  &__bar {
+    width: min(24px, 70%);
+    background: $bar-color;
+    border-radius: 4px 4px 0 0; // rounded data-end, square at the baseline
+  }
+
+  &__value {
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: $text-heading;
+  }
+
+  &__label {
+    position: absolute;
+    bottom: -20px;
+    font-size: 0.68rem;
+    color: $text-color-secondary;
+  }
+
+  &__tip {
+    position: absolute;
+    bottom: calc(100% - 18px);
+    z-index: 2;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: $ink;
+    color: #fff;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+}
+
+// ── Users by role ────────────────────────────────────────────
+.role-split {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li + li {
+    margin-top: 4px;
+  }
+
+  a {
+    display: grid;
+    grid-template-columns: minmax(0, 9rem) 1fr 2.5rem;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    color: $text-heading;
+    text-decoration: none;
+    font-size: 0.875rem;
+
+    &:hover {
+      background: $surface-hover;
+    }
+  }
+
+  &__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__track {
+    height: 8px;
+    border-radius: 999px;
+    background: $surface-muted;
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: $bar-color;
+    }
+  }
+
+  strong {
+    text-align: right;
+  }
+}
+
+// ── Users list ───────────────────────────────────────────────
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  input,
+  select {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid $surface-border;
+    background: #fff;
+    color: $text-heading;
+    font: inherit;
+    font-size: 0.9rem;
+  }
+
+  &__q {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+
+  select {
+    flex: 1 1 140px;
+
+    @media #{$desk} {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+.admin-count {
+  margin: 12px 0;
+  color: $text-color-secondary;
+  font-size: 0.85rem;
+}
+
+.admin-table {
+  .num {
+    text-align: right;
+  }
+}
+
+.admin-user {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+
+  strong {
+    color: $text-heading;
+  }
+
+  span {
+    color: $text-color-secondary;
+    font-size: 0.82rem;
+  }
+}
+
+.flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.flag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: $surface-muted;
+  color: $text-heading;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  &--admin {
+    background: $primary-light;
+    color: #0a6b50;
+  }
+
+  &--blocked {
+    background: $danger-bg;
+    color: #b42318;
+  }
+}
+
+.admin-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+  font-size: 0.9rem;
+  color: $text-color-secondary;
+}
+
+// ── User detail ──────────────────────────────────────────────
+.back-link-sm + .auth-error,
+.back-link-sm + .skeleton,
+.back-link-sm + .admin-card {
+  margin-top: 12px;
+}
+
+.admin-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  &__avatar {
+    width: 68px;
+    height: 68px;
+    font-size: 1.3rem;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    h2 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    a {
+      color: $primary-hover;
+      overflow-wrap: anywhere;
+    }
+
+    span {
+      color: $text-color-secondary;
+      font-size: 0.875rem;
+    }
+  }
+}
+
+.admin-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 0.9rem;
+
+  dt {
+    color: $text-color-secondary;
+  }
+
+  dd {
+    margin: 0;
+    color: $text-heading;
+    overflow-wrap: anywhere;
+  }
+}
+
+.admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  > .btn {
+    justify-content: flex-start;
+  }
+}
+
+.admin-reset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: $primary-light;
+
+  input {
+    flex: 1 1 200px;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid $surface-border;
+    font-size: 0.8rem;
+  }
+
+  small {
+    flex-basis: 100%;
+    color: $text-color;
+    font-size: 0.78rem;
+  }
+}
+
+// ── Audit list ───────────────────────────────────────────────
+.audit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  &__row {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+
+    & + & {
+      border-top: 1px solid $surface-border;
+    }
+  }
+
+  &__dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin-top: 7px;
+    border-radius: 50%;
+    background: $info;
+  }
+
+  &__row--security &__dot {
+    background: $warn;
+  }
+
+  &__row--danger &__dot {
+    background: $danger;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    strong {
+      color: $text-heading;
+      font-size: 0.9rem;
+    }
+  }
+
+  &__meta {
+    color: $text-color-secondary;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+// ── Settings ─────────────────────────────────────────────────
+.admin-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 720px;
+
+  &__announce {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 16px 0 0;
+    border: 0;
+    border-top: 1px solid $surface-border;
+
+    legend {
+      padding: 0;
+      font-family: $font-display;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: $text-heading;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid $surface-border;
+      background: $surface-muted;
+      font: inherit;
+      resize: vertical;
+    }
+
+    .seg {
+      align-self: flex-start;
+    }
+  }
+}
+
+.toggle {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  &__track {
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: #c9d1da;
+    transition: $transition;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: $shadow;
+      transition: $transition;
+    }
+  }
+
+  input:checked + &__track {
+    background: $primary;
+
+    &::after {
+      transform: translateX(18px);
+    }
+  }
+
+  input:focus-visible + &__track {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong {
+      color: $text-heading;
+    }
+
+    small {
+      color: $text-color-secondary;
+      font-size: 0.82rem;
+    }
+  }
+}
+
+// ── Announcement banner (app shell + preview) ────────────────
+.announce {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  &--info {
+    background: $info-bg;
+    color: #1e3a8a;
+    border: 1px solid #bfdbfe;
+  }
+
+  &--warning {
+    background: $warn-bg;
+    color: #7c2d12;
+    border: 1px solid #fde68a;
+  }
+
+  &__close {
+    margin-left: auto;
+    padding: 2px;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+}
+
+.app-announce {
+  margin-bottom: 16px;
+}

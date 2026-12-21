@@ -27,6 +27,7 @@ class UserOut(BaseModel):
     employer: str | None = None
     invoicing_service: str | None = None
     avatar_key: str | None = Field(default=None, exclude=True)
+    is_admin: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -114,3 +115,51 @@ class EmailChange(BaseModel):
 
 class AccountDelete(BaseModel):
     password: str
+
+
+class AdminUserRow(BaseModel):
+    """A user as the admin sees them: account data and counts, never report contents."""
+    id: int
+    name: str
+    surname: str
+    email: EmailStr
+    phone: str | None = None
+    role: UserRole | None = None
+    is_admin: bool
+    is_protected_admin: bool
+    is_blocked: bool
+    has_photo: bool = False
+    created_at: datetime | None = None
+    last_login_at: datetime | None = None
+    project_count: int = 0
+    report_count: int = 0
+
+    model_config = {"from_attributes": True}
+
+
+class AdminUserDetail(AdminUserRow):
+    company_name: str | None = None
+    business_id: str | None = None
+    vat_id: str | None = None
+    address: str | None = None
+    iban: str | None = None
+    employer: str | None = None
+    invoicing_service: str | None = None
+    avatar_url: str | None = None
+    audit: list[dict] = []
+
+
+class AdminFlag(BaseModel):
+    is_admin: bool
+
+
+class Announcement(BaseModel):
+    text: str = Field(default="", max_length=500)
+    level: Literal["info", "warning"] = "info"
+    active: bool = False
+
+
+class AppSettingsUpdate(BaseModel):
+    registration_open: bool | None = None
+    announcement: Announcement | None = None
+    deepl_enabled: bool | None = None

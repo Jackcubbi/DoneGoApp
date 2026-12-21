@@ -251,6 +251,7 @@ import { useAuthStore } from "../stores/auth";
 import PasswordField from "../components/PasswordField.vue";
 import RolePicker from "../components/RolePicker.vue";
 import UserAvatar from "../components/UserAvatar.vue";
+import { MAX_PHOTO_BYTES, MAX_SOURCE_BYTES, shrinkPhoto } from "../utils/images";
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -279,27 +280,6 @@ const showDelete = ref(false);
 const emailInput = ref(null);
 const photoInput = ref(null);
 const photoError = ref("");
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // server limit
-const MAX_SOURCE_BYTES = 30 * 1024 * 1024; // bigger files are not even tried
-
-// Phone photos are often 3-6 MB: shrink them in the browser (longest side
-// 1024 px, JPEG) so they fit under the 2 MB limit. The server crops to 256 px.
-async function shrinkPhoto(file) {
-  if (file.size <= MAX_PHOTO_BYTES) return file;
-  try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close?.();
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-    return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
-  } catch {
-    return file; // cannot decode here: let the server decide
-  }
-}
 
 const businessFields = computed(() => FIELDS_BY_ROLE[auth.user?.role] ?? []);
 
