@@ -128,7 +128,7 @@ def test_workcode_isolated_between_users(client, auth_headers):
     """A user must not be able to modify another user's work code."""
     client.post(
         "/api/register",
-        json={"name": "Neljäs", "surname": "Käyttäjä", "email": "neljas@example.com", "password": "salasana888"},
+        json={"name": "Neljäs", "surname": "Käyttäjä", "email": "neljas@example.com", "password": "salasana888", "role": "employee"},
     )
     login2 = client.post("/api/login", json={"email": "neljas@example.com", "password": "salasana888"})
     headers2 = {"Authorization": f"Bearer {login2.json()['access_token']}"}

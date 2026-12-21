@@ -27,6 +27,8 @@ export default {
     rememberMe: "Запомнить меня на 14 дней",
   },
   register: {
+    role: "Ваша роль",
+    roleRequired: "Выберите вашу роль.",
     subtitle: "Создайте свой аккаунт",
     firstName: "Имя",
     lastName: "Фамилия",
@@ -285,7 +287,22 @@ export default {
     saved: "сохранён",
     sent: "отправлен",
   },
+  roles: {
+    employee: { label: "Наёмный работник", hint: "Работаете у работодателя за зарплату" },
+    self_employed: { label: "ИП (toiminimi)", hint: "У вас свой Y-tunnus, счета выставляете сами" },
+    light_entrepreneur: { label: "Лёгкий предприниматель", hint: "Выставляете счета через сервис, без своего Y-tunnus" },
+    freelancer: { label: "Фрилансер", hint: "Выполняете проекты для разных клиентов" },
+    company: { label: "Компания", hint: "Руководите компанией и её объектами" },
+  },
+  roleDialog: {
+    title: "Какая у вас роль?",
+    text: "Выберите, как вы работаете. Это можно изменить позже в профиле.",
+    save: "Сохранить",
+    error: "Не удалось сохранить. Попробуйте ещё раз.",
+  },
   sheet: {
+    role: "Роль",
+    changeRole: "Изменить",
     createTitle: "Создать",
     newReportFor: "Новый отчёт для проекта",
     noProjects: "Сначала создайте проект.",

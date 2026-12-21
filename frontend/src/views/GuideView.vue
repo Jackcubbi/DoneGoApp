@@ -129,6 +129,7 @@ const steps = {
       imgLabel: "Registration form",
       instructions: [
         'On the landing page tap <strong>"Create Account"</strong>, or open <code>/register</code> in the browser.',
+        "Choose your <strong>role</strong>: employee, self-employed, light entrepreneur, freelancer or company. You can change it later in your profile.",
         "Enter your <strong>First Name</strong> and <strong>Last Name</strong>.",
         "Enter your <strong>Email address</strong> — this is your login identifier.",
         "Optionally add your <strong>Phone number</strong>.",
@@ -236,6 +237,7 @@ const steps = {
       imgLabel: "Rekisteröitymislomake",
       instructions: [
         'Napauta etusivulla <strong>"Luo tili"</strong> tai siirry osoitteeseen <code>/register</code>.',
+        "Valitse <strong>roolisi</strong>: työntekijä, toiminimi, kevytyrittäjä, freelancer tai yritys. Voit vaihtaa sen myöhemmin profiilista.",
         "Syötä <strong>etunimesi</strong> ja <strong>sukunimesi</strong>.",
         "Syötä <strong>sähköpostiosoitteesi</strong> — se toimii kirjautumistunnuksenasi.",
         "Lisää halutessasi <strong>puhelinnumerosi</strong>.",
@@ -343,6 +345,7 @@ const steps = {
       imgLabel: "Форма регистрации",
       instructions: [
         "На главной странице нажмите <strong>«Создать аккаунт»</strong> или откройте <code>/register</code> в браузере.",
+        "Выберите <strong>роль</strong>: наёмный работник, ИП, лёгкий предприниматель, фрилансер или компания. Её можно изменить позже в профиле.",
         "Введите <strong>имя</strong> и <strong>фамилию</strong>.",
         "Введите <strong>электронную почту</strong> — она будет использоваться для входа.",
         "При желании укажите <strong>номер телефона</strong>.",

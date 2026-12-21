@@ -1068,3 +1068,169 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
     background-position: -200% 0;
   }
 }
+
+// ============================================================
+// Account role: picker cards (register, role dialog)
+// ============================================================
+.role-field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 7px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: $text-heading;
+  }
+}
+
+.role-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .role-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid $surface-border;
+    border-radius: 14px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 400;
+    transition: $transition;
+
+    &:hover {
+      border-color: $primary;
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid $primary;
+      outline-offset: 2px;
+    }
+
+    &--on {
+      border-color: $primary;
+      background: $primary-light;
+    }
+  }
+
+  // Native radio kept for keyboard and screen readers, hidden visually
+  .role-card__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .role-card__icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: $surface-muted;
+    color: $text-heading;
+  }
+
+  .role-card--on .role-card__icon {
+    background: $primary;
+    color: #fff;
+  }
+
+  .role-card__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+
+    strong {
+      color: $text-heading;
+      font-size: 0.95rem;
+    }
+
+    span {
+      color: $text-color-secondary;
+      font-size: 0.8rem;
+    }
+  }
+
+  .role-card__check {
+    flex-shrink: 0;
+    margin-left: auto;
+    color: $primary-hover;
+  }
+}
+
+.role-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+
+  &__box {
+    width: min(460px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 24px 20px 20px;
+    border-radius: $radius-xl;
+    background: #fff;
+    box-shadow: $shadow-lg;
+  }
+
+  &__title {
+    margin: 0 0 6px;
+    font-family: $font-display;
+    font-size: 1.3rem;
+    color: $text-heading;
+  }
+
+  &__text {
+    margin: 0 0 16px;
+    color: $text-color-secondary;
+    font-size: 0.9rem;
+  }
+
+  .auth-error {
+    margin-top: 12px;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+
+    .btn {
+      min-width: 110px;
+    }
+  }
+}
+
+.sidebar__role {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: $primary-light;
+  color: $primary-hover;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}

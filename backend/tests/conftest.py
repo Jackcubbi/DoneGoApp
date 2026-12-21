@@ -69,6 +69,7 @@ def registered_user(client):
         "email": "testi@example.com",
         "phone": "+358401234567",
         "password": "salasana123",
+        "role": "self_employed",
     }
     resp = client.post("/api/register", json=payload)
     assert resp.status_code == 201, resp.text

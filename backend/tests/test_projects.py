@@ -45,7 +45,7 @@ def test_list_projects_empty(client, auth_headers):
     # Register a fresh user so the list is empty
     client.post(
         "/api/register",
-        json={"name": "Tyhjä", "surname": "Lista", "email": "tyhja@example.com", "password": "salasana999"},
+        json={"name": "Tyhjä", "surname": "Lista", "email": "tyhja@example.com", "password": "salasana999", "role": "employee"},
     )
     login = client.post("/api/login", json={"email": "tyhja@example.com", "password": "salasana999"})
     h = {"Authorization": f"Bearer {login.json()['access_token']}"}
@@ -119,7 +119,7 @@ def test_projects_isolated_between_users(client, auth_headers):
     """Projects must not be visible to other users."""
     client.post(
         "/api/register",
-        json={"name": "Kolmas", "surname": "Käyttäjä", "email": "kolmas@example.com", "password": "salasana777"},
+        json={"name": "Kolmas", "surname": "Käyttäjä", "email": "kolmas@example.com", "password": "salasana777", "role": "employee"},
     )
     login2 = client.post("/api/login", json={"email": "kolmas@example.com", "password": "salasana777"})
     headers2 = {"Authorization": f"Bearer {login2.json()['access_token']}"}

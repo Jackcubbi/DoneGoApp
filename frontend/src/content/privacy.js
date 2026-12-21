@@ -36,7 +36,7 @@ export const POLICY = {
         id: "data",
         title: "Mitä tietoja käsittelemme",
         items: [
-          "Tilitiedot: etunimi, sukunimi, sähköpostiosoite, puhelinnumero (vapaaehtoinen) ja salasana. Salasana tallennetaan vain suojattuna tiivisteenä (bcrypt), eikä kukaan näe sitä selväkielisenä.",
+          "Tilitiedot: etunimi, sukunimi, sähköpostiosoite, puhelinnumero (vapaaehtoinen), rooli (esim. työntekijä tai toiminimi) ja salasana. Salasana tallennetaan vain suojattuna tiivisteenä (bcrypt), eikä kukaan näe sitä selväkielisenä.",
           "Työtiedot, jotka itse syötät: projektit (nimi, osoite, pääurakoitsija, työnantaja, tunti- ja neliöhinnat), viikkoraportit, työrivit (päivä, tunnit, neliöt, kohteet, työkoodi) ja omat työkoodit.",
           "Tekniset tiedot: palvelimen lokit (IP-osoite, selaimen tiedot, aikaleimat ja pyydetyt osoitteet), joita syntyy jokaisesta palvelimelle tehdystä pyynnöstä.",
         ],
@@ -157,7 +157,7 @@ export const POLICY = {
         id: "data",
         title: "What data we process",
         items: [
-          "Account data: first name, last name, email address, phone number (optional) and password. The password is stored only as a secure hash (bcrypt), so nobody can read it.",
+          "Account data: first name, last name, email address, phone number (optional), role (e.g. employee or self-employed) and password. The password is stored only as a secure hash (bcrypt), so nobody can read it.",
           "Work data you enter yourself: projects (name, address, main contractor, employer, hourly and per-m² prices), weekly reports, work entries (day, hours, square metres, objects, work code) and your work codes.",
           "Technical data: server logs (IP address, browser details, timestamps and requested addresses), created for every request to the server.",
         ],

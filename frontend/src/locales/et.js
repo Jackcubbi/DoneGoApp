@@ -27,6 +27,8 @@ export default {
     rememberMe: "Mäleta mind 14 päeva",
   },
   register: {
+    role: "Sinu roll",
+    roleRequired: "Vali oma roll.",
     subtitle: "Loo oma konto",
     firstName: "Eesnimi",
     lastName: "Perekonnanimi",
@@ -277,7 +279,22 @@ export default {
     saved: "salvestatud",
     sent: "saadetud",
   },
+  roles: {
+    employee: { label: "Töötaja", hint: "Töötad tööandja juures palga eest" },
+    self_employed: { label: "FIE", hint: "Sul on oma registrikood ja esitad arved ise" },
+    light_entrepreneur: { label: "Kergettevõtja", hint: "Esitad arveid arveldusteenuse kaudu ilma oma registrikoodita" },
+    freelancer: { label: "Vabakutseline", hint: "Teed projekte mitmele kliendile" },
+    company: { label: "Ettevõte", hint: "Juhid ettevõtet ja selle objekte" },
+  },
+  roleDialog: {
+    title: "Mis on sinu roll?",
+    text: "Vali, kuidas sa töötad. Saad seda hiljem profiilis muuta.",
+    save: "Salvesta",
+    error: "Salvestamine ebaõnnestus. Proovi uuesti.",
+  },
   sheet: {
+    role: "Roll",
+    changeRole: "Muuda",
     createTitle: "Loo uus",
     newReportFor: "Uus aruanne projektile",
     noProjects: "Loo kõigepealt projekt.",

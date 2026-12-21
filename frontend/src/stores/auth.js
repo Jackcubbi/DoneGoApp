@@ -53,6 +53,11 @@ export const useAuthStore = defineStore("auth", {
       this.user = data;
     },
 
+    async updateMe(changes) {
+      const { data } = await api.patch("/me", changes);
+      this.user = data;
+    },
+
     logout() {
       this.token = null;
       this.user = null;

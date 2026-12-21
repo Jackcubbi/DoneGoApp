@@ -1,6 +1,11 @@
 <template>
   <AuthLayout :title="t('auth.registerTitle')" :subtitle="t('auth.registerText')">
     <form class="auth-form" @submit.prevent="handleRegister">
+      <fieldset class="field role-field">
+        <legend>{{ t("register.role") }} <span class="req">*</span></legend>
+        <RolePicker v-model="form.role" :label="t('register.role')" required />
+      </fieldset>
+
       <div class="fields fields--2-always">
         <div class="field">
           <label for="name">{{ t("register.firstName") }} <span class="req">*</span></label>
@@ -70,7 +75,7 @@
       <button
         type="submit"
         class="btn btn--primary btn--lg btn--block"
-        :disabled="loading"
+        :disabled="loading || !form.role"
       >
         <LoaderCircleIcon v-if="loading" :size="18" class="spin" />
         {{ loading ? t("register.submitting") : t("register.submit") }}
@@ -97,17 +102,22 @@ import { CircleAlertIcon, LoaderCircleIcon } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
 import AuthLayout from "../components/AuthLayout.vue";
 import PasswordField from "../components/PasswordField.vue";
+import RolePicker from "../components/RolePicker.vue";
 
 const { t } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
 
-const form = ref({ name: "", surname: "", email: "", phone: "", password: "" });
+const form = ref({ role: "", name: "", surname: "", email: "", phone: "", password: "" });
 const error = ref("");
 const loading = ref(false);
 
 async function handleRegister() {
   error.value = "";
+  if (!form.value.role) {
+    error.value = t("register.roleRequired");
+    return;
+  }
   loading.value = true;
   try {
     await auth.register(form.value);

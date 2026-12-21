@@ -27,6 +27,8 @@ export default {
     rememberMe: "Muista minut 14 päivää",
   },
   register: {
+    role: "Roolisi",
+    roleRequired: "Valitse roolisi.",
     subtitle: "Luo tilisi",
     firstName: "Etunimi",
     lastName: "Sukunimi",
@@ -286,7 +288,22 @@ export default {
     saved: "tallennettu",
     sent: "lähetetty",
   },
+  roles: {
+    employee: { label: "Työntekijä", hint: "Teet töitä työnantajalle palkalla" },
+    self_employed: { label: "Toiminimi", hint: "Sinulla on oma Y-tunnus ja laskutat itse" },
+    light_entrepreneur: { label: "Kevytyrittäjä", hint: "Laskutat laskutuspalvelun kautta ilman omaa Y-tunnusta" },
+    freelancer: { label: "Freelancer", hint: "Teet projekteja useille asiakkaille" },
+    company: { label: "Yritys", hint: "Johdat yritystä ja sen työmaita" },
+  },
+  roleDialog: {
+    title: "Mikä on roolisi?",
+    text: "Valitse, miten teet töitä. Voit vaihtaa sen myöhemmin profiilista.",
+    save: "Tallenna",
+    error: "Tallennus epäonnistui. Yritä uudelleen.",
+  },
   sheet: {
+    role: "Rooli",
+    changeRole: "Vaihda",
     createTitle: "Luo uusi",
     newReportFor: "Uusi raportti projektiin",
     noProjects: "Luo ensin projekti.",

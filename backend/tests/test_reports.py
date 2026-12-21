@@ -103,7 +103,7 @@ def test_reports_isolated_between_users(client, auth_headers):
     # Register and login a second user
     client.post(
         "/api/register",
-        json={"name": "Toinen", "surname": "Käyttäjä", "email": "toinen@example.com", "password": "salasana456"},
+        json={"name": "Toinen", "surname": "Käyttäjä", "email": "toinen@example.com", "password": "salasana456", "role": "employee"},
     )
     login2 = client.post(
         "/api/login",
@@ -119,7 +119,7 @@ def test_reports_isolated_between_users(client, auth_headers):
 def _second_user_headers(client):
     client.post(
         "/api/register",
-        json={"name": "Vieras", "surname": "Käyttäjä", "email": "vieras.reports@example.com", "password": "salasana789"},
+        json={"name": "Vieras", "surname": "Käyttäjä", "email": "vieras.reports@example.com", "password": "salasana789", "role": "employee"},
     )
     login = client.post("/api/login", json={"email": "vieras.reports@example.com", "password": "salasana789"})
     assert login.status_code == 200, login.text

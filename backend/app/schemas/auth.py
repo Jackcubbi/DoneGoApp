@@ -1,5 +1,7 @@
 from pydantic import BaseModel, EmailStr
 
+from app.schemas.user import UserRole
+
 
 class RegisterRequest(BaseModel):
     name: str
@@ -7,6 +9,7 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     phone: str | None = None
     password: str
+    role: UserRole
 
 
 class LoginRequest(BaseModel):

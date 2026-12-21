@@ -27,6 +27,8 @@ export default {
     rememberMe: "Atcerēties mani 14 dienas",
   },
   register: {
+    role: "Jūsu loma",
+    roleRequired: "Izvēlieties savu lomu.",
     subtitle: "Izveidojiet savu kontu",
     firstName: "Vārds",
     lastName: "Uzvārds",
@@ -285,7 +287,22 @@ export default {
     saved: "saglabāts",
     sent: "nosūtīts",
   },
+  roles: {
+    employee: { label: "Darbinieks", hint: "Strādājat pie darba devēja par algu" },
+    self_employed: { label: "Pašnodarbinātais", hint: "Jums ir savs uzņēmuma ID, un rēķinus izrakstāt paši" },
+    light_entrepreneur: { label: "Vieglais uzņēmējs", hint: "Rēķinus izrakstāt caur rēķinu servisu bez sava uzņēmuma ID" },
+    freelancer: { label: "Ārštata darbinieks", hint: "Veicat projektus vairākiem klientiem" },
+    company: { label: "Uzņēmums", hint: "Vadāt uzņēmumu un tā objektus" },
+  },
+  roleDialog: {
+    title: "Kāda ir jūsu loma?",
+    text: "Izvēlieties, kā strādājat. To var mainīt vēlāk profilā.",
+    save: "Saglabāt",
+    error: "Neizdevās saglabāt. Mēģiniet vēlreiz.",
+  },
   sheet: {
+    role: "Loma",
+    changeRole: "Mainīt",
     createTitle: "Izveidot",
     newReportFor: "Jauna atskaite projektam",
     noProjects: "Vispirms izveidojiet projektu.",

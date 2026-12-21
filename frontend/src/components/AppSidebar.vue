@@ -22,6 +22,14 @@
         <span class="sidebar__user-text">
           <strong>{{ auth.user.name }} {{ auth.user.surname }}</strong>
           <span>{{ auth.user.email }}</span>
+          <button
+            type="button"
+            class="sidebar__role"
+            :title="t('sheet.changeRole')"
+            @click="showRole = true"
+          >
+            {{ auth.user.role ? t(`roles.${auth.user.role}.label`) : t("sheet.role") }}
+          </button>
         </span>
       </div>
       <div class="sidebar__actions">
@@ -35,11 +43,12 @@
         </button>
       </div>
     </div>
+    <RoleDialog v-model="showRole" />
   </aside>
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import {
@@ -51,12 +60,14 @@ import { useAuthStore } from "../stores/auth";
 import { initials } from "../utils/format";
 import LangSwitch from "./LangSwitch.vue";
 import AppLogo from "./AppLogo.vue";
+import RoleDialog from "./RoleDialog.vue";
 
 defineEmits(["logout"]);
 
 const { t } = useI18n();
 const auth = useAuthStore();
 const route = useRoute();
+const showRole = ref(false);
 
 const userInitials = computed(() =>
   initials(`${auth.user?.name ?? ""} ${auth.user?.surname ?? ""}`),

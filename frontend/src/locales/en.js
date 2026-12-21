@@ -27,6 +27,8 @@ export default {
     rememberMe: "Remember me for 14 days",
   },
   register: {
+    role: "Your role",
+    roleRequired: "Choose your role.",
     subtitle: "Create your account",
     firstName: "First Name",
     lastName: "Last Name",
@@ -292,7 +294,22 @@ export default {
     updated: "Last updated: April 4, 2026",
     backHome: "← Back to Home",
   },
+  roles: {
+    employee: { label: "Employee", hint: "You work for an employer on a wage" },
+    self_employed: { label: "Self-employed", hint: "You have your own business ID and invoice yourself" },
+    light_entrepreneur: { label: "Light entrepreneur", hint: "You invoice through an invoicing service, without your own business ID" },
+    freelancer: { label: "Freelancer", hint: "You do projects for several clients" },
+    company: { label: "Company", hint: "You run a company and its sites" },
+  },
+  roleDialog: {
+    title: "What is your role?",
+    text: "Choose how you work. You can change it later in your profile.",
+    save: "Save",
+    error: "Saving failed. Try again.",
+  },
   sheet: {
+    role: "Role",
+    changeRole: "Change",
     createTitle: "Create new",
     newReportFor: "New report for project",
     noProjects: "Create a project first.",

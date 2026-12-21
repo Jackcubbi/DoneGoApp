@@ -61,6 +61,15 @@
             </span>
           </div>
 
+          <div v-if="auth.user" class="sheet__section">
+            <p class="sheet__label">{{ t("sheet.role") }}</p>
+            <button type="button" class="sheet-role" @click="changeRole">
+              <component :is="roleIcon(auth.user.role)" v-if="auth.user.role" :size="20" />
+              <span>{{ auth.user.role ? t(`roles.${auth.user.role}.label`) : "—" }}</span>
+              <span class="sheet-role__change">{{ t("sheet.changeRole") }}</span>
+            </button>
+          </div>
+
           <div class="sheet__section">
             <p class="sheet__label">{{ t("nav.language") }}</p>
             <button
@@ -89,6 +98,7 @@
       </div>
     </div>
   </Transition>
+  <RoleDialog v-model="showRole" />
 </template>
 
 <script setup>
@@ -98,6 +108,8 @@ import { useRouter } from "vue-router";
 import { FolderPlusIcon, FilePlusIcon, LogOutIcon } from "lucide-vue-next";
 import { useUiStore } from "../stores/ui";
 import { useAuthStore } from "../stores/auth";
+import { roleIcon } from "../constants/roles";
+import RoleDialog from "./RoleDialog.vue";
 import { useProjectsStore } from "../stores/projects";
 import { initials } from "../utils/format";
 import { LANGS, setLocale } from "../utils/languages";
@@ -110,6 +122,12 @@ const auth = useAuthStore();
 const projectsStore = useProjectsStore();
 const router = useRouter();
 const panel = ref(null);
+const showRole = ref(false);
+
+function changeRole() {
+  ui.close();
+  showRole.value = true;
+}
 
 const projects = computed(() => projectsStore.projects);
 const userInitials = computed(() =>
@@ -176,6 +194,34 @@ function logout() {
 .sheet-profile > span:last-child > span {
   color: #6b7682;
   font-size: 0.85rem;
+}
+
+.sheet-role {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid #e2e7ed;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  color: #111a21;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet-role svg {
+  color: #00b384;
+  flex-shrink: 0;
+}
+
+.sheet-role__change {
+  margin-left: auto;
+  color: #00b384;
+  font-size: 0.875rem;
 }
 
 .sheet:focus {

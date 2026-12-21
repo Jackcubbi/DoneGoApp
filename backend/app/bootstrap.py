@@ -16,6 +16,7 @@ _NEW_COLUMNS = [
     ("work_entries", "objects_fi", "VARCHAR"),
     ("projects", "hour_price", "REAL"),
     ("projects", "m2_price", "REAL"),
+    ("users", "role", "VARCHAR"),
 ]
 
 

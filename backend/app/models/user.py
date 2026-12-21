@@ -13,6 +13,8 @@ class User(Base):
     surname = Column(String, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     phone = Column(String, nullable=True)
+    # company | self_employed | light_entrepreneur | freelancer | employee
+    role = Column(String, nullable=True)
     password_hash = Column(String, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 

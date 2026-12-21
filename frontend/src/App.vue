@@ -18,6 +18,8 @@
         @confirm="handleLogout"
         @cancel="showLogout = false"
       />
+      <!-- Accounts made before roles existed pick one once -->
+      <RoleDialog :model-value="needsRole" required />
     </template>
 
     <!-- Public and guest pages -->
@@ -40,12 +42,14 @@ import AppSidebar from "./components/AppSidebar.vue";
 import AppTabBar from "./components/AppTabBar.vue";
 import AppSheets from "./components/AppSheets.vue";
 import ConfirmModal from "./components/ConfirmModal.vue";
+import RoleDialog from "./components/RoleDialog.vue";
 
 const { t } = useI18n();
 const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 const showLogout = ref(false);
+const needsRole = computed(() => !!auth.user && !auth.user.role);
 
 const inApp = computed(
   () => auth.isLoggedIn && !route.meta.public && !route.meta.guest,
