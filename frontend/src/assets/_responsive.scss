@@ -2,7 +2,7 @@
 
 // ============================================================
 // Responsive rules for the pages outside the redesign
-// (login/register, report view/edit). The redesigned screens
+// (older pages). The redesigned screens
 // handle their own breakpoints in _ui.scss and views/.
 // ============================================================
 
@@ -13,41 +13,6 @@
 
     &--full {
       padding: 0;
-    }
-  }
-
-  .report-view {
-    padding: 1rem 0.875rem;
-
-    &__actions {
-      flex-direction: column;
-
-      .btn {
-        width: 100%;
-        justify-content: center;
-      }
-    }
-  }
-
-  .report-edit {
-    padding: 1rem 0.875rem;
-
-    &__meta {
-      flex-direction: column;
-      gap: 0;
-
-      .form-group {
-        max-width: 100%;
-      }
-    }
-
-    &__actions {
-      flex-direction: column;
-
-      .btn {
-        width: 100%;
-        justify-content: center;
-      }
     }
   }
 
@@ -70,18 +35,6 @@
 
     &--full {
       padding: 0;
-    }
-  }
-
-  .report-edit {
-    padding: 1.375rem 1.25rem;
-
-    &__meta {
-      flex-wrap: wrap;
-    }
-
-    &__actions {
-      flex-wrap: wrap;
     }
   }
 

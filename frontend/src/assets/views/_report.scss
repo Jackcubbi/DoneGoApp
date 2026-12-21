@@ -4,12 +4,22 @@
 // ============================================================
 // Report View page (read-only)
 // ============================================================
+$desk: "(min-width: #{$bp-desktop})";
+$mob: "(max-width: #{$bp-desktop - 1px})";
+
+// Desktop: one white card. Mobile: no outer card; the day cards stand alone.
+%report-card {
+  @media #{$desk} {
+    background: $surface-card;
+    border-radius: $radius-lg;
+    padding: 1.75rem;
+    box-shadow: $shadow;
+    border: 1px solid $surface-border;
+  }
+}
+
 .report-view {
-  background: $surface-card;
-  border-radius: $radius-lg;
-  padding: 1.75rem;
-  box-shadow: $shadow;
-  border: 1px solid $surface-border;
+  @extend %report-card;
 
   &__header {
     margin-bottom: 1.5rem;
@@ -42,6 +52,23 @@
     gap: 0.625rem;
     margin-top: 1.25rem;
     flex-wrap: wrap;
+
+    @media #{$mob} {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+
+      .rview-send {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media #{$desk} {
+      .rview-send {
+        order: 3;
+      }
+    }
   }
 }
 
@@ -71,11 +98,7 @@
 }
 
 .report-edit {
-  background: $surface-card;
-  border-radius: $radius-lg;
-  padding: 1.75rem;
-  box-shadow: $shadow;
-  border: 1px solid $surface-border;
+  @extend %report-card;
 
   &__header {
     margin-bottom: 1.5rem;
@@ -86,26 +109,19 @@
   }
 
   &__meta {
-    display: flex;
-    gap: 1rem;
     margin-bottom: 1.5rem;
-    flex-wrap: wrap;
-    .form-group {
-      margin-bottom: 0;
-      max-width: 140px;
 
-      &:last-child {
-        max-width: 260px;
-        flex: 1;
-      }
+    @media #{$desk} {
+      max-width: 340px;
     }
   }
 
-  &__actions {
-    display: flex;
-    gap: 0.625rem;
-    margin-top: 1.25rem;
-    flex-wrap: wrap;
+  // Icon-only PDF / send buttons on mobile
+  .rbtn {
+    @media #{$mob} {
+      flex: 0 0 56px;
+      padding: 0;
+    }
   }
 }
 
@@ -170,5 +186,256 @@
       font-size: 0.75rem;
       color: $text-color-secondary;
     }
+  }
+}
+
+// ============================================================
+// Mobile report: title, totals, day cards
+// ============================================================
+.rtitle {
+  font-size: 2.1rem;
+  margin: 2px 0 4px;
+
+  small {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: $text-color-secondary;
+  }
+}
+
+.rdate {
+  color: $text-color-secondary;
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.rsum {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0 20px;
+  padding: 18px 20px;
+  border-radius: $radius-xl;
+  background: $ink;
+  color: $ink-text;
+  box-shadow: $shadow-lg;
+
+  > div + div {
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  strong {
+    display: block;
+    margin-top: 6px;
+    font-family: $font-display;
+    font-size: 2.3rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.03em;
+
+    small {
+      font-size: 1rem;
+      font-weight: 500;
+      color: $ink-muted;
+      margin-left: 4px;
+      letter-spacing: 0;
+    }
+  }
+
+  > div:first-child strong {
+    color: $primary-ink;
+  }
+}
+
+.rdays {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rday {
+  background: #fff;
+  border: 1px solid $surface-border;
+  border-radius: $radius-xl;
+  padding: 12px 14px;
+
+  &--open {
+    padding-bottom: 14px;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+  }
+
+  &__name {
+    flex: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+
+    strong {
+      font-size: 1rem;
+      color: $text-heading;
+    }
+
+    span {
+      font-size: 0.85rem;
+      color: $text-color-secondary;
+    }
+  }
+
+  &__total {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: $primary-light;
+    color: $text-heading;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  &__open,
+  &__add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: none;
+    color: $primary-hover;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  &__open {
+    padding: 8px 4px;
+  }
+
+  &__add {
+    margin-top: 10px;
+    padding: 6px 0;
+  }
+}
+
+.rentry {
+  position: relative;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed $surface-border;
+
+  .rday__head + & {
+    border-top: 0;
+    padding-top: 2px;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  &__remove {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: $danger-bg;
+    color: $danger;
+    cursor: pointer;
+  }
+
+  &--removable &__grid {
+    padding-right: 40px;
+  }
+}
+
+// Small labelled field inside a day card
+.rf {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
+
+  > span {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $text-color-secondary;
+  }
+
+  input,
+  select {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid $surface-border;
+    background: $surface-muted;
+    color: $text-heading;
+    font: inherit;
+    font-size: 1rem;
+    outline: none;
+
+    &:focus {
+      background: #fff;
+      border-color: $primary;
+      box-shadow: 0 0 0 4px rgba(0, 199, 147, 0.14);
+    }
+  }
+}
+
+// Read-only entry line (report view)
+.rline {
+  display: flex;
+  gap: 14px;
+  padding: 10px 0 2px;
+
+  & + & {
+    border-top: 1px dashed $surface-border;
+    margin-top: 8px;
+  }
+
+  &__nums {
+    flex: 0 0 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong {
+      font-size: 1rem;
+      color: $text-heading;
+    }
+
+    span {
+      font-size: 0.8rem;
+      color: $text-color-secondary;
+    }
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.9rem;
+    color: $text-color-secondary;
+  }
+
+  &__code {
+    color: $text-heading;
+    font-weight: 600;
   }
 }

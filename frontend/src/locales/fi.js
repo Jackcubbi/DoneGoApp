@@ -156,6 +156,11 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    eyebrow: "Viikkoraportti",
+    hoursTotal: "Tunnit yhteensä",
+    areaTotal: "m² yhteensä",
+    addWork: "Lisää työ",
+    emptyWeek: "Tällä viikolla ei ole merkintöjä.",
     titleNew: "Uusi raportti",
     titleEdit: "Muokkaa raporttia – Viikko {week} / {year}",
     titleView: "Viikkoraportti – Viikko {week} / {year}",

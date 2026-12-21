@@ -1,14 +1,19 @@
 <template>
   <div class="report-view">
-    <div class="report-view__header">
-      <RouterLink
-        v-if="project"
-        :to="`/projects/${project.id}`"
-        class="back-link"
-      >
+    <!-- Mobile top bar -->
+    <div class="topbar only-mobile">
+      <RouterLink :to="backTo" class="back-pill">
+        <ArrowLeftIcon :size="18" /> {{ backLabel }}
+      </RouterLink>
+      <span v-if="report" class="status" :class="`status--${report.status}`">
+        {{ t("status." + report.status) }}
+      </span>
+    </div>
+
+    <div class="report-view__header only-desktop">
+      <RouterLink :to="backTo" class="back-link">
         <ArrowLeftIcon />
-        {{ project.project_code ? `${project.project_code} – ` : ""
-        }}{{ project.name }}
+        {{ backLabel }}
       </RouterLink>
 
       <h1>
@@ -24,7 +29,24 @@
     <div v-if="loading" class="loading">{{ t("report.loading") }}</div>
 
     <template v-else-if="report">
-      <div class="report-view__meta">
+      <h1 class="rtitle only-mobile">
+        {{ t("report.week") }} {{ report.week_number }}
+        <small>/ {{ report.year }}</small>
+      </h1>
+      <p class="rdate only-mobile">{{ formatDate(report.created_at, locale) }}</p>
+
+      <div class="rsum only-mobile">
+        <div>
+          <span class="hero__label">{{ t("report.hoursTotal") }}</span>
+          <strong>{{ totalHours || 0 }}<small>h</small></strong>
+        </div>
+        <div>
+          <span class="hero__label">{{ t("report.areaTotal") }}</span>
+          <strong>{{ totalArea || 0 }}<small>m²</small></strong>
+        </div>
+      </div>
+
+      <div class="report-view__meta only-desktop">
         <span
           class="badge"
           :class="{
@@ -58,7 +80,37 @@
         </div>
       </div>
 
-      <div class="table-scroll">
+      <!-- Mobile: days with work -->
+      <div class="rdays only-mobile">
+        <section v-for="day in filledDays" :key="day" class="rday rday--open">
+          <header class="rday__head">
+            <div class="rday__name">
+              <strong>{{ t("report.days." + day) }}</strong>
+              <span>{{ weekDates[day] }}</span>
+            </div>
+            <span v-if="dayHours(day)" class="rday__total">{{ dayHours(day) }} h</span>
+          </header>
+          <div
+            v-for="(entry, i) in groupedEntries[day].filter((e) => !isBlank(e))"
+            :key="entry.id ?? i"
+            class="rline"
+          >
+            <div class="rline__nums">
+              <strong>{{ entry.hours || "–" }} h</strong>
+              <span v-if="entry.area">{{ entry.area }} m²</span>
+            </div>
+            <div class="rline__text">
+              <span v-if="entry.work_code" class="rline__code">
+                {{ workCodeLabel(entry.work_code) }}
+              </span>
+              <span v-if="entry.objects">{{ entry.objects }}</span>
+            </div>
+          </div>
+        </section>
+        <p v-if="!filledDays.length" class="empty">{{ t("report.emptyWeek") }}</p>
+      </div>
+
+      <div class="table-scroll only-desktop">
         <table class="report-table">
           <colgroup>
             <col style="width: 100px" />
@@ -119,19 +171,13 @@
       </div>
 
       <div class="report-view__actions">
-        <RouterLink :to="`/reports/${report.id}/edit`" class="btn btn--outline">
-          <PencilIcon :size="15" /> {{ t("report.edit") }}
-        </RouterLink>
-        <button class="btn btn--outline" @click="handleDownloadPdf">
-          <FileDownIcon :size="15" /> {{ t("report.downloadPdf") }}
-        </button>
         <button
-          class="btn btn--primary"
+          class="btn btn--primary btn--lg rview-send"
           :disabled="sending"
           @click="sendConfirmOpen = true"
         >
-          <LoaderIcon v-if="sending" :size="15" class="spin" />
-          <SendIcon v-else :size="15" />
+          <LoaderIcon v-if="sending" :size="18" class="spin" />
+          <SendIcon v-else :size="18" />
           {{
             sending
               ? t("report.sending")
@@ -139,6 +185,12 @@
                 ? t("report.sendAgain")
                 : t("report.sendWhatsApp")
           }}
+        </button>
+        <RouterLink :to="`/reports/${report.id}/edit`" class="btn btn--outline btn--lg">
+          <PencilIcon :size="18" /> {{ t("report.edit") }}
+        </RouterLink>
+        <button class="btn btn--outline btn--lg" @click="handleDownloadPdf">
+          <FileDownIcon :size="18" /> {{ t("report.downloadPdf") }}
         </button>
       </div>
 
@@ -245,6 +297,28 @@ const totalArea = computed(() => {
   return sum === 0 ? "" : String(sum);
 });
 
+const backTo = computed(() =>
+  project.value ? `/projects/${project.value.id}` : "/dashboard",
+);
+const backLabel = computed(() =>
+  project.value
+    ? `${project.value.project_code ? project.value.project_code + " – " : ""}${project.value.name}`
+    : t("report.backToDashboard"),
+);
+
+const isBlank = (e) =>
+  !e.hours && !e.area && !e.objects && !e.description && !e.work_code;
+const filledDays = computed(() =>
+  DAYS.filter((d) => groupedEntries.value[d].some((e) => !isBlank(e))),
+);
+function dayHours(day) {
+  const sum = groupedEntries.value[day].reduce((acc, e) => {
+    const v = parseFloat(e.hours);
+    return acc + (isNaN(v) ? 0 : v);
+  }, 0);
+  return sum || "";
+}
+
 function workCodeLabel(code) {
   if (!code) return "–";
   const wc = workCodes.value.find((w) => w.code === code);
@@ -256,7 +330,7 @@ function handleDownloadPdf() {
   store
     .downloadPdf(reportId.value, report.value.week_number, report.value.year)
     .catch(() => {
-      alert("PDF-tiedoston lataaminen epäonnistui.");
+      sendError.value = t("report.errorPdf");
     });
 }
 

@@ -156,6 +156,11 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    eyebrow: "Weekly report",
+    hoursTotal: "Total hours",
+    areaTotal: "Total m²",
+    addWork: "Add work",
+    emptyWeek: "No entries this week.",
     titleNew: "New Report",
     titleEdit: "Edit Report – Week {week} / {year}",
     titleView: "Weekly Report – Week {week} / {year}",

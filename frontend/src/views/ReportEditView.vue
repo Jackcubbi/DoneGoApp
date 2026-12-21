@@ -1,18 +1,17 @@
 <template>
   <div class="report-edit">
-    <div class="report-edit__header">
-      <RouterLink
-        v-if="project"
-        :to="`/projects/${project.id}`"
-        class="back-link"
-      >
-        <ArrowLeftIcon />
-        {{ project.project_code ? `${project.project_code} – ` : ""
-        }}{{ project.name }}
+    <!-- Mobile top bar -->
+    <div class="topbar only-mobile">
+      <RouterLink :to="backTo" class="back-pill">
+        <ArrowLeftIcon :size="18" /> {{ backLabel }}
       </RouterLink>
-      <RouterLink v-else to="/dashboard" class="back-link">
+      <span class="eyebrow">{{ t("report.eyebrow") }}</span>
+    </div>
+
+    <div class="report-edit__header only-desktop">
+      <RouterLink :to="backTo" class="back-link">
         <ArrowLeftIcon />
-        <p>{{ t("report.backToDashboard") }}</p>
+        {{ backLabel }}
       </RouterLink>
       <h1>
         {{
@@ -23,23 +22,123 @@
       </h1>
     </div>
 
-    <div class="report-edit__meta">
-      <div class="form-group">
-        <label>{{ t("report.week") }} </label>
+    <h1 class="rtitle only-mobile">
+      {{ t("report.week") }} {{ form.week_number }}
+      <small>/ {{ form.year }}</small>
+    </h1>
+
+    <!-- Mobile: week totals -->
+    <div class="rsum only-mobile">
+      <div>
+        <span class="hero__label">{{ t("report.hoursTotal") }}</span>
+        <strong>{{ totalHours || 0 }}<small>h</small></strong>
+      </div>
+      <div>
+        <span class="hero__label">{{ t("report.areaTotal") }}</span>
+        <strong>{{ totalArea || 0 }}<small>m²</small></strong>
+      </div>
+    </div>
+
+    <div class="fields fields--2-always report-edit__meta">
+      <div class="field">
+        <label for="re-week">{{ t("report.week") }}</label>
         <input
+          id="re-week"
           v-model.number="form.week_number"
           type="number"
           min="1"
           max="53"
         />
       </div>
-      <div class="form-group">
-        <label>{{ t("report.year") }}</label>
-        <input v-model.number="form.year" type="number" min="2020" max="2100" />
+      <div class="field">
+        <label for="re-year">{{ t("report.year") }}</label>
+        <input
+          id="re-year"
+          v-model.number="form.year"
+          type="number"
+          min="2020"
+          max="2100"
+        />
       </div>
     </div>
 
-    <div class="table-scroll">
+    <!-- Mobile: one card per day -->
+    <div class="rdays only-mobile">
+      <section
+        v-for="day in DAYS"
+        :key="day"
+        class="rday"
+        :class="{ 'rday--open': isDayOpen(day) }"
+      >
+        <header class="rday__head">
+          <div class="rday__name">
+            <strong>{{ t("report.days." + day) }}</strong>
+            <span>{{ weekDates[day] }}</span>
+          </div>
+          <span v-if="dayHours(day)" class="rday__total">
+            {{ dayHours(day) }} h
+          </span>
+          <button
+            v-if="!isDayOpen(day)"
+            type="button"
+            class="rday__open"
+            @click="openDays.add(day)"
+          >
+            <PlusIcon :size="16" /> {{ t("report.addWork") }}
+          </button>
+        </header>
+
+        <template v-if="isDayOpen(day)">
+          <div
+            v-for="{ entry, idx } in groupedEntries[day]"
+            :key="idx"
+            class="rentry"
+            :class="{ 'rentry--removable': groupedEntries[day].length > 1 }"
+          >
+            <div class="rentry__grid">
+              <label class="rf">
+                <span>{{ t("report.hoursCol") }}</span>
+                <input v-model="entry.hours" type="text" />
+              </label>
+              <label class="rf">
+                <span>{{ t("report.areaCol") }}</span>
+                <input v-model="entry.area" type="text" />
+              </label>
+              <label class="rf rf--wide">
+                <span>{{ t("report.areaLabel") }}</span>
+                <input v-model="entry.objects" type="text" />
+              </label>
+              <label class="rf rf--wide">
+                <span>{{ t("report.workPhase") }}</span>
+                <select v-model.number="entry.work_code">
+                  <option :value="null">–</option>
+                  <option v-for="wc in workCodes" :key="wc.id" :value="wc.code">
+                    {{ wc.code }} – {{ wc.description }}
+                  </option>
+                </select>
+              </label>
+            </div>
+            <button
+              v-if="groupedEntries[day].length > 1"
+              type="button"
+              class="rentry__remove"
+              :aria-label="t('report.deleteRow')"
+              @click="
+                pendingDeleteIdx = idx;
+                showDeleteRowModal = true;
+              "
+            >
+              <Trash2Icon :size="16" />
+            </button>
+          </div>
+          <button type="button" class="rday__add" @click="addRowForDay(day)">
+            <PlusIcon :size="16" /> {{ t("report.addRow") }}
+          </button>
+        </template>
+      </section>
+    </div>
+
+    <div class="table-scroll only-desktop">
       <table class="report-table">
         <colgroup>
           <col style="width: 110px" />
@@ -81,7 +180,6 @@
                   v-model="entry.hours"
                   type="text"
                   class="input-sm"
-                  placeholder="8"
                 />
               </td>
               <td>
@@ -156,26 +254,35 @@
     <p v-if="error" class="error-msg">{{ error }}</p>
     <p v-if="successMsg" class="success-msg">{{ successMsg }}</p>
 
-    <div class="report-edit__actions">
+    <div class="action-bar report-edit__actions">
       <button
-        class="btn btn--outline"
-        :disabled="saving"
-        @click="showSaveModal = true"
+        v-if="!isNew"
+        class="btn btn--outline btn--lg rbtn"
+        :aria-label="t('report.downloadPdf')"
+        @click="handleDownloadPdf"
       >
-        <SaveIcon :size="15" />
-        {{ saving ? t("report.saving") : t("report.save") }}
-      </button>
-      <button v-if="!isNew" class="btn btn--outline" @click="handleDownloadPdf">
-        <FileDownIcon :size="15" /> {{ t("report.downloadPdf") }}
+        <FileDownIcon :size="18" />
+        <span class="only-desktop">{{ t("report.downloadPdf") }}</span>
       </button>
       <button
         v-if="!isNew"
-        class="btn btn--primary"
+        class="btn btn--outline btn--lg rbtn"
+        :aria-label="t('report.send')"
         :disabled="sending"
         @click="showSendModal = true"
       >
-        <SendIcon :size="15" />
-        {{ sending ? t("report.sending") : t("report.send") }}
+        <SendIcon :size="18" />
+        <span class="only-desktop">
+          {{ sending ? t("report.sending") : t("report.send") }}
+        </span>
+      </button>
+      <button
+        class="btn btn--primary btn--lg"
+        :disabled="saving"
+        @click="showSaveModal = true"
+      >
+        <SaveIcon :size="18" />
+        {{ saving ? t("report.saving") : t("report.save") }}
       </button>
     </div>
   </div>
@@ -220,7 +327,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   SaveIcon,
@@ -229,6 +336,7 @@ import {
   ArrowLeftIcon,
   PlusIcon,
   XIcon,
+  Trash2Icon,
 } from "lucide-vue-next";
 import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import { useReportsStore } from "../stores/reports";
@@ -309,6 +417,33 @@ const groupedEntries = computed(() => {
   return map;
 });
 
+// Back link: the report's project, or the dashboard
+const backTo = computed(() =>
+  project.value ? `/projects/${project.value.id}` : "/dashboard",
+);
+const backLabel = computed(() =>
+  project.value
+    ? `${project.value.project_code ? project.value.project_code + " – " : ""}${project.value.name}`
+    : t("report.backToDashboard"),
+);
+
+const isBlank = (e) =>
+  !e.hours && !e.area && !e.objects && !e.description && !e.work_code;
+
+// Mobile: days with work are open; empty days fold until tapped
+const openDays = reactive(new Set());
+function isDayOpen(day) {
+  return openDays.has(day);
+}
+
+function dayHours(day) {
+  const sum = groupedEntries.value[day].reduce((acc, { entry }) => {
+    const v = parseFloat(entry.hours);
+    return acc + (isNaN(v) ? 0 : v);
+  }, 0);
+  return sum || "";
+}
+
 function addRowForDay(day) {
   form.value.entries.push({
     day,
@@ -350,9 +485,7 @@ const showDeleteRowModal = ref(false);
 const pendingDeleteIdx = ref(null);
 
 function isFormDirty() {
-  return form.value.entries.some(
-    (e) => e.hours || e.work_code || e.area || e.objects || e.description,
-  );
+  return form.value.entries.some((e) => !isBlank(e));
 }
 
 onBeforeRouteLeave(async () => {
@@ -414,6 +547,7 @@ onMounted(async () => {
           ];
     });
   }
+  form.value.entries.forEach((e) => !isBlank(e) && openDays.add(e.day));
 });
 
 async function handleSave() {

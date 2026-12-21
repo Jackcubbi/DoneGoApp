@@ -44,12 +44,12 @@ const routes = [
   {
     path: "/reports/new",
     component: () => import("../views/ReportEditView.vue"),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, hideTabbar: true },
   },
   {
     path: "/reports/:id/edit",
     component: () => import("../views/ReportEditView.vue"),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, hideTabbar: true },
   },
   {
     path: "/workcodes",

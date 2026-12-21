@@ -156,6 +156,11 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    eyebrow: "Nädalaaruanne",
+    hoursTotal: "Tunde kokku",
+    areaTotal: "m² kokku",
+    addWork: "Lisa töö",
+    emptyWeek: "Sel nädalal sissekandeid pole.",
     titleNew: "Uus aruanne",
     titleEdit: "Muuda aruannet – Nädal {week} / {year}",
     titleView: "Nädalaaruanne – Nädal {week} / {year}",

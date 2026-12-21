@@ -156,6 +156,11 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    eyebrow: "Недельный отчёт",
+    hoursTotal: "Всего часов",
+    areaTotal: "Всего м²",
+    addWork: "Добавить",
+    emptyWeek: "На этой неделе нет записей.",
     titleNew: "Новый отчёт",
     titleEdit: "Изменить отчёт – Неделя {week} / {year}",
     titleView: "Еженедельный отчёт – Неделя {week} / {year}",

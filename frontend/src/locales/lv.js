@@ -156,6 +156,11 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    eyebrow: "Nedēļas atskaite",
+    hoursTotal: "Stundas kopā",
+    areaTotal: "m² kopā",
+    addWork: "Pievienot darbu",
+    emptyWeek: "Šonedēļ nav ierakstu.",
     titleNew: "Jauna atskaite",
     titleEdit: "Rediģēt atskaiti – Nedēļa {week} / {year}",
     titleView: "Iknedēļas atskaite – Nedēļa {week} / {year}",
