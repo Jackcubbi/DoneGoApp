@@ -182,33 +182,15 @@
 // ── Screenshot area ──────────────────────────────────────────
 .guide-screenshot {
   &__img {
-    width: 100%;
-    border-radius: $radius;
-    border: 1px solid $surface-border;
-    box-shadow: $shadow-sm;
     display: block;
-  }
-
-  &__placeholder {
     width: 100%;
-    aspect-ratio: 9 / 16;
-    max-height: 320px;
-    border: 2px dashed $surface-border;
-    border-radius: $radius;
+    max-width: 260px;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 22px;
+    border: 6px solid $ink;
+    box-shadow: $shadow-md;
     background: $surface-ground;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    color: $text-color-secondary;
-    font-size: 0.8rem;
-    text-align: center;
-    padding: 1rem;
-
-    svg {
-      opacity: 0.4;
-    }
   }
 }
 

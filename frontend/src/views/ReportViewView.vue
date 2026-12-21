@@ -34,7 +34,7 @@
           }"
           >{{ t("status." + report.status) }}</span
         >
-        <span class="text-muted">{{ formatDate(report.created_at) }}</span>
+        <span class="text-muted">{{ formatDate(report.created_at, locale) }}</span>
       </div>
 
       <div v-if="project" class="project-meta-card">
@@ -173,11 +173,12 @@ import {
   LoaderIcon,
 } from "lucide-vue-next";
 import ConfirmModal from "../components/ConfirmModal.vue";
+import { formatDate } from "../utils/format";
 import { useRoute } from "vue-router";
 import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const store = useReportsStore();
 const projectsStore = useProjectsStore();
@@ -249,14 +250,6 @@ function workCodeLabel(code) {
   const wc = workCodes.value.find((w) => w.code === code);
   if (!wc) return String(code);
   return `${wc.code} – ${wc.description}`;
-}
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString("fi-FI", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 function handleDownloadPdf() {

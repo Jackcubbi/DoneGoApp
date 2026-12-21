@@ -59,15 +59,13 @@
 
             <div class="guide-screenshot">
               <img
-                v-if="step.img"
-                :src="step.img"
-                :alt="step.title"
+                :src="`/images/guide/${lang}-${SHOTS[step.number - 1]}.webp`"
+                :alt="step.imgLabel"
                 class="guide-screenshot__img"
+                width="390"
+                height="844"
+                loading="lazy"
               />
-              <div v-else class="guide-screenshot__placeholder">
-                <CameraIcon :size="28" />
-                <span>{{ step.imgLabel }}</span>
-              </div>
             </div>
           </div>
         </div>
@@ -100,7 +98,10 @@
 
 <script setup>
 import { ref } from "vue";
-import { ArrowLeftIcon, CameraIcon } from "lucide-vue-next";
+import { ArrowLeftIcon } from "lucide-vue-next";
+
+// Phone screenshots in public/images/guide/<lang>-<name>.webp, one per step
+const SHOTS = ["install", "register", "login", "project", "report-edit", "report-view", "workcodes", "stats"];
 
 // Default to app locale if set, fallback to 'en'
 const saved = localStorage.getItem("locale") || "en";
