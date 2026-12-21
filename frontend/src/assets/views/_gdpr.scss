@@ -1,139 +1,247 @@
 @use "../variables" as *;
 
 // ============================================================
-// GDPR / Privacy Policy page
+// Privacy policy page (uses the landing page's .lp nav and footer)
 // ============================================================
+$desk: "(min-width: #{$bp-desktop})";
 
-.gdpr-page {
-  min-height: 100vh;
-  background: $surface-ground;
-  padding: 2rem 1.5rem 4rem;
-  display: flex;
-  justify-content: center;
+.pp__wrap {
+  padding-top: 24px;
+  padding-bottom: 64px;
+
+  @media #{$desk} {
+    padding-top: 36px;
+    padding-bottom: 96px;
+  }
 }
 
-.gdpr-card {
-  background: $surface-card;
-  border: 1px solid $surface-border;
-  border-radius: $radius-lg;
-  box-shadow: $shadow-lg;
-  padding: 2.5rem 2.25rem;
-  width: 100%;
-  max-width: 780px;
-  height: fit-content;
+.pp__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: $text-color-secondary;
+  text-decoration: none;
+  margin-bottom: 20px;
 
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 1.25rem;
-    font-size: 1rem;
-    font-weight: 500;
-    color: $text-color;
-    transition: color 0.15s;
+  &:hover {
+    color: $primary-ink;
+  }
+}
+
+.pp__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.pp__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: $radius-lg;
+  background: $primary-light;
+  color: $primary-ink;
+}
+
+.pp__title {
+  font-family: $font-display;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: $text-heading;
+
+  @media #{$desk} {
+    font-size: 2.25rem;
+  }
+}
+
+.pp__updated {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: $text-color-secondary;
+}
+
+.pp__langs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: $surface-muted;
+  margin-bottom: 12px;
+}
+
+.pp__lang {
+  border: 0;
+  background: transparent;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: $text-color-secondary;
+  cursor: pointer;
+
+  &--active {
+    background: $surface-card;
+    color: $text-heading;
+    box-shadow: $shadow-sm;
+  }
+}
+
+.pp__note {
+  font-size: 0.875rem;
+  color: $text-color-secondary;
+  margin-bottom: 12px;
+}
+
+.pp__grid {
+  display: grid;
+  gap: 32px;
+  margin-top: 12px;
+
+  @media #{$desk} {
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.pp__toc {
+  position: sticky;
+  top: 96px;
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: toc;
+  }
+
+  li {
+    counter-increment: toc;
+  }
+
+  a {
+    display: flex;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: $radius;
+    font-size: 0.875rem;
+    color: $text-color-secondary;
     text-decoration: none;
 
-    svg {
-      flex-shrink: 0;
+    &::before {
+      content: counter(toc) ".";
+      min-width: 1.4em;
+      color: $text-color-secondary;
     }
+
     &:hover {
-      color: $primary;
+      background: $surface-card;
+      color: $text-heading;
     }
   }
 }
 
-.gdpr-card__title {
-  font-size: 1.75rem;
-  font-weight: 800;
-  margin-bottom: 0.25rem;
-  color: $text-color;
-}
-
-.gdpr-card__updated {
-  font-size: 0.8rem;
+.pp__toc-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: $text-color-secondary;
-  margin-bottom: 2rem;
+  margin: 0 0 8px 10px;
 }
 
-.gdpr-section {
-  margin-bottom: 2rem;
-  border-bottom: 1px solid $surface-border;
-  padding-bottom: 2rem;
+.pp__card {
+  background: $surface-card;
+  border: 1px solid $surface-border;
+  border-radius: $radius-xl;
+  box-shadow: $shadow-sm;
+  padding: 24px 20px;
+  max-width: 820px;
 
-  &:last-of-type {
-    border-bottom: none;
-    margin-bottom: 0;
+  @media #{$desk} {
+    padding: 40px 44px;
+  }
+}
+
+.pp__intro {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: $text-color;
+  padding-bottom: 24px;
+  border-bottom: 1px solid $surface-border;
+}
+
+.pp__section {
+  padding: 24px 0;
+  border-bottom: 1px solid $surface-border;
+  scroll-margin-top: 88px;
+
+  &:last-child {
+    border-bottom: 0;
     padding-bottom: 0;
   }
 
   h2 {
-    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: $font-display;
+    font-size: 1.15rem;
     font-weight: 700;
-    margin-bottom: 0.6rem;
-    color: $text-color;
+    color: $text-heading;
+    margin-bottom: 10px;
   }
 
   p,
   li {
-    font-size: 0.9rem;
-    line-height: 1.75;
+    font-size: 0.95rem;
+    line-height: 1.7;
     color: $text-color;
   }
 
-  ul {
-    padding-left: 1.25rem;
-    margin-top: 0.4rem;
+  p + p,
+  ul + p,
+  p + ul {
+    margin-top: 10px;
+  }
 
-    li {
-      margin-bottom: 0.3rem;
-    }
+  ul {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  li + li {
+    margin-top: 6px;
   }
 
   a {
-    color: $primary;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-
-  code {
-    background: $surface-hover;
-    border-radius: 4px;
-    padding: 1px 5px;
-    font-size: 0.85em;
-  }
-}
-
-.gdpr-footer {
-  margin-top: 2.5rem;
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-
-  .btn {
-    flex: 1;
-    min-width: 140px;
-    text-align: center;
-    padding: 0.75rem 1.5rem;
-    border-radius: $radius-lg;
-    text-decoration: none;
-    font-size: 0.9rem;
+    color: $primary-ink;
     font-weight: 600;
   }
 }
 
-@media (max-width: 480px) {
-  .gdpr-card {
-    padding: 1.5rem 1.25rem;
-  }
+.pp__num {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: $primary-light;
+  color: $primary-ink;
+  font-size: 0.85rem;
+}
 
-  .gdpr-footer {
-    flex-direction: column;
-
-    .btn {
-      width: 100%;
-    }
-  }
+.pp__missing {
+  background: $warn-bg;
+  color: $warn;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
 }

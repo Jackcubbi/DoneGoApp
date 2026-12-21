@@ -305,6 +305,11 @@ export default {
     showPassword: "Show password",
     hidePassword: "Hide password",
     previewLabel: "Hours this week",
+    privacyNote: "Your data is processed as described in our",
+    privacyLink: "privacy policy",
+  },
+  privacy: {
+    langNote: "The privacy policy is available in Finnish and English.",
   },
   landing: {
     navFeatures: "Features",

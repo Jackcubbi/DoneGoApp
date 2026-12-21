@@ -165,7 +165,7 @@
           <RouterLink to="/privacy">{{ t("landing.footerPrivacy") }}</RouterLink>
           <RouterLink to="/login">{{ t("landing.signIn") }}</RouterLink>
         </nav>
-        <p class="lp-footer__copy">&copy; {{ year }} DoneGo · Rostsin Dev</p>
+        <p class="lp-footer__copy">&copy; {{ year }} DoneGo · {{ COMPANY.name }}</p>
       </div>
     </footer>
   </div>
@@ -189,6 +189,7 @@ import {
 } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
 import AppLogo from "../components/AppLogo.vue";
+import { COMPANY } from "../content/privacy";
 import LangSwitch from "../components/LangSwitch.vue";
 import { formatMoney, isoWeek } from "../utils/format";
 

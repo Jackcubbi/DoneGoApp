@@ -298,6 +298,11 @@ export default {
     showPassword: "Показать пароль",
     hidePassword: "Скрыть пароль",
     previewLabel: "Часы за эту неделю",
+    privacyNote: "Ваши данные обрабатываются согласно",
+    privacyLink: "политике конфиденциальности",
+  },
+  privacy: {
+    langNote: "Политика конфиденциальности доступна на финском и английском языках.",
   },
   landing: {
     navFeatures: "Возможности",

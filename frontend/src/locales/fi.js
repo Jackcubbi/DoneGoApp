@@ -299,6 +299,11 @@ export default {
     showPassword: "Näytä salasana",
     hidePassword: "Piilota salasana",
     previewLabel: "Tunnit tällä viikolla",
+    privacyNote: "Tietojasi käsitellään",
+    privacyLink: "tietosuojaselosteen mukaisesti",
+  },
+  privacy: {
+    langNote: "Tietosuojaseloste on saatavilla suomeksi ja englanniksi.",
   },
   landing: {
     navFeatures: "Ominaisuudet",

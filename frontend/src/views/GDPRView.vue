@@ -1,129 +1,153 @@
 <template>
-  <div class="gdpr-page">
-
-    <div class="gdpr-card">
-      <h1 class="gdpr-card__title">Privacy Policy</h1>
-      <p class="gdpr-card__updated">Last updated: April 4, 2026</p>
-
-      <section class="gdpr-section">
-        <h2>1. Who We Are</h2>
-        <p>
-          DoneGo is a work tracking and reporting application developed by
-          <strong>Rostsin Dev</strong>. This policy explains how we collect,
-          store, and use your personal data when you use the DoneGo application
-          at <a href="https://donego.rostsin.com">donego.rostsin.com</a>.
-        </p>
-      </section>
-
-      <section class="gdpr-section">
-        <h2>2. Data We Collect</h2>
-        <ul>
-          <li>
-            <strong>Account data:</strong> your first name, last name, email
-            address, and optional phone number provided at registration.
-          </li>
-          <li>
-            <strong>Work data:</strong> projects, work entries (hours, area,
-            work codes), and weekly reports you create inside the app.
-          </li>
-          <li>
-            <strong>Technical data:</strong> standard server logs (IP address,
-            browser type, timestamps) retained for up to 30 days for security
-            purposes.
-          </li>
-        </ul>
-      </section>
-
-      <section class="gdpr-section">
-        <h2>3. How We Use Your Data</h2>
-        <ul>
-          <li>To provide and operate the DoneGo service.</li>
-          <li>To generate PDF weekly reports from your work entries.</li>
-          <li>To authenticate your identity and keep your account secure.</li>
-          <li>We do <strong>not</strong> sell your data to third parties.</li>
-          <li>We do <strong>not</strong> use your data for advertising.</li>
-        </ul>
-      </section>
-
-      <section class="gdpr-section">
-        <h2>4. Data Storage & Security</h2>
-        <p>
-          Your data is stored on servers within the European Union. We use
-          industry-standard encryption (HTTPS/TLS) for all data in transit.
-          Passwords are stored as salted cryptographic hashes and are never
-          readable by staff.
-        </p>
-      </section>
-
-      <section class="gdpr-section">
-        <h2>5. Your Rights (GDPR)</h2>
-        <p>
-          Under the EU General Data Protection Regulation (GDPR) you have the
-          right to:
-        </p>
-        <ul>
-          <li><strong>Access</strong> the personal data we hold about you.</li>
-          <li><strong>Correct</strong> inaccurate data.</li>
-          <li><strong>Delete</strong> your account and all associated data.</li>
-          <li><strong>Export</strong> your data in a portable format.</li>
-          <li>
-            <strong>Object</strong> to or restrict processing of your data.
-          </li>
-        </ul>
-        <p>
-          To exercise any of these rights, contact us at
-          <a href="mailto:support@rostsin.com.">support@rostsin.com.</a>. We
-          will respond within 30 days.
-        </p>
-      </section>
-
-      <section class="gdpr-section">
-        <h2>6. Cookies</h2>
-        <p>
-          DoneGo does not use third-party tracking cookies. We store a session
-          token in your browser's <code>localStorage</code> solely to keep you
-          logged in. This is strictly necessary for the app to function.
-        </p>
-      </section>
-
-      <section class="gdpr-section">
-        <h2>7. Data Retention</h2>
-        <p>
-          We retain your account and work data for as long as your account is
-          active. If you request deletion, all personal data is permanently
-          removed within 14 days.
-        </p>
-      </section>
-
-      <section class="gdpr-section">
-        <h2>8. Changes to This Policy</h2>
-        <p>
-          We may update this policy occasionally. Material changes will be
-          communicated via the application. Continued use after notification
-          constitutes acceptance.
-        </p>
-      </section>
-
-      <section class="gdpr-section">
-        <h2>9. Contact</h2>
-        <p>
-          Questions or complaints? Contact us at
-          <a href="mailto:support@rostsin.com.">support@rostsin.com.</a>.
-        </p>
-      </section>
-
-      <div class="gdpr-footer">
-        <RouterLink to="/" class="btn btn--outline"
-          ><ArrowLeftIcon :size="18" /> Back to Home</RouterLink
-        >
-        <RouterLink to="/register" class="btn btn--primary"
-          >Create Account</RouterLink
-        >
+  <div class="lp pp">
+    <header class="lp-nav">
+      <div class="lp-wrap lp-nav__inner">
+        <RouterLink to="/" class="lp-nav__logo" aria-label="DoneGo App">
+          <AppLogo :height="46" />
+        </RouterLink>
+        <div class="lp-nav__end">
+          <LangSwitch />
+          <RouterLink
+            :to="signedIn ? '/dashboard' : '/login'"
+            class="btn btn--outline lp-nav__signin"
+          >
+            {{ signedIn ? t("landing.openApp") : t("landing.signIn") }}
+          </RouterLink>
+        </div>
       </div>
-    </div>
+    </header>
+
+    <main class="lp-wrap pp__wrap">
+      <RouterLink to="/" class="pp__back">
+        <ArrowLeftIcon :size="18" /> {{ t("auth.backHome") }}
+      </RouterLink>
+
+      <div class="pp__head">
+        <span class="pp__icon"><ShieldCheckIcon :size="24" /></span>
+        <div>
+          <h1 class="pp__title">{{ doc.title }}</h1>
+          <p class="pp__updated">{{ doc.updated }}: {{ updatedText }}</p>
+        </div>
+      </div>
+
+      <div class="pp__langs" role="tablist" :aria-label="t('nav.language')">
+        <button
+          v-for="code in ['fi', 'en']"
+          :key="code"
+          type="button"
+          role="tab"
+          class="pp__lang"
+          :class="{ 'pp__lang--active': lang === code }"
+          :aria-selected="lang === code"
+          @click="lang = code"
+        >
+          {{ code === "fi" ? "Suomi" : "English" }}
+        </button>
+      </div>
+      <p v-if="!['fi', 'en'].includes(locale)" class="pp__note">
+        {{ t("privacy.langNote") }}
+      </p>
+
+      <div class="pp__grid">
+        <nav class="pp__toc only-desktop" :aria-label="doc.toc">
+          <p class="pp__toc-title">{{ doc.toc }}</p>
+          <ol>
+            <li v-for="s in doc.sections" :key="s.id">
+              <a :href="`#${s.id}`">{{ s.title }}</a>
+            </li>
+          </ol>
+        </nav>
+
+        <article class="pp__card" :lang="lang">
+          <p class="pp__intro">{{ doc.intro }}</p>
+
+          <section
+            v-for="(s, i) in doc.sections"
+            :id="s.id"
+            :key="s.id"
+            class="pp__section"
+          >
+            <h2><span class="pp__num">{{ i + 1 }}</span>{{ s.title }}</h2>
+            <p v-for="(p, j) in s.paragraphs" :key="'p' + j">
+              <template v-for="(part, k) in fill(p)" :key="k">
+                <PolicyPart :part="part" :missing="doc.missing" />
+              </template>
+            </p>
+            <ul v-if="s.items">
+              <li v-for="(item, j) in s.items" :key="'i' + j">
+                <template v-for="(part, k) in fill(item)" :key="k">
+                  <PolicyPart :part="part" :missing="doc.missing" />
+                </template>
+              </li>
+            </ul>
+            <p v-for="(p, j) in s.after" :key="'a' + j">
+              <template v-for="(part, k) in fill(p)" :key="k">
+                <PolicyPart :part="part" :missing="doc.missing" />
+              </template>
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="lp-footer">
+      <div class="lp-wrap lp-footer__inner">
+        <AppLogo light :height="40" />
+        <nav class="lp-footer__links">
+          <RouterLink to="/guide">{{ t("landing.footerGuide") }}</RouterLink>
+          <RouterLink to="/privacy">{{ t("landing.footerPrivacy") }}</RouterLink>
+          <RouterLink to="/login">{{ t("landing.signIn") }}</RouterLink>
+        </nav>
+        <p class="lp-footer__copy">&copy; {{ year }} DoneGo · {{ COMPANY.name }}</p>
+      </div>
+    </footer>
   </div>
 </template>
 
 <script setup>
-import { ArrowLeftIcon } from "lucide-vue-next";
+import { ref, computed, watch, h } from "vue";
+import { useI18n } from "vue-i18n";
+import { ArrowLeftIcon, ShieldCheckIcon } from "lucide-vue-next";
+import AppLogo from "../components/AppLogo.vue";
+import LangSwitch from "../components/LangSwitch.vue";
+import { useAuthStore } from "../stores/auth";
+import { COMPANY, UPDATED, POLICY } from "../content/privacy";
+
+const { t, locale } = useI18n();
+const auth = useAuthStore();
+const signedIn = computed(() => auth.isLoggedIn);
+const year = new Date().getFullYear();
+
+// The policy exists in Finnish and English; other UI languages get English.
+const pick = (code) => (code === "fi" ? "fi" : "en");
+const lang = ref(pick(locale.value));
+watch(locale, (code) => (lang.value = pick(code)));
+
+const doc = computed(() => POLICY[lang.value]);
+const updatedText = computed(() =>
+  new Date(UPDATED).toLocaleDateString(lang.value === "fi" ? "fi-FI" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+);
+
+// Split "Email: {email}" into text and company-value parts.
+function fill(text) {
+  return text.split(/(\{\w+\})/).filter(Boolean).map((chunk) => {
+    const m = chunk.match(/^\{(\w+)\}$/);
+    if (!m || !(m[1] in COMPANY)) return { text: chunk };
+    return { key: m[1], value: COMPANY[m[1]] };
+  });
+}
+
+// Renders one part: plain text, a mailto link, or a highlighted placeholder.
+const PolicyPart = (props) => {
+  const { part, missing } = props;
+  if (!part.key) return part.text;
+  if (!part.value) return h("mark", { class: "pp__missing" }, `[${missing}]`);
+  if (part.key === "email") return h("a", { href: `mailto:${part.value}` }, part.value);
+  return h("strong", part.value);
+};
+PolicyPart.props = ["part", "missing"];
 </script>

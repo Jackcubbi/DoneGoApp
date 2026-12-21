@@ -77,6 +77,11 @@
       </button>
     </form>
 
+    <p class="auth__privacy">
+      {{ t("auth.privacyNote") }}
+      <RouterLink to="/privacy">{{ t("auth.privacyLink") }}</RouterLink>.
+    </p>
+
     <p class="auth__switch">
       {{ t("register.haveAccount") }}
       <RouterLink to="/login">{{ t("register.signIn") }}</RouterLink>

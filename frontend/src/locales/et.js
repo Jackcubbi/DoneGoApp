@@ -290,6 +290,11 @@ export default {
     showPassword: "Näita parooli",
     hidePassword: "Peida parool",
     previewLabel: "Tunnid sel nädalal",
+    privacyNote: "Registreerudes töödeldakse sinu andmeid vastavalt",
+    privacyLink: "privaatsuspoliitikale",
+  },
+  privacy: {
+    langNote: "Privaatsuspoliitika on saadaval soome ja inglise keeles.",
   },
   landing: {
     navFeatures: "Võimalused",

@@ -188,6 +188,19 @@ $desk: "(min-width: #{$bp-desktop})";
     }
   }
 
+  &__privacy {
+    margin-top: 16px;
+    text-align: center;
+    color: $text-color-secondary;
+    font-size: 0.82rem;
+    line-height: 1.5;
+
+    a {
+      color: $primary-hover;
+      font-weight: 600;
+    }
+  }
+
   &__switch {
     margin-top: 24px;
     text-align: center;

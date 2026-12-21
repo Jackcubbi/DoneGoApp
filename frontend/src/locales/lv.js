@@ -298,6 +298,11 @@ export default {
     showPassword: "Rādīt paroli",
     hidePassword: "Slēpt paroli",
     previewLabel: "Stundas šonedēļ",
+    privacyNote: "Reģistrējoties jūsu dati tiek apstrādāti saskaņā ar",
+    privacyLink: "privātuma politiku",
+  },
+  privacy: {
+    langNote: "Privātuma politika ir pieejama somu un angļu valodā.",
   },
   landing: {
     navFeatures: "Iespējas",
