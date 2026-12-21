@@ -58,6 +58,46 @@ export const useAuthStore = defineStore("auth", {
       this.user = data;
     },
 
+    async changePassword(currentPassword, newPassword) {
+      await api.post("/me/password", {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+    },
+
+    async changeEmail(newEmail, password) {
+      const { data } = await api.post("/me/email", { new_email: newEmail, password });
+      this.user = data;
+    },
+
+    // Downloads everything stored about the user as a JSON file
+    async exportData() {
+      const res = await api.get("/me/export", { responseType: "blob" });
+      const url = URL.createObjectURL(res.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `donego-export-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    },
+
+    async uploadAvatar(file) {
+      const body = new FormData();
+      body.append("file", file);
+      const { data } = await api.put("/me/avatar", body);
+      this.user = data;
+    },
+
+    async removeAvatar() {
+      const { data } = await api.delete("/me/avatar");
+      this.user = data;
+    },
+
+    async deleteAccount(password) {
+      await api.post("/me/delete", { password });
+      this.logout();
+    },
+
     logout() {
       this.token = null;
       this.user = null;

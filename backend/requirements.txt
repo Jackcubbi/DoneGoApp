@@ -9,6 +9,7 @@ python-multipart==0.0.12
 pydantic[email]==2.9.2
 pydantic-settings==2.5.2
 fpdf2==2.7.9
+Pillow>=10.0  # profile images; also required by fpdf2
 twilio==9.3.3
 aiofiles==24.1.0
 pytest==8.3.3

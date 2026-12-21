@@ -17,21 +17,22 @@
     </nav>
 
     <div class="sidebar__footer">
-      <div v-if="auth.user" class="sidebar__user">
-        <span class="avatar avatar--sm avatar--round">{{ userInitials }}</span>
+      <RouterLink
+        v-if="auth.user"
+        to="/settings"
+        class="sidebar__user"
+        :title="t('nav.settings')"
+      >
+        <UserAvatar class="avatar--sm" />
         <span class="sidebar__user-text">
           <strong>{{ auth.user.name }} {{ auth.user.surname }}</strong>
           <span>{{ auth.user.email }}</span>
-          <button
-            type="button"
-            class="sidebar__role"
-            :title="t('sheet.changeRole')"
-            @click="showRole = true"
-          >
-            {{ auth.user.role ? t(`roles.${auth.user.role}.label`) : t("sheet.role") }}
-          </button>
+          <span v-if="auth.user.role" class="sidebar__role">
+            {{ t(`roles.${auth.user.role}.label`) }}
+          </span>
         </span>
-      </div>
+        <SettingsIcon :size="16" class="sidebar__gear" />
+      </RouterLink>
       <div class="sidebar__actions">
         <LangSwitch square up />
         <button
@@ -43,35 +44,29 @@
         </button>
       </div>
     </div>
-    <RoleDialog v-model="showRole" />
   </aside>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import {
   LayoutGridIcon,
   ListIcon,
   ChartNoAxesColumnIcon,
+  SettingsIcon,
 } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
-import { initials } from "../utils/format";
 import LangSwitch from "./LangSwitch.vue";
 import AppLogo from "./AppLogo.vue";
-import RoleDialog from "./RoleDialog.vue";
+import UserAvatar from "./UserAvatar.vue";
 
 defineEmits(["logout"]);
 
 const { t } = useI18n();
 const auth = useAuthStore();
 const route = useRoute();
-const showRole = ref(false);
-
-const userInitials = computed(() =>
-  initials(`${auth.user?.name ?? ""} ${auth.user?.surname ?? ""}`),
-);
 
 // Projects and reports live "under" the dashboard
 const dashActive = computed(() =>

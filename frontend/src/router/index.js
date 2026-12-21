@@ -62,6 +62,11 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/settings",
+    component: () => import("../views/SettingsView.vue"),
+    meta: { requiresAuth: true, hideTabbar: true },
+  },
+  {
     path: "/projects/new",
     component: () => import("../views/ProjectNewView.vue"),
     meta: { requiresAuth: true, hideTabbar: true },

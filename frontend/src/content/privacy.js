@@ -36,7 +36,8 @@ export const POLICY = {
         id: "data",
         title: "Mitä tietoja käsittelemme",
         items: [
-          "Tilitiedot: etunimi, sukunimi, sähköpostiosoite, puhelinnumero (vapaaehtoinen), rooli (esim. työntekijä tai toiminimi) ja salasana. Salasana tallennetaan vain suojattuna tiivisteenä (bcrypt), eikä kukaan näe sitä selväkielisenä.",
+          "Tilitiedot: etunimi, sukunimi, sähköpostiosoite, puhelinnumero (vapaaehtoinen), profiilikuva (vapaaehtoinen), rooli (esim. työntekijä tai toiminimi) ja salasana. Salasana tallennetaan vain suojattuna tiivisteenä (bcrypt), eikä kukaan näe sitä selväkielisenä.",
+          "Yritystiedot, jos annat ne asetuksissa: yrityksen nimi, Y-tunnus, ALV-tunnus, osoite, tilinumero (IBAN), työnantaja tai laskutuspalvelu.",
           "Työtiedot, jotka itse syötät: projektit (nimi, osoite, pääurakoitsija, työnantaja, tunti- ja neliöhinnat), viikkoraportit, työrivit (päivä, tunnit, neliöt, kohteet, työkoodi) ja omat työkoodit.",
           "Tekniset tiedot: palvelimen lokit (IP-osoite, selaimen tiedot, aikaleimat ja pyydetyt osoitteet), joita syntyy jokaisesta palvelimelle tehdystä pyynnöstä.",
         ],
@@ -77,7 +78,7 @@ export const POLICY = {
         title: "Säilytysaika",
         items: [
           "Tili- ja työtiedot säilytetään niin kauan kuin tilisi on olemassa. Voit poistaa projekteja, raportteja ja työkoodeja itse sovelluksessa milloin tahansa.",
-          "Kun pyydät tilisi poistamista, poistamme tilin ja kaikki siihen liittyvät tiedot 30 päivän kuluessa. Varmuuskopioista tiedot poistuvat tavallisen varmuuskopiokierron mukana.",
+          "Voit poistaa tilisi itse kohdassa Asetukset: tili ja kaikki siihen liittyvät tiedot poistetaan heti. Jos pyydät poistoa sähköpostilla, poistamme tiedot 30 päivän kuluessa. Varmuuskopioista tiedot poistuvat tavallisen varmuuskopiokierron mukana.",
           "Palvelimen lokit säilytetään rajoitetun ajan tietoturvaa varten, ja ne poistetaan automaattisesti.",
         ],
       },
@@ -114,7 +115,8 @@ export const POLICY = {
           "pyytää käsittelyn rajoittamista tai vastustaa oikeutettuun etuun perustuvaa käsittelyä",
         ],
         after: [
-          "Lähetä pyyntö osoitteeseen {email} siitä sähköpostiosoitteesta, jolla olet rekisteröitynyt. Vastaamme kuukauden kuluessa.",
+          "Voit ladata kaikki tietosi tai poistaa tilisi itse kohdassa Asetukset → Tietosuoja ja tili.",
+          "Muut pyynnöt voit lähettää osoitteeseen {email} siitä sähköpostiosoitteesta, jolla olet rekisteröitynyt. Vastaamme kuukauden kuluessa.",
           "Jos katsot, että tietojasi käsitellään lainvastaisesti, voit tehdä valituksen tietosuojavaltuutetun toimistolle (tietosuoja.fi).",
         ],
       },
@@ -157,7 +159,8 @@ export const POLICY = {
         id: "data",
         title: "What data we process",
         items: [
-          "Account data: first name, last name, email address, phone number (optional), role (e.g. employee or self-employed) and password. The password is stored only as a secure hash (bcrypt), so nobody can read it.",
+          "Account data: first name, last name, email address, phone number (optional), profile photo (optional), role (e.g. employee or self-employed) and password. The password is stored only as a secure hash (bcrypt), so nobody can read it.",
+          "Business details, if you enter them in Settings: company name, business ID (Y-tunnus), VAT number, address, bank account (IBAN), employer or invoicing service.",
           "Work data you enter yourself: projects (name, address, main contractor, employer, hourly and per-m² prices), weekly reports, work entries (day, hours, square metres, objects, work code) and your work codes.",
           "Technical data: server logs (IP address, browser details, timestamps and requested addresses), created for every request to the server.",
         ],
@@ -198,7 +201,7 @@ export const POLICY = {
         title: "How long we keep data",
         items: [
           "Account and work data are kept for as long as your account exists. You can delete projects, reports and work codes yourself in the app at any time.",
-          "When you ask us to delete your account, we delete it and all data linked to it within 30 days. Copies in backups disappear in the normal backup cycle.",
+          "You can delete your account yourself under Settings: the account and all data linked to it are deleted immediately. If you ask us by email, we delete it within 30 days. Copies in backups disappear in the normal backup cycle.",
           "Server logs are kept for a limited time for security and then deleted automatically.",
         ],
       },
@@ -235,7 +238,8 @@ export const POLICY = {
           "restrict processing, or object to processing based on legitimate interest",
         ],
         after: [
-          "Send your request to {email} from the email address you registered with. We reply within one month.",
+          "You can download all your data or delete your account yourself under Settings → Privacy and account.",
+          "For other requests, write to {email} from the email address you registered with. We reply within one month.",
           "If you believe your data is processed unlawfully, you can complain to the Finnish Data Protection Ombudsman (tietosuoja.fi/en).",
         ],
       },

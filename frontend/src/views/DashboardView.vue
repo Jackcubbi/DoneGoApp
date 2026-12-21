@@ -9,11 +9,11 @@
         <LangSwitch />
         <button
           type="button"
-          class="avatar avatar--round dash-top__me"
+          class="dash-top__me"
           :aria-label="t('nav.profile')"
           @click="ui.open('profile')"
         >
-          {{ userInitials }}
+          <UserAvatar />
         </button>
       </div>
     </header>
@@ -250,6 +250,7 @@ import { useAuthStore } from "../stores/auth";
 import { useUiStore } from "../stores/ui";
 import LangSwitch from "../components/LangSwitch.vue";
 import AppLogo from "../components/AppLogo.vue";
+import UserAvatar from "../components/UserAvatar.vue";
 import {
   formatDate,
   formatMoney,
@@ -278,10 +279,6 @@ const visibleReports = computed(() =>
   showAll.value ? reports.value : reports.value.slice(0, RECENT),
 );
 const sum = computed(() => totals(reports.value, projects.value));
-
-const userInitials = computed(() =>
-  initials(`${auth.user?.name ?? ""} ${auth.user?.surname ?? ""}`),
-);
 
 const greeting = computed(() => {
   const { week, year } = isoWeek();

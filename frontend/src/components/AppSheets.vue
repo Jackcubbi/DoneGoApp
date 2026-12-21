@@ -54,7 +54,7 @@
         <!-- Profile: user, language, logout -->
         <template v-else-if="ui.sheet === 'profile'">
           <div v-if="auth.user" class="sheet-profile">
-            <span class="avatar avatar--round">{{ userInitials }}</span>
+            <UserAvatar />
             <span>
               <strong>{{ auth.user.name }} {{ auth.user.surname }}</strong>
               <span>{{ auth.user.email }}</span>
@@ -62,11 +62,12 @@
           </div>
 
           <div v-if="auth.user" class="sheet__section">
-            <p class="sheet__label">{{ t("sheet.role") }}</p>
-            <button type="button" class="sheet-role" @click="changeRole">
+            <button type="button" class="sheet-role" @click="go('/settings')">
               <component :is="roleIcon(auth.user.role)" v-if="auth.user.role" :size="20" />
-              <span>{{ auth.user.role ? t(`roles.${auth.user.role}.label`) : "—" }}</span>
-              <span class="sheet-role__change">{{ t("sheet.changeRole") }}</span>
+              <span>{{ auth.user.role ? t(`roles.${auth.user.role}.label`) : t("sheet.role") }}</span>
+              <span class="sheet-role__change">
+                <SettingsIcon :size="16" /> {{ t("nav.settings") }}
+              </span>
             </button>
           </div>
 
@@ -98,18 +99,17 @@
       </div>
     </div>
   </Transition>
-  <RoleDialog v-model="showRole" />
 </template>
 
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { FolderPlusIcon, FilePlusIcon, LogOutIcon } from "lucide-vue-next";
+import { FolderPlusIcon, FilePlusIcon, LogOutIcon, SettingsIcon } from "lucide-vue-next";
 import { useUiStore } from "../stores/ui";
 import { useAuthStore } from "../stores/auth";
 import { roleIcon } from "../constants/roles";
-import RoleDialog from "./RoleDialog.vue";
+import UserAvatar from "./UserAvatar.vue";
 import { useProjectsStore } from "../stores/projects";
 import { initials } from "../utils/format";
 import { LANGS, setLocale } from "../utils/languages";
@@ -122,18 +122,8 @@ const auth = useAuthStore();
 const projectsStore = useProjectsStore();
 const router = useRouter();
 const panel = ref(null);
-const showRole = ref(false);
-
-function changeRole() {
-  ui.close();
-  showRole.value = true;
-}
 
 const projects = computed(() => projectsStore.projects);
-const userInitials = computed(() =>
-  initials(`${auth.user?.name ?? ""} ${auth.user?.surname ?? ""}`),
-);
-
 watch(
   () => ui.sheet,
   async (sheet) => {
@@ -219,6 +209,9 @@ function logout() {
 }
 
 .sheet-role__change {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
   color: #00b384;
   font-size: 0.875rem;

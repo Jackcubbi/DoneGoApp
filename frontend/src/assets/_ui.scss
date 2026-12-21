@@ -575,6 +575,20 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
     height: 38px;
     font-size: 0.8rem;
   }
+
+  // Profile photo instead of initials
+  &--photo {
+    overflow: hidden;
+    background: $surface-muted;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
 }
 
 .count-chip {
@@ -1172,7 +1186,7 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
   }
 }
 
-.role-dialog {
+.dialog {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -1221,16 +1235,34 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
   }
 }
 
-.sidebar__role {
+.sidebar__user {
+  color: inherit;
+  text-decoration: none;
+  transition: $transition;
+
+  &:hover {
+    border-color: $primary;
+  }
+
+  &.router-link-active {
+    border-color: $primary;
+    background: $primary-light;
+  }
+}
+
+.sidebar__gear {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: $text-color-secondary;
+}
+
+.sidebar__user-text .sidebar__role {
   align-self: flex-start;
   margin-top: 4px;
-  padding: 2px 8px;
-  border: 0;
+  padding: 1px 8px;
   border-radius: 999px;
   background: $primary-light;
   color: $primary-hover;
-  font: inherit;
   font-size: 0.72rem;
   font-weight: 600;
-  cursor: pointer;
 }

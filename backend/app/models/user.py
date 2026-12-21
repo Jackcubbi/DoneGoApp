@@ -15,6 +15,16 @@ class User(Base):
     phone = Column(String, nullable=True)
     # company | self_employed | light_entrepreneur | freelancer | employee
     role = Column(String, nullable=True)
+    # Business details, entered in Settings; which ones apply depends on the role
+    company_name = Column(String, nullable=True)
+    business_id = Column(String, nullable=True)        # Y-tunnus
+    vat_id = Column(String, nullable=True)
+    address = Column(String, nullable=True)
+    iban = Column(String, nullable=True)
+    employer = Column(String, nullable=True)           # employees
+    invoicing_service = Column(String, nullable=True)  # light entrepreneurs
+    # Random key in the public image URL; changes on every upload (cache busting)
+    avatar_key = Column(String, nullable=True, unique=True)
     password_hash = Column(String, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 

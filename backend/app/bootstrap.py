@@ -17,6 +17,14 @@ _NEW_COLUMNS = [
     ("projects", "hour_price", "REAL"),
     ("projects", "m2_price", "REAL"),
     ("users", "role", "VARCHAR"),
+    ("users", "company_name", "VARCHAR"),
+    ("users", "business_id", "VARCHAR"),
+    ("users", "vat_id", "VARCHAR"),
+    ("users", "address", "VARCHAR"),
+    ("users", "iban", "VARCHAR"),
+    ("users", "employer", "VARCHAR"),
+    ("users", "invoicing_service", "VARCHAR"),
+    ("users", "avatar_key", "VARCHAR"),
 ]
 
 

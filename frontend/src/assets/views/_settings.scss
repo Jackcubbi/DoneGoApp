@@ -1,0 +1,186 @@
+@use "../variables" as *;
+
+// ============================================================
+// Account settings: one card per section
+// ============================================================
+$desk: "(min-width: #{$bp-desktop})";
+
+.settings {
+  max-width: 760px;
+
+  &__section + &__section {
+    margin-top: 26px;
+  }
+
+  .fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  h2.fieldset__legend {
+    margin: 0;
+  }
+
+  // Desktop: legend becomes a heading inside the card
+  @media #{$desk} {
+    .fieldset {
+      padding: 26px 28px 24px;
+    }
+
+    .fieldset__legend {
+      position: static;
+      padding: 0;
+      background: none;
+      font-size: 0.8rem;
+    }
+  }
+
+  &__photo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .settings__avatar {
+    width: 72px;
+    height: 72px;
+    font-size: 1.35rem;
+  }
+
+  &__photo-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    label.btn {
+      position: relative;
+      cursor: pointer;
+
+      &:focus-within {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+      }
+
+      &.is-busy {
+        opacity: 0.6;
+        pointer-events: none;
+      }
+    }
+  }
+
+  &__label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: $text-heading;
+  }
+
+  &__hint {
+    margin: 0;
+    color: $text-color-secondary;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  &__wide {
+    grid-column: 1 / -1;
+  }
+
+  &__readonly {
+    position: relative;
+
+    input[readonly] {
+      padding-right: 80px;
+      color: $text-color-secondary;
+    }
+  }
+
+  &__link {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+    color: $primary-hover;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  &__save {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px 14px;
+
+    .btn {
+      min-width: 130px;
+    }
+
+    @media (max-width: #{$bp-desktop - 1px}) {
+      .btn {
+        flex: 1 1 100%;
+      }
+    }
+  }
+
+  &__msg {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    &--ok {
+      color: $primary-hover;
+    }
+
+    &--err {
+      color: $danger;
+    }
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+
+    > div {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    strong {
+      color: $text-heading;
+    }
+
+    .btn {
+      flex-shrink: 0;
+    }
+
+    @media (max-width: #{$bp-desktop - 1px}) {
+      .btn {
+        flex: 1 1 100%;
+      }
+    }
+  }
+
+  &__danger {
+    padding-top: 16px;
+    border-top: 1px solid $surface-border;
+
+    strong {
+      color: $danger;
+    }
+  }
+}
