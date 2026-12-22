@@ -15,7 +15,7 @@ from app.models.firm import OrgInvite, OrgMember, Organization, ProjectMember, S
 from app.models.project import Project
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
-from app.schemas.project import ProjectCreate
+from app.schemas.project import ProjectCreate, main_contractor_name
 from app.schemas.user import valid_business_id
 from app.services import audit, ratelimit
 from app.services.access import JOINER_ROLES, MANAGE, is_paused, membership, paused_org_ids, require_active_firm, require_member
@@ -1016,7 +1016,7 @@ def accept_site(org_id: int, link_id: int, db: Session = Depends(get_db), user: 
     main = db.get(Organization, parent.org_id)
     child = Project(
         user_id=user.id, org_id=org.id, parent_project_id=parent.id, project_code=parent.project_code,
-        name=parent.name, address=parent.address, general_company=main.name,
+        name=parent.name, address=parent.address, general_company=main_contractor_name(main.name),
     )
     db.add(child)
     db.flush()

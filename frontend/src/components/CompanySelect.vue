@@ -74,8 +74,14 @@ const ownList = computed(() =>
     (n) => n !== mainName.value && !(props.contractors && CONTRACTORS.includes(n)),
   ),
 );
-const known = (v) =>
-  (props.contractors && CONTRACTORS.includes(v)) || ownList.value.includes(v) || (!!v && v === mainName.value);
+// The list entry for a saved name, ignoring letter case (main contractors are saved as "PEAB")
+const canonical = (v) => {
+  if (!v) return null;
+  const key = v.trim().toLocaleUpperCase("fi");
+  const names = [...(props.contractors ? CONTRACTORS : []), ...ownList.value, ...(mainName.value ? [mainName.value] : [])];
+  return names.find((n) => n.toLocaleUpperCase("fi") === key) ?? null;
+};
+const known = (v) => canonical(v) !== null;
 
 // A saved name that is not in the lists opens in "Other company" mode
 const choice = ref("");
@@ -84,7 +90,7 @@ watch(
   [() => props.modelValue, ownList, mainName],
   ([v]) => {
     if (choice.value === APP && v && v === appFirm.value?.name) return;
-    if (v && known(v)) choice.value = v;
+    if (v && known(v)) choice.value = canonical(v);
     else if (v && choice.value === OTHER) return; // typing a custom name
     else if (v) choice.value = OTHER;
     else if (choice.value !== OTHER && choice.value !== APP) choice.value = "";

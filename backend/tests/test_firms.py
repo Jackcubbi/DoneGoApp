@@ -266,7 +266,7 @@ def test_subcontracting_chain(client):
     acc = client.post(f"/api/firms/{sub['id']}/sites/{link['link_id']}/accept", headers=sub_h).json()
     child_id = acc["child_project_id"]
     child = [p for p in client.get(f"/api/firms/{sub['id']}/projects", headers=sub_h).json() if p["id"] == child_id][0]
-    assert child["name"] == "Kauppakeskus" and child["hour_price"] is None and child["general_company"] == "Pääurakka Oy"
+    assert child["name"] == "Kauppakeskus" and child["hour_price"] is None and child["general_company"] == "PÄÄURAKKA OY"
 
     client.put(f"/api/firms/{sub['id']}/projects/{child_id}/members", headers=sub_h,
                json={"user_ids": [_uid(client, w)]})

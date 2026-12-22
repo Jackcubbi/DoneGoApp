@@ -37,7 +37,7 @@ def test_create_project_with_all_fields(client, auth_headers):
     assert resp.status_code == 201
     data = resp.json()
     assert data["address"] == "Mannerheimintie 1, Helsinki"
-    assert data["general_company"] == "Rakenne Oy"
+    assert data["general_company"] == "RAKENNE OY"  # main contractor in capitals
     assert data["employer"] == "Tilaaja Oy"
 
 
@@ -77,6 +77,12 @@ def test_update_project(client, auth_headers):
     assert resp.status_code == 200
     assert resp.json()["name"] == "Uusi nimi"
     assert resp.json()["project_code"] == "UN-01"
+
+    # The main contractor is saved in capitals on edit too; empty stays empty
+    resp = client.put(f"/api/projects/{project['id']}", json={"general_company": "  Peab  "}, headers=auth_headers)
+    assert resp.json()["general_company"] == "PEAB"
+    resp = client.put(f"/api/projects/{project['id']}", json={"general_company": " "}, headers=auth_headers)
+    assert resp.json()["general_company"] is None
 
 
 def test_update_project_partial(client, auth_headers):

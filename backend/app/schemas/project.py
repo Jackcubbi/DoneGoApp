@@ -1,5 +1,13 @@
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+
+def main_contractor_name(value: str | None) -> str | None:
+    """The main contractor (Pääurakoitsija) is stored in capitals, e.g. "PEAB"."""
+    if value is None:
+        return None
+    value = " ".join(value.split()).upper()
+    return value or None
 
 
 class ProjectCreate(BaseModel):
@@ -11,6 +19,11 @@ class ProjectCreate(BaseModel):
     hour_price: float | None = None
     m2_price: float | None = None
 
+    @field_validator("general_company")
+    @classmethod
+    def _main_upper(cls, v):
+        return main_contractor_name(v)
+
 
 class ProjectUpdate(BaseModel):
     project_code: str | None = None
@@ -20,6 +33,11 @@ class ProjectUpdate(BaseModel):
     employer: str | None = None
     hour_price: float | None = None
     m2_price: float | None = None
+
+    @field_validator("general_company")
+    @classmethod
+    def _main_upper(cls, v):
+        return main_contractor_name(v)
 
 
 class ProjectOut(BaseModel):

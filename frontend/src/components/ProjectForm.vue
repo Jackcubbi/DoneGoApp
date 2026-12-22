@@ -247,7 +247,8 @@ watch(
 
 const hourPrice = computed(() => parseFloat(form.hour_price) || 0);
 const parties = computed(() =>
-  [...new Set([form.general_company, form.employer].filter(Boolean))].join(" · "),
+  // The main contractor is saved in capitals; the preview shows it that way
+  [...new Set([form.general_company?.toLocaleUpperCase("fi"), form.employer].filter(Boolean))].join(" · "),
 );
 
 function isRequired(field) {
