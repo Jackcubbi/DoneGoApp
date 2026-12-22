@@ -123,6 +123,8 @@ class RoleChange(BaseModel):
     """Changing an existing role is confirmed with the password."""
     role: UserRole
     password: str
+    # Required for Yritys/Toiminimi: the user accepts acting with a business's responsibility
+    accept_liability: bool = False
 
 
 class AdminUserRow(BaseModel):

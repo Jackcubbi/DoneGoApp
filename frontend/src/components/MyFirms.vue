@@ -55,7 +55,7 @@
             <label for="mf-find">{{ t("firm.search.title") }}</label>
             <FirmPicker v-model="picked" input-id="mf-find" />
           </div>
-          <button v-if="picked" type="button" class="btn btn--primary" :disabled="busy" @click="sendRequest">
+          <button v-if="picked" type="button" class="btn btn--primary" :disabled="busy" @click="confirmJoin = true">
             <SendIcon :size="16" /> {{ t("firm.search.request") }}
           </button>
         </div>
@@ -117,6 +117,20 @@
       @confirm="leave"
       @cancel="leaving = null"
     />
+
+    <!-- A join request is sent only after the user confirms it -->
+    <ConfirmModal
+      :model-value="confirmJoin && !!picked"
+      :title="t('firm.join.confirmTitle', { firm: picked?.name })"
+      :message="t('firm.join.confirmText', { firm: picked?.name })"
+      :confirm-label="t('firm.search.request')"
+      :cancel-label="t('confirm.cancel')"
+      variant="info"
+      icon="send"
+      :loading="busy"
+      @confirm="sendRequest"
+      @cancel="confirmJoin = false"
+    />
   </section>
 </template>
 
@@ -148,6 +162,7 @@ const form = reactive({ name: "", business_id: "" });
 const memberships = computed(() => firms.firms.filter((f) => f.my_role !== "owner" || f.paused));
 const ownsFirm = computed(() => firms.firms.some((f) => f.my_role === "owner"));
 const picked = ref(null);
+const confirmJoin = ref(false);
 const sent = ref("");
 const isJoiner = computed(() => JOINER_ROLES.includes(auth.user?.role));
 
@@ -171,6 +186,7 @@ async function sendRequest() {
     error.value = joinError(e);
   } finally {
     busy.value = false;
+    confirmJoin.value = false;
   }
 }
 

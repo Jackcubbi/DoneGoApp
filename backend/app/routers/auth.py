@@ -21,7 +21,7 @@ from app.services.work_codes import add_default_codes
 from app.services.notify import notify_open_invites
 from app.models.firm import Organization
 from app.routers.firms import request_join
-from app.services.access import JOINER_ROLES
+from app.services.access import FIRM_ROLES, JOINER_ROLES
 from app.services.firm_sync import ensure_firm
 
 router = APIRouter(prefix="/api", tags=["auth"])
@@ -166,10 +166,17 @@ def change_role(
     _check_password(current_user, payload.password)
     old = current_user.role
     if payload.role != old:
+        to_firm = payload.role in FIRM_ROLES
+        if to_firm and not payload.accept_liability:
+            # Yritys/Toiminimi: the user confirms acting with a business's responsibility
+            raise HTTPException(status_code=400, detail="Liability must be accepted")
         current_user.role = payload.role
         ensure_firm(db, current_user)  # Yritys/Toiminimi with a company name: the firm is made now
+        details = {"from": old, "to": payload.role}
+        if to_firm:
+            details["liability_accepted"] = True
         audit.log(db, "role_changed", actor_id=current_user.id, target_user_id=current_user.id,
-                  details={"from": old, "to": payload.role}, request=request)
+                  details=details, request=request)
         db.commit()
         db.refresh(current_user)
     return current_user

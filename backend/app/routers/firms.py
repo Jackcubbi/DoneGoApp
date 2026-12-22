@@ -37,6 +37,13 @@ def _full_name(u: User | None) -> str:
     return f"{u.name} {u.surname}".strip() if u else ""
 
 
+def _fill_employer(db: Session, user_id: int, org: Organization) -> None:
+    """An employee who joins a firm gets it as their employer, unless they already named one."""
+    u = db.get(User, user_id)
+    if u and u.role == "employee" and not (u.employer or "").strip():
+        u.employer = org.name
+
+
 def mask_email(email: str) -> str:
     """'ville@gmail.com' -> 'v***@gmail.com': enough to recognise, not enough to contact."""
     local, _, domain = (email or "").partition("@")
@@ -304,6 +311,7 @@ def accept_invite(invite_id: int, db: Session = Depends(get_db), user: User = De
         db.add(OrgMember(org_id=org.id, user_id=user.id, role=inv.role, status="active",
                          invited_by=inv.created_by, joined_at=now))
     inv.accepted_at = now
+    _fill_employer(db, user.id, org)
     notify(db, manager_ids(db, org.id), "invite_accepted", org_id=org.id, org=org.name, user=_full_name(user))
     db.commit()
     return _firm_out(db, org, membership(db, user.id, org.id))
@@ -524,6 +532,7 @@ def approve_member(
     if _member_count(db, org.id) >= MAX_MEMBERS:
         raise HTTPException(status_code=409, detail="Firm is full")
     m.status, m.joined_at, m.invited_by = "active", utcnow(), user.id
+    _fill_employer(db, user_id, org)
     notify(db, [user_id], "join_approved", org_id=org.id, org=org.name)
     audit.log(db, "firm_member_approved", actor_id=user.id, target_user_id=user_id,
               details={"firm": org.name}, request=request)

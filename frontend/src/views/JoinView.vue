@@ -17,13 +17,26 @@
         <p v-else-if="!firm.join_open" class="page-head__sub">{{ t("firm.join.closed") }}</p>
         <template v-else>
           <p class="page-head__sub">{{ t("firm.join.text") }}</p>
-          <button type="button" class="btn btn--primary btn--lg btn--block" :disabled="busy" @click="join">
+          <button type="button" class="btn btn--primary btn--lg btn--block" :disabled="busy" @click="confirming = true">
             {{ t("firm.join.button") }}
           </button>
         </template>
         <RouterLink v-if="state" to="/settings#firms" class="btn btn--outline btn--block">{{ t("firm.mine.title") }}</RouterLink>
       </template>
     </div>
+
+    <ConfirmModal
+      :model-value="confirming && !!firm"
+      :title="t('firm.join.confirmTitle', { firm: firm?.name })"
+      :message="t('firm.join.confirmText', { firm: firm?.name })"
+      :confirm-label="t('firm.join.button')"
+      :cancel-label="t('confirm.cancel')"
+      variant="info"
+      icon="send"
+      :loading="busy"
+      @confirm="join"
+      @cancel="confirming = false"
+    />
   </div>
 </template>
 
@@ -33,6 +46,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { ArrowLeftIcon, BriefcaseIcon } from "lucide-vue-next";
 import { useFirmsStore } from "../stores/firms";
+import ConfirmModal from "../components/ConfirmModal.vue";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -42,6 +56,7 @@ const firm = ref(null);
 const state = ref(null);
 const error = ref("");
 const busy = ref(false);
+const confirming = ref(false);
 
 function errorText(e) {
   const s = e?.response?.status;
@@ -59,6 +74,7 @@ async function join() {
     error.value = errorText(e);
   } finally {
     busy.value = false;
+    confirming.value = false;
   }
 }
 

@@ -911,7 +911,8 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
     position: relative;
   }
 
-  input {
+  input,
+  select {
     width: 100%;
     height: 52px;
     padding: 0 16px;
@@ -968,6 +969,38 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
     color: $danger;
     font-size: 0.8rem;
   }
+
+  // A select styled like the inputs, with its own chevron
+  &__control--select select {
+    appearance: none;
+    padding-right: 44px;
+    cursor: pointer;
+
+    &.is-empty {
+      color: #9aa5b1;
+    }
+
+    option,
+    optgroup {
+      color: $text-heading;
+    }
+  }
+
+  &__chevron {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: $text-color-secondary;
+    pointer-events: none;
+  }
+}
+
+// Company list with an "Other company" text box below it
+.company-select {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .note {
@@ -1243,6 +1276,67 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
 }
 
 // Role change confirmation: what the new role changes
+// Responsibility warning when becoming Yritys or Toiminimi
+.liability {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba($warn, 0.45);
+  border-radius: 14px;
+  background: $warn-bg;
+  color: $text-heading;
+  font-size: 0.88rem;
+  line-height: 1.45;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+
+    svg {
+      flex: none;
+      color: #b45309;
+    }
+  }
+
+  &__list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 1.15rem;
+  }
+
+  &__note {
+    margin: 10px 0 0;
+    color: $text-color-secondary;
+    font-size: 0.8rem;
+  }
+
+  &__accept {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba($warn, 0.3);
+    font-weight: 600;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      accent-color: $primary;
+    }
+
+    .req {
+      color: $primary;
+    }
+  }
+}
+
 .role-change__list {
   display: grid;
   gap: 10px;

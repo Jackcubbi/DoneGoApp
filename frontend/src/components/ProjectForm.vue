@@ -78,13 +78,11 @@
                 {{ t("projectForm.generalCompanyLabel") }}
                 <span v-if="isRequired('general_company')" class="req">*</span>
               </label>
-              <input
+              <CompanySelect
                 id="pf-gc"
                 v-model="form.general_company"
-                type="text"
-                :placeholder="t('projectForm.generalCompanyPlaceholder')"
-                :class="{ 'is-invalid': errors.general_company }"
-                @input="errors.general_company = false"
+                :invalid="errors.general_company"
+                @update:model-value="errors.general_company = false"
               />
               <span v-if="errors.general_company" class="field__error">
                 {{ t("projectForm.generalCompanyRequired") }}
@@ -95,13 +93,15 @@
                 {{ t("projectForm.employerLabel") }}
                 <span v-if="isRequired('employer')" class="req">*</span>
               </label>
-              <input
+              <CompanySelect
                 id="pf-employer"
                 v-model="form.employer"
-                type="text"
-                :placeholder="t('projectForm.employerPlaceholder')"
-                :class="{ 'is-invalid': errors.employer }"
-                @input="errors.employer = false"
+                :own="ownFirms"
+                :main="form.general_company"
+                :contractors="false"
+                registered
+                :invalid="errors.employer"
+                @update:model-value="errors.employer = false"
               />
               <span v-if="errors.employer" class="field__error">
                 {{ t("projectForm.employerRequired") }}
@@ -186,6 +186,8 @@ import { computed, reactive, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { ArrowLeftIcon, CheckIcon, LoaderIcon } from "lucide-vue-next";
 import { formatHours, formatMoney } from "../utils/format";
+import { useFirmsStore } from "../stores/firms";
+import CompanySelect from "./CompanySelect.vue";
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -226,9 +228,26 @@ watch(
   { immediate: true },
 );
 
+// Firms the user works for come first in the employer list (a firm they own is not their employer)
+const firms = useFirmsStore();
+const ownFirms = computed(() =>
+  firms.firms.filter((f) => f.my_status === "active" && f.my_role !== "owner").map((f) => f.name),
+);
+
+// The employer follows the main contractor until the user picks another one
+watch(
+  () => form.general_company,
+  (now, before) => {
+    if (!form.employer || form.employer === before) {
+      form.employer = now;
+      if (now) errors.employer = false;
+    }
+  },
+);
+
 const hourPrice = computed(() => parseFloat(form.hour_price) || 0);
 const parties = computed(() =>
-  [form.general_company, form.employer].filter(Boolean).join(" · "),
+  [...new Set([form.general_company, form.employer].filter(Boolean))].join(" · "),
 );
 
 function isRequired(field) {

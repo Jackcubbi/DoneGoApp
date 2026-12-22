@@ -156,9 +156,20 @@
           <template v-else>
             <p class="settings__hint">{{ t("settings.businessNote") }}</p>
             <div class="fields fields--2">
-              <div v-for="f in businessFields" :key="f" class="field" :class="{ 'settings__wide': f === 'address' }">
+              <div v-for="f in businessFields" :key="f" class="field" :class="{ 'settings__wide': f === 'address' || f === 'employer' }">
                 <label :for="`st-${f}`">{{ t(`settings.fields.${f}`) }}</label>
+                <!-- Employer: picked like in the project form; filled in when joining a firm -->
+                <template v-if="f === 'employer'">
+                  <CompanySelect
+                    :id="`st-${f}`"
+                    v-model="business.employer"
+                    :own="ownFirmNames"
+                    registered
+                  />
+                  <p class="field__hint">{{ t("settings.employerHint") }}</p>
+                </template>
                 <input
+                  v-else
                   :id="`st-${f}`"
                   v-model="business[f]"
                   type="text"
@@ -262,6 +273,7 @@ import {
 } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
 import { useFirmsStore } from "../stores/firms";
+import CompanySelect from "../components/CompanySelect.vue";
 import MyFirms from "../components/MyFirms.vue";
 import PasswordField from "../components/PasswordField.vue";
 import RoleChangeDialog from "../components/RoleChangeDialog.vue";
@@ -296,6 +308,10 @@ const busy = reactive({});
 const showDelete = ref(false);
 const showRole = ref(false);
 const pendingRole = ref(""); // the role picked in the form, waiting for the password
+// Firms the user works for (not one they own) are offered as employer
+const ownFirmNames = computed(() =>
+  firms.firms.filter((f) => f.my_status === "active" && f.my_role !== "owner").map((f) => f.name),
+);
 const ownedFirm = computed(() => firms.firms.find((f) => f.my_role === "owner")?.name ?? "");
 const emailInput = ref(null);
 const photoInput = ref(null);

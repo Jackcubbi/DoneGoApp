@@ -25,6 +25,21 @@
           <li><FileTextIcon :size="16" /> {{ t("settings.roleChange.fields") }}</li>
         </ul>
 
+        <!-- Yritys/Toiminimi: the user accepts acting with a business's responsibility -->
+        <div v-if="toFirm" class="liability" role="note" aria-labelledby="liability-title">
+          <h3 id="liability-title" class="liability__title">
+            <TriangleAlertIcon :size="18" aria-hidden="true" /> {{ t("settings.roleChange.liability.title") }}
+          </h3>
+          <ul class="liability__list">
+            <li v-for="(line, i) in liabilityLines" :key="i">{{ line }}</li>
+          </ul>
+          <p class="liability__note">{{ t("settings.roleChange.liability.note") }}</p>
+          <label class="liability__accept">
+            <input v-model="accepted" type="checkbox" />
+            <span>{{ t("settings.roleChange.liability.accept") }} <span class="req">*</span></span>
+          </label>
+        </div>
+
         <div class="field">
           <label for="role-change-pw">{{ t("settings.roleChange.password") }}</label>
           <PasswordField id="role-change-pw" v-model="password" autocomplete="current-password" />
@@ -33,7 +48,7 @@
 
         <div class="dialog__actions">
           <button type="button" class="btn btn--outline" @click="cancel">{{ t("confirm.cancel") }}</button>
-          <button type="submit" class="btn btn--primary" :disabled="!password || saving">
+          <button type="submit" class="btn btn--primary" :disabled="!password || (toFirm && !accepted) || saving">
             <LoaderCircleIcon v-if="saving" :size="16" class="spin" />
             {{ t("settings.roleChange.confirm") }}
           </button>
@@ -52,6 +67,7 @@ import {
   FileTextIcon,
   LoaderCircleIcon,
   SearchIcon,
+  TriangleAlertIcon,
   UsersIcon,
 } from "lucide-vue-next";
 import { JOINER_ROLES } from "../constants/roles";
@@ -67,20 +83,26 @@ const props = defineProps({
 });
 const emit = defineEmits(["update:modelValue", "done", "cancel"]);
 
-const { t } = useI18n();
+const { t, tm, rt } = useI18n();
 const auth = useAuthStore();
 const password = ref("");
+const accepted = ref(false);
 const saving = ref(false);
 const error = ref("");
 
 const toFirm = computed(() => !JOINER_ROLES.includes(props.to));
 const roleName = (r) => (r ? t(`roles.${r}.label`) : "");
+// The responsibility points for the new role (company or self_employed)
+const liabilityLines = computed(() =>
+  toFirm.value ? tm(`settings.roleChange.liability.${props.to}`).map((m) => rt(m)) : [],
+);
 
 watch(
   () => props.modelValue,
   (open) => {
     if (open) {
       password.value = "";
+      accepted.value = false;
       error.value = "";
     }
   },
@@ -93,11 +115,11 @@ function cancel() {
 }
 
 async function confirm() {
-  if (!password.value) return;
+  if (!password.value || (toFirm.value && !accepted.value)) return;
   saving.value = true;
   error.value = "";
   try {
-    await auth.changeRole(props.to, password.value);
+    await auth.changeRole(props.to, password.value, toFirm.value && accepted.value);
     emit("update:modelValue", false);
     emit("done");
   } catch (e) {

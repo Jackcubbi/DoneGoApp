@@ -64,8 +64,8 @@ export const useAuthStore = defineStore("auth", {
     },
 
     // Changing an existing role is confirmed with the password; the firm list may change too
-    async changeRole(role, password) {
-      const { data } = await api.post("/me/role", { role, password });
+    async changeRole(role, password, acceptLiability = false) {
+      const { data } = await api.post("/me/role", { role, password, accept_liability: acceptLiability });
       this.user = data;
       useFirmsStore().loadMine().catch(() => {});
     },

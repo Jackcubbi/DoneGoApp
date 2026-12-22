@@ -128,7 +128,13 @@ def test_update_role(client):
     assert bad.status_code == 400 and bad.json()["detail"] == "Invalid password"
     assert client.get("/api/me", headers=h).json()["role"] == "employee"
 
+    # Yritys/Toiminimi need the liability accepted
     resp = client.post("/api/me/role", json={"role": "company", "password": "salasana321"}, headers=h)
+    assert resp.status_code == 400 and resp.json()["detail"] == "Liability must be accepted"
+    assert client.get("/api/me", headers=h).json()["role"] == "employee"
+
+    resp = client.post("/api/me/role", json={"role": "company", "password": "salasana321", "accept_liability": True},
+                       headers=h)
     assert resp.status_code == 200
     assert resp.json()["role"] == "company"
     assert client.get("/api/me", headers=h).json()["role"] == "company"
@@ -147,6 +153,13 @@ def test_role_change_is_audited(client):
     with TestingSessionLocal() as db:
         row = db.query(AuditLog).filter(AuditLog.action == "role_changed", AuditLog.actor_id == uid).one()
         assert json.loads(row.details) == {"from": "freelancer", "to": "employee"}
+
+    # Becoming Toiminimi records the accepted liability
+    client.post("/api/me/role", json={"role": "self_employed", "password": "salasana321", "accept_liability": True},
+                headers=h)
+    with TestingSessionLocal() as db:
+        rows = db.query(AuditLog).filter(AuditLog.action == "role_changed", AuditLog.actor_id == uid).all()
+        assert json.loads(rows[-1].details) == {"from": "employee", "to": "self_employed", "liability_accepted": True}
 
 
 def test_first_role_needs_no_password(client):

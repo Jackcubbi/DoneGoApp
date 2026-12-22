@@ -496,14 +496,14 @@ def test_role_change_keeps_or_creates_firm(client):
     assert [(f["name"], f["my_role"]) for f in mine["firms"]] == [("Rooli Oy", "owner")]
     assert mine["can_create"] is False
     # Switching back does not make a second firm
-    client.post("/api/me/role", headers=owner, json={"role": "company", "password": pw})
+    client.post("/api/me/role", headers=owner, json={"role": "company", "password": pw, "accept_liability": True})
     assert len(client.get("/api/firms/mine", headers=owner).json()["firms"]) == 1
 
     # A worker with a company name becomes Toiminimi: the firm is created then
     worker = _person(client, "f13-worker@example.com")
     client.patch("/api/me", headers=worker, json={"company_name": "Uusi Toiminimi"})
     assert client.get("/api/firms/mine", headers=worker).json()["firms"] == []
-    client.post("/api/me/role", headers=worker, json={"role": "self_employed", "password": pw})
+    client.post("/api/me/role", headers=worker, json={"role": "self_employed", "password": pw, "accept_liability": True})
     firms = client.get("/api/firms/mine", headers=worker).json()["firms"]
     assert [(f["name"], f["my_role"]) for f in firms] == [("Uusi Toiminimi", "owner")]
 
@@ -545,9 +545,41 @@ def test_firm_paused_while_owner_has_worker_role(client):
     assert client.post(f"/api/reports/{rep.json()['id']}/submit", headers=worker).status_code == 403
 
     # Switching back restores everything
-    client.post("/api/me/role", headers=owner, json={"role": "company", "password": pw})
+    client.post("/api/me/role", headers=owner, json={"role": "company", "password": pw, "accept_liability": True})
     assert client.get(f"/api/firms/{fid}", headers=owner).status_code == 200
     assert client.get("/api/firms/mine", headers=owner).json()["firms"][0]["paused"] is False
     assert proj["id"] in {p["id"] for p in client.get("/api/projects", headers=owner).json()}
     assert [f["name"] for f in client.get("/api/firms/search", params={"q": "tauko qz"}).json()] == ["Tauko Qz Oy"]
     assert client.post(f"/api/reports/{rep.json()['id']}/submit", headers=worker).status_code == 200
+
+
+def test_joining_fills_an_empty_employer(client):
+    owner = _person(client, "f15-owner@example.com", role="company")
+    firm = _firm(client, owner, name="Työnantaja Oy", base=1001501)
+    fid, code = firm["id"], firm["invite_code"]
+
+    # Join request approved: an employee with no employer gets the firm
+    worker = _person(client, "f15-worker@example.com")
+    client.post(f"/api/firms/join/{code}", headers=worker)
+    client.post(f"/api/firms/{fid}/members/{_uid(client, worker)}/approve", headers=owner)
+    assert client.get("/api/me", headers=worker).json()["employer"] == "Työnantaja Oy"
+
+    # A name the employee typed is kept
+    named = _person(client, "f15-named@example.com")
+    client.patch("/api/me", headers=named, json={"employer": "Oma Työnantaja"})
+    client.post(f"/api/firms/join/{code}", headers=named)
+    client.post(f"/api/firms/{fid}/members/{_uid(client, named)}/approve", headers=owner)
+    assert client.get("/api/me", headers=named).json()["employer"] == "Oma Työnantaja"
+
+    # Other roles have no employer field: unchanged
+    free = _person(client, "f15-free@example.com", role="freelancer")
+    client.post(f"/api/firms/join/{code}", headers=free)
+    client.post(f"/api/firms/{fid}/members/{_uid(client, free)}/approve", headers=owner)
+    assert client.get("/api/me", headers=free).json()["employer"] is None
+
+    # Accepting an invite fills it too
+    invited = _person(client, "f15-invited@example.com")
+    client.post(f"/api/firms/{fid}/invites", headers=owner, json={"email": "f15-invited@example.com"})
+    inv = client.get("/api/firms/mine", headers=invited).json()["invites"][0]
+    client.post(f"/api/firms/invites/{inv['id']}/accept", headers=invited)
+    assert client.get("/api/me", headers=invited).json()["employer"] == "Työnantaja Oy"
