@@ -9,6 +9,10 @@
         <span class="hero__label">{{ t("report.areaTotal") }}</span>
         <strong>{{ fmt(report.area) }}<small>m²</small></strong>
       </div>
+      <div v-if="showMoney" class="rsum__money">
+        <span class="hero__label">{{ t("prices.report.earnings") }}</span>
+        <strong>{{ formatMoney(report.amount, locale) }}</strong>
+      </div>
     </div>
 
     <!-- Mobile: days with work -->
@@ -24,12 +28,18 @@
         <div v-for="(entry, i) in grouped[day].filter((e) => !isBlank(e))" :key="entry.id ?? i" class="rline">
           <div class="rline__nums">
             <strong>{{ entry.hours ? formatHours(entry.hours) : "–" }}</strong>
-            <span v-if="entry.area">{{ fmt(num(entry.area)) }} m²</span>
+            <span v-if="entry.item_name">{{ entryQtyLabel(entry, locale) }}</span>
+            <span v-else-if="entry.area">{{ fmt(num(entry.area)) }} m²</span>
           </div>
           <div class="rline__text">
-            <span v-if="entry.work_code" class="rline__code">{{ codeLabel(entry.work_code) }}</span>
+            <span v-if="entry.item_name" class="rline__item">{{ entryItemLabel(entry, locale) }}</span>
+            <span v-else-if="entry.work_code" class="rline__code">{{ codeLabel(entry.work_code) }}</span>
+            <span v-if="!entry.item_name && entry.description" class="rline__item">{{ entry.description }}</span>
             <span v-if="entry.objects">{{ entry.objects }}</span>
           </div>
+          <span v-if="showMoney && entry.amount !== null" class="rline__money">
+            {{ formatMoney(entry.amount, locale) }}
+          </span>
         </div>
       </section>
       <p v-if="!filledDays.length" class="empty">{{ t("report.emptyWeek") }}</p>
@@ -42,9 +52,10 @@
           <tr>
             <th>{{ t("report.dayCol") }}</th>
             <th>{{ t("report.hoursCol") }}</th>
-            <th>{{ t("report.areaCol") }}</th>
+            <th>{{ hasItems ? t("prices.report.qty") : t("report.areaCol") }}</th>
             <th>{{ t("report.areaLabel") }}</th>
-            <th>{{ t("report.workPhase") }}</th>
+            <th>{{ hasItems ? t("prices.report.itemOrPhase") : t("report.workPhase") }}</th>
+            <th v-if="showMoney" class="num">€</th>
           </tr>
         </thead>
         <tbody>
@@ -55,9 +66,14 @@
                 <span class="day-label__date">{{ weekDates[day] }}</span>
               </td>
               <td>{{ entry.hours ? formatHours(entry.hours) : "–" }}</td>
-              <td>{{ entry.area ? fmt(num(entry.area)) : "–" }}</td>
+              <td>
+                {{ entry.item_name ? entryQtyLabel(entry, locale) || "–" : entry.area ? fmt(num(entry.area)) + (hasItems ? " m²" : "") : "–" }}
+              </td>
               <td>{{ entry.objects || "–" }}</td>
-              <td>{{ codeLabel(entry.work_code) }}</td>
+              <td>{{ entry.item_name ? entryItemLabel(entry, locale) : entry.work_code ? codeLabel(entry.work_code) : entry.description || "–" }}</td>
+              <td v-if="showMoney" class="num">
+                {{ entry.amount !== null ? formatMoney(entry.amount, locale) : "–" }}
+              </td>
             </tr>
           </template>
         </tbody>
@@ -69,12 +85,13 @@
 <script setup>
 import { computed } from "vue";
 import HoursValue from "./HoursValue.vue";
-import { formatHours, parseHours } from "../utils/format";
+import { formatHours, formatMoney, parseHours } from "../utils/format";
+import { entryItemLabel, entryQtyLabel } from "../utils/pricing";
 import { useI18n } from "vue-i18n";
 
 // Read-only week for firm review: entries plus the author's work-code names.
 const props = defineProps({ report: { type: Object, required: true } });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
 
 const num = (v) => {
@@ -82,7 +99,10 @@ const num = (v) => {
   return isNaN(n) ? 0 : n;
 };
 const fmt = (n) => (Math.round((n || 0) * 100) / 100).toLocaleString("fi-FI");
-const isBlank = (e) => !e.hours && !e.area && !e.objects && !e.description && !e.work_code;
+const isBlank = (e) => !e.hours && !e.area && !e.objects && !e.description && !e.work_code && !e.item_name;
+// Price-list rows; a main contractor gets no amounts (report.amount is null)
+const hasItems = computed(() => (props.report.entries || []).some((e) => e.item_name));
+const showMoney = computed(() => props.report.amount !== null && props.report.amount !== undefined && hasItems.value);
 
 const grouped = computed(() => {
   const map = Object.fromEntries(DAYS.map((d) => [d, []]));

@@ -17,8 +17,32 @@ from app.services.access import can_report_on, require_active_firm
 from app.services.accounts import utcnow
 from app.services.notify import manager_ids, notify
 from app.models.firm import Organization
+from app.services.pricing import priced_fields, prices_visible, project_items
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
+
+
+def _write_entries(db: Session, report: WeeklyReport, entries) -> None:
+    """Add the rows; a row naming a price list item gets its snapshot and amount."""
+    project = db.get(Project, report.project_id) if report.project_id else None
+    items = project_items(db, report.project_id)
+    for e in entries:
+        db.add(WorkEntry(
+            report_id=report.id, day=e.day, hours=e.hours,
+            area=e.area, objects=e.objects,
+            description=e.description, work_code=e.work_code,
+            **priced_fields(e, project, items),
+        ))
+
+
+def _out(db: Session, user: User, report: WeeklyReport) -> dict:
+    """The report as its author may see it: prices hidden when the firm hides them."""
+    data = ReportOut.model_validate(report).model_dump()
+    project = db.get(Project, report.project_id) if report.project_id else None
+    if not prices_visible(db, user, project):
+        for e in data["entries"]:
+            e["unit_price"] = e["amount"] = None
+    return data
 
 
 def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
@@ -103,7 +127,7 @@ def list_reports(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return (
+    rows = (
         db.query(WeeklyReport)
         .filter(WeeklyReport.user_id == current_user.id)
         .order_by(WeeklyReport.year.desc(), WeeklyReport.week_number.desc(), WeeklyReport.id.desc())
@@ -111,6 +135,7 @@ def list_reports(
         .limit(limit)
         .all()
     )
+    return [_out(db, current_user, r) for r in rows]
 
 
 @router.post("", response_model=ReportOut, status_code=201)
@@ -129,15 +154,10 @@ def create_report(
     )
     db.add(report)
     db.flush()
-    for e in payload.entries:
-        db.add(WorkEntry(
-            report_id=report.id, day=e.day, hours=e.hours,
-            area=e.area, objects=e.objects,
-            description=e.description, work_code=e.work_code,
-        ))
+    _write_entries(db, report, payload.entries)
     db.commit()
     db.refresh(report)
-    return report
+    return _out(db, current_user, report)
 
 
 @router.get("/{report_id}", response_model=ReportOut)
@@ -146,7 +166,7 @@ def get_report(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return _get_own_report(report_id, db, current_user)
+    return _out(db, current_user, _get_own_report(report_id, db, current_user))
 
 
 @router.put("/{report_id}", response_model=ReportOut)
@@ -172,16 +192,11 @@ def update_report(
         for entry in list(report.entries):
             db.delete(entry)
         db.flush()
-        for e in payload.entries:
-            db.add(WorkEntry(
-                report_id=report.id, day=e.day, hours=e.hours,
-                area=e.area, objects=e.objects,
-                description=e.description, work_code=e.work_code,
-            ))
+        _write_entries(db, report, payload.entries)
     report.status = "saved"
     db.commit()
     db.refresh(report)
-    return report
+    return _out(db, current_user, report)
 
 
 @router.get("/{report_id}/pdf")
@@ -193,7 +208,9 @@ def download_pdf(
     report = _get_own_report(report_id, db, current_user)
     wc_map = _get_wc_map(db, current_user.id)
     _translate_entries(db, report.entries)
-    pdf_bytes = generate_report_pdf(report, wc_map, current_user)
+    project = db.get(Project, report.project_id) if report.project_id else None
+    pdf_bytes = generate_report_pdf(report, wc_map, current_user,
+                                    show_prices=prices_visible(db, current_user, project))
     filename = f"report_week{report.week_number}_{report.year}.pdf"
     return Response(
         content=pdf_bytes,
@@ -211,7 +228,9 @@ def send_report(
     report = _get_own_report(report_id, db, current_user)
     wc_map = _get_wc_map(db, current_user.id)
     _translate_entries(db, report.entries)
-    pdf_bytes = generate_report_pdf(report, wc_map, current_user)
+    project = db.get(Project, report.project_id) if report.project_id else None
+    pdf_bytes = generate_report_pdf(report, wc_map, current_user,
+                                    show_prices=prices_visible(db, current_user, project))
     filename = f"report_week{report.week_number}_{report.year}.pdf"
     message = (
         f"📋 Viikkoraportti\n"
@@ -273,4 +292,4 @@ def submit_report(
     )
     db.commit()
     db.refresh(report)
-    return report
+    return _out(db, current_user, report)

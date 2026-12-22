@@ -12,6 +12,7 @@ from app.models.user import User
 from app.dependencies import get_current_user
 from app.services.access import MANAGE, reportable_project_ids
 from app.models.firm import OrgMember
+from app.services.pricing import row_amount
 
 
 def _my_projects(db: Session, user: User) -> list[Project]:
@@ -29,8 +30,9 @@ def _my_projects(db: Session, user: User) -> list[Project]:
     }
     out = []
     for p in q.all():
-        if p.org_id is not None and p.org_id not in managed_orgs:
+        if p.org_id is not None and p.org_id not in managed_orgs and not p.show_prices:
             p = Project(id=p.id, name=p.name, project_code=p.project_code, org_id=p.org_id)
+            p.prices_hidden = True  # price list amounts are not counted either
         out.append(p)
     return out
 
@@ -60,21 +62,19 @@ def get_summary(
         status_counts[report.status] = status_counts.get(report.status, 0) + 1
         if report.status in ("saved", "sent"):
             proj = project_map.get(report.project_id)
-            hour_price = float(proj.hour_price or 0) if proj else 0.0
-            m2_price = float(proj.m2_price or 0) if proj else 0.0
+            counted = proj is not None and not getattr(proj, "prices_hidden", False)
             for entry in report.entries:
                 try:
-                    h = float(entry.hours or 0)
-                    total_hours += h
-                    total_earnings += h * hour_price
+                    total_hours += float(entry.hours or 0)
                 except (TypeError, ValueError):
                     pass
                 try:
-                    a = float(entry.area or 0)
-                    total_area += a
-                    total_earnings += a * m2_price
+                    total_area += float(entry.area or 0)
                 except (TypeError, ValueError):
                     pass
+                if counted:
+                    # Price list rows: their snapshot amount; old rows: hours and m² at the project's prices
+                    total_earnings += row_amount(entry, proj)
 
     return {
         "total_hours": round(total_hours, 2),

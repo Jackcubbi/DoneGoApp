@@ -16,6 +16,7 @@
     :hours="hours"
     :saving="saving"
     :error="error"
+    :prices-link="`/projects/${projectId}/prices`"
     @submit="save"
   />
 </template>

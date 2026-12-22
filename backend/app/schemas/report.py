@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, field_validator
 
 from app.services.hours import normalize_hours
+from app.services.pricing import normalize_quantity
 
 
 class WorkEntryIn(BaseModel):
@@ -12,6 +13,17 @@ class WorkEntryIn(BaseModel):
     objects: str | None = None
     description: str | None = None
     work_code: int | None = None
+    # A price list item of the report's project, and how much of it was done
+    price_item_id: int | None = None
+    base_item_id: int | None = None  # % surcharge: the item it applies to
+    quantity: str | None = None
+    @field_validator("quantity", mode="before")
+    @classmethod
+    def _quantity(cls, v):
+        try:
+            return normalize_quantity(v)
+        except ValueError as e:
+            raise ValueError("invalid quantity") from e
 
     @field_validator("hours", mode="before")
     @classmethod
@@ -31,6 +43,14 @@ class WorkEntryOut(BaseModel):
     objects: str | None
     description: str | None
     work_code: int | None
+    price_item_id: int | None = None
+    base_item_id: int | None = None
+    quantity: str | None = None
+    item_name: str | None = None
+    item_kind: str | None = None
+    item_unit: str | None = None
+    unit_price: float | None = None
+    amount: float | None = None
 
     model_config = {"from_attributes": True}
 

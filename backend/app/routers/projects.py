@@ -3,12 +3,14 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.firm import OrgMember, Organization, ProjectMember, SiteLink
+from app.models.price_item import PriceItem
 from app.models.project import Project
 from app.models.weekly_report import WeeklyReport
 from app.models.work_entry import WorkEntry
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate, ProjectOut
 from app.dependencies import get_current_user
+from app.services.pricing import delete_price_items
 from app.services.access import MANAGE, can_manage_project, is_paused, paused_org_ids, reportable_project_ids
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -28,6 +30,7 @@ def managed_org_ids(db: Session, user: User) -> set[int]:
 def project_out(db: Session, project: Project, managed: set[int]) -> dict:
     """A project as this user may see it: firm prices only for the firm's managers."""
     data = ProjectOut.model_validate(project).model_dump()
+    data["price_item_count"] = db.query(PriceItem).filter(PriceItem.project_id == project.id).count()
     if project.org_id is not None:
         org = db.get(Organization, project.org_id)
         data["org"] = {"id": org.id, "name": org.name} if org else None
@@ -67,6 +70,8 @@ def delete_project_rows(db: Session, project: Project) -> None:
         db.query(SiteLink).filter(
             (SiteLink.parent_project_id == project.id) | (SiteLink.child_project_id == project.id)
         ).delete(synchronize_session=False)
+    # The price list goes with the project (report rows keep their own snapshot)
+    delete_price_items(db, [project.id])
     db.query(Project).filter(Project.id == project.id).delete(synchronize_session=False)
 
 

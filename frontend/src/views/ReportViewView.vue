@@ -46,6 +46,10 @@
           <span class="hero__label">{{ t("report.areaTotal") }}</span>
           <strong>{{ totalArea || 0 }}<small>m²</small></strong>
         </div>
+        <div v-if="showMoney" class="rsum__money">
+          <span class="hero__label">{{ t("prices.report.earnings") }}</span>
+          <strong>{{ formatMoney(earnings, locale) }}</strong>
+        </div>
       </div>
 
       <div class="report-view__meta only-desktop">
@@ -99,14 +103,20 @@
           >
             <div class="rline__nums">
               <strong>{{ entry.hours ? formatHours(entry.hours) : "–" }}</strong>
-              <span v-if="entry.area">{{ entry.area }} m²</span>
+              <span v-if="entry.item_name">{{ entryQtyLabel(entry, locale) }}</span>
+              <span v-else-if="entry.area">{{ entry.area }} m²</span>
             </div>
             <div class="rline__text">
-              <span v-if="entry.work_code" class="rline__code">
+              <span v-if="entry.item_name" class="rline__item">{{ entryItemLabel(entry, locale) }}</span>
+              <span v-else-if="entry.work_code" class="rline__code">
                 {{ workCodeLabel(entry.work_code) }}
               </span>
+              <span v-if="!entry.item_name && entry.description" class="rline__item">{{ entry.description }}</span>
               <span v-if="entry.objects">{{ entry.objects }}</span>
             </div>
+            <span v-if="showMoney && entry.amount !== null" class="rline__money">
+              {{ formatMoney(entry.amount, locale) }}
+            </span>
           </div>
         </section>
         <p v-if="!filledDays.length" class="empty">{{ t("report.emptyWeek") }}</p>
@@ -120,14 +130,16 @@
             <col style="width: 90px" />
             <col />
             <col />
+            <col v-if="showMoney" style="width: 110px" />
           </colgroup>
           <thead>
             <tr>
               <th>{{ t("report.dayCol") }}</th>
               <th>{{ t("report.hoursCol") }}</th>
-              <th>{{ t("report.areaCol") }}</th>
+              <th>{{ hasItems ? t("prices.report.qty") : t("report.areaCol") }}</th>
               <th>{{ t("report.areaLabel") }}</th>
-              <th>{{ t("report.workPhase") }}</th>
+              <th>{{ hasItems ? t("prices.report.itemOrPhase") : t("report.workPhase") }}</th>
+              <th v-if="showMoney" class="num">€</th>
             </tr>
           </thead>
           <tbody>
@@ -148,9 +160,14 @@
                   <span class="day-label__date">{{ weekDates[day] }}</span>
                 </td>
                 <td>{{ entry.hours ? formatHours(entry.hours) : "–" }}</td>
-                <td>{{ entry.area || "–" }}</td>
+                <td>
+                  {{ entry.item_name ? entryQtyLabel(entry, locale) || "–" : entry.area ? (hasItems ? `${entry.area} m²` : entry.area) : "–" }}
+                </td>
                 <td>{{ entry.objects || "–" }}</td>
-                <td>{{ workCodeLabel(entry.work_code) }}</td>
+                <td>{{ entry.item_name ? entryItemLabel(entry, locale) : entry.work_code ? workCodeLabel(entry.work_code) : entry.description || "–" }}</td>
+                <td v-if="showMoney" class="num">
+                  {{ entry.amount !== null ? formatMoney(entry.amount, locale) : "–" }}
+                </td>
               </tr>
             </template>
           </tbody>
@@ -163,10 +180,13 @@
                 <strong>{{ totalHours ? formatHours(totalHours) : "–" }}</strong>
               </td>
               <td>
-                <strong>{{ totalArea || "–" }}</strong>
+                <strong>{{ totalArea ? (hasItems ? `${totalArea} m²` : totalArea) : "–" }}</strong>
               </td>
               <td></td>
               <td></td>
+              <td v-if="showMoney" class="num">
+                <strong>{{ formatMoney(earnings, locale) }}</strong>
+              </td>
             </tr>
           </tfoot>
         </table>
@@ -250,7 +270,8 @@ import {
 } from "lucide-vue-next";
 import ConfirmModal from "../components/ConfirmModal.vue";
 import ReviewBanner from "../components/ReviewBanner.vue";
-import { formatDate, formatHours, parseHours } from "../utils/format";
+import { formatDate, formatHours, formatMoney, parseHours } from "../utils/format";
+import { entryItemLabel, entryQtyLabel } from "../utils/pricing";
 import HoursValue from "../components/HoursValue.vue";
 import { useRoute } from "vue-router";
 import { useReportsStore } from "../stores/reports";
@@ -330,9 +351,21 @@ const totalHours = computed(() => {
   return sum === 0 ? "" : sum;
 });
 
+// Price-list rows (hinnasto): item + quantity, and their € when the user may see prices
+const hasItems = computed(() => !!report.value?.entries.some((e) => e.item_name));
+const showMoney = computed(() => !!report.value?.entries.some((e) => e.item_name && e.amount !== null));
+const earnings = computed(() =>
+  (report.value?.entries ?? []).reduce((acc, e) => {
+    if (e.item_name) return acc + (Number(e.amount) || 0);
+    const p = project.value;
+    return acc + parseHours(e.hours) * (parseFloat(p?.hour_price) || 0) + parseHours(e.area) * (parseFloat(p?.m2_price) || 0);
+  }, 0),
+);
+
 const totalArea = computed(() => {
   if (!report.value) return "";
   const sum = report.value.entries.reduce((acc, e) => {
+    if (e.item_name) return acc;
     const v = parseFloat(e.area);
     return acc + (isNaN(v) ? 0 : v);
   }, 0);
@@ -349,7 +382,7 @@ const backLabel = computed(() =>
 );
 
 const isBlank = (e) =>
-  !e.hours && !e.area && !e.objects && !e.description && !e.work_code;
+  !e.hours && !e.area && !e.objects && !e.description && !e.work_code && !e.item_name;
 const filledDays = computed(() =>
   DAYS.filter((d) => groupedEntries.value[d].some((e) => !isBlank(e))),
 );

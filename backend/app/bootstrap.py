@@ -43,6 +43,16 @@ _NEW_COLUMNS = [
     ("weekly_reports", "contractor_comment", "VARCHAR"),
     ("users", "discoverable", "BOOLEAN NOT NULL DEFAULT TRUE"),
     ("org_invites", "user_id", "INTEGER"),
+    ("projects", "show_prices", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("projects", "price_notes", "TEXT"),
+    ("work_entries", "price_item_id", "INTEGER"),
+    ("work_entries", "base_item_id", "INTEGER"),
+    ("work_entries", "quantity", "VARCHAR"),
+    ("work_entries", "item_name", "VARCHAR"),
+    ("work_entries", "item_kind", "VARCHAR"),
+    ("work_entries", "item_unit", "VARCHAR"),
+    ("work_entries", "unit_price", "REAL"),
+    ("work_entries", "amount", "REAL"),
 ]
 
 

@@ -19,6 +19,7 @@ from app.schemas.project import ProjectOut
 from app.schemas.report import ReportOut
 from app.schemas.user import UserOut
 from app.schemas.work_code import WorkCodeOut
+from app.services.pricing import delete_price_items
 
 
 def utcnow() -> datetime:
@@ -111,6 +112,7 @@ def delete_user(db: Session, user: User, *, delete_firms: bool = False) -> None:
             synchronize_session=False
         )
     db.query(WeeklyReport).filter(WeeklyReport.user_id == uid).delete(synchronize_session=False)
+    delete_price_items(db, [pid for (pid,) in db.query(Project.id).filter(Project.user_id == uid)])
     db.query(Project).filter(Project.user_id == uid).delete(synchronize_session=False)
     db.query(WorkCode).filter(WorkCode.user_id == uid).delete(synchronize_session=False)
     db.query(Avatar).filter(Avatar.user_id == uid).delete(synchronize_session=False)

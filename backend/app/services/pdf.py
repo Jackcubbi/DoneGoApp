@@ -41,7 +41,31 @@ def _meta_row(pdf: FPDF, label: str, value: str, usable: float) -> None:
     pdf.cell(usable - 36, 4.5, value, new_x="LMARGIN", new_y="NEXT")
 
 
-def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], user: User) -> bytes:
+def _fit(pdf: FPDF, text: str, width: float) -> str:
+    """Shorten text with "…" so it fits a cell of `width` mm in the current font."""
+    text = str(text)
+    if pdf.get_string_width(text) <= width - 2:
+        return text
+    while text and pdf.get_string_width(text + "…") > width - 2:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
+def _qty(value) -> str:
+    try:
+        q = float(str(value).replace(",", "."))
+    except (TypeError, ValueError):
+        return str(value or "")
+    return (f"{q:.3f}".rstrip("0").rstrip(".")).replace(".", ",")
+
+
+def _eur(value: float) -> str:
+    return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " €"
+
+
+def generate_report_pdf(
+    report: WeeklyReport, work_code_map: dict[int, str], user: User, show_prices: bool = True
+) -> bytes:
     pdf = _make_pdf()
     pdf.set_margins(14, 14, 14)
     pdf.set_auto_page_break(auto=True, margin=14)
@@ -147,7 +171,13 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
                 hours_str   = format_hm(h) if h is not None else (entry.hours or "-")
                 area_str    = entry.area        if entry.area        else "-"
                 objects_str = (entry.objects_fi or entry.objects) if (entry.objects_fi or entry.objects) else "-"
-                if entry.work_code:
+                if entry.item_name:
+                    # A price list item: quantity in its own unit, the item as the work phase
+                    area_str = f"{_qty(entry.quantity)} {entry.item_unit or ''}".strip() if entry.quantity else "-"
+                    tyovaihe = entry.item_name
+                    if entry.item_kind == "pct" and entry.unit_price is not None:
+                        tyovaihe = f"{entry.item_name} ({_qty(entry.unit_price)} %)"
+                elif entry.work_code:
                     wc_desc  = work_code_map.get(entry.work_code, "")
                     tyovaihe = f"{entry.work_code} - {wc_desc}" if wc_desc else str(entry.work_code)
                 elif entry.description:
@@ -155,14 +185,15 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
                 else:
                     tyovaihe = "-"
                 total_hours += h or 0
-                try:    total_area  += float(area_str)
-                except (ValueError, TypeError): pass
+                if not entry.item_name:
+                    try:    total_area  += float(area_str)
+                    except (ValueError, TypeError): pass
             else:
                 hours_str = area_str = objects_str = tyovaihe = "-"
 
             _set_font(pdf, "", 8)
             for w, v in zip(col_w[1:], [hours_str, area_str, objects_str, tyovaihe]):
-                pdf.cell(w, ROW_H, str(v), border=1, fill=fill)
+                pdf.cell(w, ROW_H, _fit(pdf, v, w), border=1, fill=fill)
             pdf.ln()
             row_num += 1
 
@@ -188,6 +219,58 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
         pdf.set_text_color(0, 0, 0)
         for c in used_codes:
             pdf.cell(0, 4, f"  {c} = {work_code_map.get(c, '?')}", new_x="LMARGIN", new_y="NEXT")
+
+    # ── Price list items: quantities (and € when the reader may see prices) ──
+    priced = [e for e in report.entries if e.item_name]
+    if priced:
+        groups: dict[tuple, dict] = {}
+        for e in priced:
+            key = (e.item_name, e.item_kind, e.item_unit, e.unit_price)
+            g = groups.setdefault(key, {"qty": 0.0, "amount": 0.0})
+            try:
+                if e.item_kind == "hourly":
+                    g["qty"] += parse_hours(e.hours) or 0
+                else:
+                    g["qty"] += float(e.quantity or 0)
+            except (TypeError, ValueError):
+                pass
+            g["amount"] += float(e.amount or 0)
+        pdf.ln(4)
+        _set_font(pdf, "B", 9)
+        pdf.set_text_color(44, 62, 80)
+        pdf.cell(0, 5, "Nimikkeet", new_x="LMARGIN", new_y="NEXT")
+        widths = [usable - 72, 24, 24, 24] if show_prices else [usable - 24, 24]
+        heads = ["Nimike", "Määrä", "à-hinta", "Yhteensä"] if show_prices else ["Nimike", "Määrä"]
+        _set_font(pdf, "B", 8)
+        pdf.set_fill_color(44, 62, 80)
+        pdf.set_text_color(255, 255, 255)
+        for w, h_ in zip(widths, heads):
+            pdf.cell(w, 6, h_, border=1, fill=True, align="L" if h_ == "Nimike" else "R")
+        pdf.ln()
+        pdf.set_text_color(0, 0, 0)
+        _set_font(pdf, "", 8)
+        total = 0.0
+        for (name, kind, unit, price), g in groups.items():
+            if kind == "hourly":
+                qty_s = format_hm(g["qty"])
+                price_s = f"{_eur(price)}/t" if price is not None else "-"
+            elif kind == "pct":
+                qty_s = f"{_qty(g['qty'])} {unit or ''}".strip()
+                price_s = f"{_qty(price)} %" if price is not None else "-"
+            else:
+                qty_s = f"{_qty(g['qty'])} {unit or ''}".strip()
+                price_s = f"{_eur(price)}/{unit}" if price is not None and unit else (_eur(price) if price is not None else "-")
+            cells = [name, qty_s] + ([price_s, _eur(g["amount"])] if show_prices else [])
+            for w, v in zip(widths, cells):
+                pdf.cell(w, ROW_H - 1, _fit(pdf, v, w), border=1, align="L" if v is name else "R")
+            pdf.ln()
+            total += g["amount"]
+        if show_prices:
+            _set_font(pdf, "B", 8)
+            pdf.set_fill_color(220, 228, 237)
+            pdf.cell(sum(widths[:3]), 6, "Yhteensä", border=1, fill=True)
+            pdf.cell(widths[3], 6, _eur(total), border=1, fill=True, align="R")
+            pdf.ln()
 
     # ── Footer ────────────────────────────────────────────────────
     pdf.set_auto_page_break(auto=False)

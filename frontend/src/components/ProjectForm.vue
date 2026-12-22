@@ -145,6 +145,11 @@
             </div>
           </div>
           <p class="note only-mobile">{{ t("projectForm.priceNote") }}</p>
+          <p class="note pform__prices">
+            <ReceiptTextIcon :size="15" />
+            <RouterLink v-if="pricesLink" :to="pricesLink">{{ t("prices.formLink") }}</RouterLink>
+            <span v-else>{{ t("prices.formNewNote") }}</span>
+          </p>
         </fieldset>
 
         <p v-if="error" class="error-msg pform__error">{{ error }}</p>
@@ -184,7 +189,7 @@
 <script setup>
 import { computed, reactive, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowLeftIcon, CheckIcon, LoaderIcon } from "lucide-vue-next";
+import { ArrowLeftIcon, CheckIcon, LoaderIcon, ReceiptTextIcon } from "lucide-vue-next";
 import { formatHours, formatMoney } from "../utils/format";
 import { useFirmsStore } from "../stores/firms";
 import CompanySelect from "./CompanySelect.vue";
@@ -199,6 +204,7 @@ const props = defineProps({
   hours: { type: Number, default: 0 },
   saving: { type: Boolean, default: false },
   error: { type: String, default: "" },
+  pricesLink: { type: String, default: "" }, // the project's price list (edit only)
 });
 
 const emit = defineEmits(["submit"]);

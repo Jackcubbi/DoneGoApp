@@ -120,6 +120,20 @@
         <PlusIcon :size="18" /> {{ t("project.newReport") }}
       </RouterLink>
 
+      <!-- Price list (hinnasto): managers always, workers once there are items -->
+      <div v-if="project.can_manage || project.price_item_count" class="card price-card">
+        <span class="price-card__icon"><ReceiptTextIcon :size="22" /></span>
+        <span class="price-card__body">
+          <strong>{{ t("prices.title") }}</strong>
+          <span>
+            {{ project.price_item_count ? t("prices.count", project.price_item_count) : t("prices.cardHint") }}
+          </span>
+        </span>
+        <RouterLink :to="`/projects/${project.id}/prices`" class="btn btn--outline">
+          {{ project.price_item_count ? t("prices.open") : t("prices.create") }}
+        </RouterLink>
+      </div>
+
       <!-- Reports -->
       <div class="section-head">
         <h2>{{ t("project.reportsTitle") }}</h2>
@@ -326,6 +340,7 @@ import {
   CalendarDaysIcon,
   HashIcon,
   BriefcaseIcon,
+  ReceiptTextIcon,
 } from "lucide-vue-next";
 import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
@@ -375,7 +390,8 @@ const isLocked = (r) => ["submitted", "approved"].includes(r.review_status) || !
 const hasPrice = computed(
   () =>
     parseFloat(project.value?.hour_price) > 0 ||
-    parseFloat(project.value?.m2_price) > 0,
+    parseFloat(project.value?.m2_price) > 0 ||
+    (project.value?.price_item_count > 0 && sum.value.earnings > 0),
 );
 const sentCount = computed(
   () => projectReports.value.filter((r) => r.status === "sent").length,

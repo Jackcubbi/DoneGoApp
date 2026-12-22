@@ -146,6 +146,11 @@ const routes = [
     meta: { requiresAuth: true, hideTabbar: true },
   },
   {
+    path: "/projects/:id/prices",
+    component: () => import("../views/ProjectPricesView.vue"),
+    meta: { requiresAuth: true, hideTabbar: true },
+  },
+  {
     path: "/projects/:id/edit",
     component: () => import("../views/ProjectEditView.vue"),
     meta: { requiresAuth: true, hideTabbar: true },

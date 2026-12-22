@@ -46,6 +46,10 @@
         <span class="hero__label">{{ t("report.areaTotal") }}</span>
         <strong>{{ totalArea || 0 }}<small>m²</small></strong>
       </div>
+      <div v-if="showPrices" class="rsum__money">
+        <span class="hero__label">{{ t("prices.report.earnings") }}</span>
+        <strong>{{ money(weekEarnings) }}</strong>
+      </div>
     </div>
 
     <div class="fields fields--2-always report-edit__meta">
@@ -104,7 +108,76 @@
             class="rentry"
             :class="{ 'rentry--removable': groupedEntries[day].length > 1 }"
           >
-            <div class="rentry__grid">
+            <div v-if="hasItems" class="rentry__grid">
+              <label class="rf rf--wide">
+                <span>{{ t("report.hoursCol") }}</span>
+                <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" />
+              </label>
+              <div class="rf rf--wide">
+                <span>{{ t("prices.report.item") }}</span>
+                <PriceItemPicker
+                  :model-value="entry.price_item_id"
+                  :custom="entry.custom"
+                  :items="priceList.items"
+                  :hour-price="hourPrice"
+                  :fallback="entry.item_name || ''"
+                  :label="t('prices.report.item')"
+                  @update:model-value="setItem(entry, $event)"
+                  :codes="workCodes"
+                  :work-code="entry.work_code"
+                  @custom="setCustom(entry, $event, idx)"
+                  @code="setCode(entry, $event)"
+                />
+              </div>
+              <label v-if="entry.custom" class="rf rf--wide">
+                <span>{{ t("prices.report.customName") }}</span>
+                <input
+                  v-model="entry.description"
+                  type="text"
+                  maxlength="500"
+                  :data-custom-name="idx"
+                  :class="{ 'is-invalid': !String(entry.description ?? '').trim() }"
+                  :placeholder="t('prices.report.customNamePh')"
+                />
+              </label>
+              <label v-if="itemOf(entry)?.kind === 'pct'" class="rf rf--wide">
+                <span>{{ t("prices.report.base") }}</span>
+                <select v-model="entry.base_item_id" :class="{ 'is-invalid': !entry.base_item_id }">
+                  <option :value="null">{{ t("prices.report.basePick") }}</option>
+                  <option v-for="{ item, depth } in baseOptions" :key="item.id" :value="item.id">
+                    {{ depth ? "– " : "" }}{{ item.code ? item.code + " " : "" }}{{ item.name }}
+                  </option>
+                </select>
+              </label>
+              <label class="rf" :class="{ 'rf--wide': !showPrices }">
+                <span>{{ entry.price_item_id ? t("prices.report.qty") : t("report.areaCol") }}</span>
+                <div v-if="itemOf(entry)?.kind === 'hourly'" class="rf__note">
+                  {{ t("prices.report.byHours") }}
+                </div>
+                <div v-else-if="entry.price_item_id" class="qty-input">
+                  <input
+                    v-model="entry.quantity"
+                    type="text"
+                    inputmode="decimal"
+                    :class="{ 'is-invalid': qtyInvalid(entry) }"
+                  />
+                  <span class="qty-input__unit">{{ unitOf(entry) }}</span>
+                </div>
+                <div v-else class="qty-input">
+                  <input v-model="entry.area" type="text" inputmode="decimal" />
+                  <span class="qty-input__unit">m²</span>
+                </div>
+              </label>
+              <div v-if="showPrices" class="rf">
+                <span>€</span>
+                <output class="rf__out">{{ money(rowAmount(entry)) }}</output>
+              </div>
+              <label class="rf rf--wide">
+                <span>{{ t("report.areaLabel") }}</span>
+                <input v-model="entry.objects" type="text" />
+              </label>
+            </div>
+            <div v-else class="rentry__grid">
               <label class="rf rf--wide">
                 <span>{{ t("report.hoursCol") }}</span>
                 <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" />
@@ -149,7 +222,16 @@
 
     <div class="table-scroll only-desktop">
       <table class="report-table">
-        <colgroup>
+        <colgroup v-if="hasItems">
+          <col style="width: 100px" />
+          <col style="width: 180px" />
+          <col />
+          <col style="width: 120px" />
+          <col style="width: 170px" />
+          <col v-if="showPrices" style="width: 100px" />
+          <col style="width: 60px" />
+        </colgroup>
+        <colgroup v-else>
           <col style="width: 100px" />
           <col style="width: 200px" />
           <col style="width: 90px" />
@@ -158,7 +240,16 @@
           <col style="width: 60px" />
         </colgroup>
         <thead>
-          <tr>
+          <tr v-if="hasItems">
+            <th>{{ t("report.dayCol") }}</th>
+            <th>{{ t("report.hoursCol") }}</th>
+            <th>{{ t("prices.report.item") }}</th>
+            <th>{{ t("prices.report.qty") }}</th>
+            <th>{{ t("report.areaLabel") }}</th>
+            <th v-if="showPrices" class="num">€</th>
+            <th></th>
+          </tr>
+          <tr v-else>
             <th>{{ t("report.dayCol") }}</th>
             <th>{{ t("report.hoursCol") }}</th>
             <th>{{ t("report.areaCol") }}</th>
@@ -187,6 +278,72 @@
               <td>
                 <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" class="hours-picker--sm" />
               </td>
+              <template v-if="hasItems">
+                <td>
+                  <PriceItemPicker
+                    small
+                    :model-value="entry.price_item_id"
+                    :custom="entry.custom"
+                    :items="priceList.items"
+                    :hour-price="hourPrice"
+                    :fallback="entry.item_name || ''"
+                    :label="t('prices.report.item')"
+                    @update:model-value="setItem(entry, $event)"
+                    :codes="workCodes"
+                    :work-code="entry.work_code"
+                    @custom="setCustom(entry, $event, idx)"
+                    @code="setCode(entry, $event)"
+                  />
+                  <input
+                    v-if="entry.custom"
+                    v-model="entry.description"
+                    type="text"
+                    maxlength="500"
+                    class="input-sm custom-desc"
+                    :data-custom-name="idx"
+                    :class="{ 'is-invalid': !String(entry.description ?? '').trim() }"
+                    :placeholder="t('prices.report.customNamePh')"
+                    :aria-label="t('prices.report.customName')"
+                  />
+                  <select
+                    v-if="itemOf(entry)?.kind === 'pct'"
+                    v-model="entry.base_item_id"
+                    class="input-sm report-table__base"
+                    :class="{ 'is-invalid': !entry.base_item_id }"
+                    :aria-label="t('prices.report.base')"
+                  >
+                    <option :value="null">{{ t("prices.report.basePick") }}</option>
+                    <option v-for="{ item, depth } in baseOptions" :key="item.id" :value="item.id">
+                      {{ depth ? "– " : "" }}{{ item.code ? item.code + " " : "" }}{{ item.name }}
+                    </option>
+                  </select>
+                </td>
+                <td>
+                  <span v-if="itemOf(entry)?.kind === 'hourly'" class="muted-note">
+                    {{ t("prices.report.byHours") }}
+                  </span>
+                  <span v-else-if="entry.price_item_id" class="qty-input qty-input--sm">
+                    <input
+                      v-model="entry.quantity"
+                      type="text"
+                      inputmode="decimal"
+                      class="input-sm"
+                      :class="{ 'is-invalid': qtyInvalid(entry) }"
+                      :aria-label="t('prices.report.qty')"
+                    />
+                    <span class="qty-input__unit">{{ unitOf(entry) }}</span>
+                  </span>
+                  <span v-else class="qty-input qty-input--sm">
+                    <input v-model="entry.area" type="text" inputmode="decimal" class="input-sm" :aria-label="t('report.areaCol')" />
+                    <span class="qty-input__unit">m²</span>
+                  </span>
+                </td>
+                <td>
+                  <input v-model="entry.objects" type="text" class="input-sm" />
+                </td>
+                <td v-if="showPrices" class="num">{{ money(rowAmount(entry)) }}</td>
+              </template>
+              <template v-else>
               <td>
                 <input v-model="entry.area" type="text" class="input-sm" />
               </td>
@@ -201,6 +358,7 @@
                   </option>
                 </select>
               </td>
+              </template>
               <td class="row-actions">
                 <button
                   v-if="rowIdx === groupedEntries[day].length - 1"
@@ -240,6 +398,16 @@
                 readonly
               />
             </td>
+            <template v-if="hasItems">
+              <td></td>
+              <td class="muted-note">{{ totalArea ? `${formatQty(totalArea, locale)} m²` : "" }}</td>
+              <td></td>
+              <td v-if="showPrices" class="num">
+                <strong>{{ money(weekEarnings) }}</strong>
+              </td>
+              <td></td>
+            </template>
+            <template v-else>
             <td>
               <input
                 :value="totalArea"
@@ -251,6 +419,7 @@
             <td></td>
             <td></td>
             <td></td>
+            </template>
           </tr>
         </tfoot>
       </table>
@@ -368,9 +537,12 @@ import ConfirmModal from "../components/ConfirmModal.vue";
 import ReviewBanner from "../components/ReviewBanner.vue";
 import HoursPicker from "../components/HoursPicker.vue";
 import HoursValue from "../components/HoursValue.vue";
-import { formatHours, parseHours } from "../utils/format";
+import PriceItemPicker from "../components/PriceItemPicker.vue";
+import api from "../api";
+import { formatHours, formatMoney, parseHours } from "../utils/format";
+import { flatItems, formatQty, itemMap, parseQty, previewAmount } from "../utils/pricing";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
 
 function getISOWeek(date) {
@@ -383,15 +555,24 @@ function getISOWeek(date) {
   return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
 }
 
-function emptyEntries() {
-  return DAYS.map((day) => ({
+function blankRow(day) {
+  return {
     day,
     hours: null,
     area: null,
     objects: null,
     description: null,
     work_code: null,
-  }));
+    price_item_id: null,
+    quantity: null,
+    base_item_id: null,
+    item_name: null, // saved name, shown if the item was later removed from the list
+    custom: false, // "Oma kuvaus": no list item, the worker describes the work (description)
+  };
+}
+
+function emptyEntries() {
+  return DAYS.map(blankRow);
 }
 
 const now = new Date();
@@ -459,7 +640,7 @@ const backLabel = computed(() =>
 );
 
 const isBlank = (e) =>
-  !e.hours && !e.area && !e.objects && !e.description && !e.work_code;
+  !e.hours && !e.area && !e.objects && !e.description && !e.work_code && !e.price_item_id && !e.quantity && !e.custom;
 
 // Mobile: days with work are open; empty days fold until tapped
 const openDays = reactive(new Set());
@@ -473,14 +654,7 @@ function dayHours(day) {
 }
 
 function addRowForDay(day) {
-  form.value.entries.push({
-    day,
-    hours: null,
-    area: null,
-    objects: null,
-    description: null,
-    work_code: null,
-  });
+  form.value.entries.push(blankRow(day));
 }
 
 function removeRow(idx) {
@@ -494,11 +668,121 @@ const totalHours = computed(() => {
 
 const totalArea = computed(() => {
   const sum = form.value.entries.reduce((acc, e) => {
-    const v = parseFloat(e.area);
+    if (e.price_item_id) return acc; // a price-list row has a quantity instead
+    const v = parseFloat(String(e.area ?? "").replace(",", "."));
     return acc + (isNaN(v) ? 0 : v);
   }, 0);
   return sum === 0 ? "" : sum % 1 === 0 ? String(sum) : String(sum);
 });
+// The project's price list (hinnasto): rows pick an item and a quantity
+const priceList = ref(null);
+const hasItems = computed(() => (priceList.value?.items?.length ?? 0) > 0);
+const showPrices = computed(() => hasItems.value && !!priceList.value?.prices_visible);
+const items = computed(() => itemMap(priceList.value?.items));
+const hourPrice = computed(() => priceList.value?.hour_price ?? null);
+const baseOptions = computed(() =>
+  flatItems(priceList.value?.items).filter(({ item }) => item.kind === "qty"),
+);
+
+watch(
+  () => [project.value?.id, project.value?.price_item_count],
+  async ([id, count]) => {
+    if (!id || !count) {
+      priceList.value = null;
+      return;
+    }
+    try {
+      priceList.value = (await api.get(`/projects/${id}/price-items`)).data;
+    } catch {
+      priceList.value = null;
+    }
+  },
+  { immediate: true },
+);
+
+const itemOf = (e) => items.value.get(e.price_item_id) ?? null;
+
+/** The unit shown after a row's quantity: the item's, or the base item's for a % row. */
+function unitOf(e) {
+  const item = itemOf(e);
+  if (!item) return "";
+  if (item.kind === "pct") return items.value.get(e.base_item_id)?.unit ?? "";
+  return item.unit ?? "";
+}
+
+function setItem(e, id) {
+  const before = e.price_item_id;
+  e.price_item_id = id;
+  if (e.custom) e.description = null;
+  e.custom = false;
+  if (id) e.work_code = null;
+  const item = itemOf(e);
+  // The number typed in the m² field carries over to the quantity, and back
+  if (!before && id && !e.quantity && e.area) {
+    e.quantity = e.area;
+    e.area = null;
+  } else if (before && !id && e.quantity && !e.area) {
+    e.area = e.quantity;
+    e.quantity = null;
+  }
+  if (item?.kind === "hourly") e.quantity = null;
+  if (item?.kind !== "pct") e.base_item_id = null;
+  e.item_name = item?.name ?? null;
+}
+
+/** "Oma kuvaus": a plain row (hours, m²) with the worker's own description of the work. */
+async function setCustom(e, name, idx) {
+  if (e.price_item_id && e.quantity && !e.area) e.area = e.quantity;
+  e.price_item_id = null;
+  e.base_item_id = null;
+  e.quantity = null;
+  e.item_name = null;
+  e.work_code = null;
+  e.custom = true;
+  if (name) e.description = name;
+  await nextTick();
+  // The name field of this row that is on screen (desktop table or mobile card)
+  [...document.querySelectorAll(`[data-custom-name="${idx}"]`)]
+    .find((el) => el.offsetParent !== null)
+    ?.focus();
+}
+
+/** A work code: a plain row (hours, m²) under the worker's own code, as without a price list. */
+function setCode(e, code) {
+  if (e.price_item_id && e.quantity && !e.area) e.area = e.quantity;
+  e.price_item_id = null;
+  e.base_item_id = null;
+  e.quantity = null;
+  e.item_name = null;
+  if (e.custom) e.description = null;
+  e.custom = false;
+  e.work_code = code;
+}
+
+const qtyInvalid = (e) => !!e.quantity && parseQty(e.quantity) === null;
+
+
+/** The row's € as the server will count it (null: nothing to count or prices hidden). */
+function rowAmount(e) {
+  if (!showPrices.value) return null;
+  if (e.price_item_id) return previewAmount(e, items.value, hourPrice.value, parseHours);
+  const p = project.value;
+  const sum =
+    parseHours(e.hours) * (parseFloat(p?.hour_price) || 0) +
+    (parseQty(e.area) ?? 0) * (parseFloat(p?.m2_price) || 0);
+  return sum ? Math.round(sum * 100) / 100 : null;
+}
+const money = (v) => (v === null || v === undefined ? "–" : formatMoney(v, locale.value));
+const weekEarnings = computed(() =>
+  form.value.entries.reduce((acc, e) => acc + (rowAmount(e) ?? 0), 0),
+);
+
+/** The rows as the server takes them (the "custom" flag is only for the form). */
+function entriesPayload() {
+  // eslint-disable-next-line no-unused-vars
+  return form.value.entries.map(({ custom, ...e }) => e);
+}
+
 const error = ref("");
 const successMsg = ref("");
 const msgBox = ref(null);
@@ -534,7 +818,7 @@ onBeforeRouteLeave(async () => {
       year: form.value.year,
       status: "draft",
       project_id: form.value.project_id,
-      entries: form.value.entries,
+      entries: entriesPayload(),
     };
     try {
       await store.createReport(payload);
@@ -579,33 +863,40 @@ onMounted(async () => {
             objects: e.objects,
             description: e.description,
             work_code: e.work_code,
+            price_item_id: e.price_item_id ?? null,
+            quantity: e.quantity ?? null,
+            base_item_id: e.base_item_id ?? null,
+            item_name: e.item_name ?? null,
+            custom: !e.price_item_id && !e.item_name && !!e.description,
           }))
-        : [
-            {
-              day,
-              hours: null,
-              area: null,
-              objects: null,
-              description: null,
-              work_code: null,
-            },
-          ];
+        : [blankRow(day)];
     });
   }
   form.value.entries.forEach((e) => !isBlank(e) && openDays.add(e.day));
 });
 
+/** A price-list row the server would refuse or can't count: say so before saving. */
+function rowProblem() {
+  if (form.value.entries.some(qtyInvalid)) return t("prices.report.badQty");
+  if (form.value.entries.some((e) => e.custom && !String(e.description ?? "").trim()))
+    return t("prices.report.needName");
+  if (form.value.entries.some((e) => itemOf(e)?.kind === "pct" && !e.base_item_id))
+    return t("prices.report.needBase");
+  return "";
+}
+
 async function handleSave() {
   showSaveModal.value = false;
   error.value = "";
   successMsg.value = "";
+  if ((error.value = rowProblem())) return;
   saving.value = true;
   try {
     const payload = {
       week_number: form.value.week_number,
       year: form.value.year,
       project_id: form.value.project_id,
-      entries: form.value.entries,
+      entries: entriesPayload(),
     };
     if (isNew.value) {
       const created = await store.createReport({ ...payload, status: "saved" });
@@ -635,13 +926,14 @@ async function handleSubmit() {
   showSubmitModal.value = false;
   error.value = "";
   successMsg.value = "";
+  if ((error.value = rowProblem())) return;
   submitting.value = true;
   try {
     await store.updateReport(reportId.value, {
       week_number: form.value.week_number,
       year: form.value.year,
       project_id: form.value.project_id,
-      entries: form.value.entries,
+      entries: entriesPayload(),
     });
     await store.submitReport(reportId.value);
     savedOrNavigated.value = true;

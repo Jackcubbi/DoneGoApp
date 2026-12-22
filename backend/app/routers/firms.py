@@ -16,6 +16,7 @@ from app.models.project import Project
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
 from app.schemas.project import ProjectCreate, main_contractor_name
+from app.services.pricing import delete_price_items, report_amount
 from app.schemas.user import valid_business_id
 from app.services import audit, ratelimit
 from app.services.access import JOINER_ROLES, MANAGE, is_paused, membership, paused_org_ids, require_active_firm, require_member
@@ -157,6 +158,7 @@ def delete_firm(db: Session, org: Organization) -> None:
         ).delete(synchronize_session=False)
     db.query(SiteLink).filter(SiteLink.sub_org_id == org.id).delete(synchronize_session=False)
     if project_ids:
+        delete_price_items(db, project_ids)
         db.query(Project).filter(Project.id.in_(project_ids)).delete(synchronize_session=False)
     db.query(OrgInvite).filter(OrgInvite.org_id == org.id).delete(synchronize_session=False)
     db.query(OrgMember).filter(OrgMember.org_id == org.id).delete(synchronize_session=False)
@@ -640,10 +642,12 @@ def _worker(db: Session, report: WeeklyReport) -> dict:
     return {"id": u.id if u else None, "name": _full_name(u) if u else (report.worker_name or "")}
 
 
-def _report_row(db: Session, report: WeeklyReport, projects: dict[int, Project]) -> dict:
+def _report_row(db: Session, report: WeeklyReport, projects: dict[int, Project], *, priced: bool = True) -> dict:
     hours, area = _totals(report)
     p = projects.get(report.project_id)
     return {
+        # The week's earnings for the firm that set the prices (not for a main contractor)
+        "amount": report_amount(report, p) if priced else None,
         "id": report.id, "week_number": report.week_number, "year": report.year,
         "project": {"id": p.id, "name": p.name, "project_code": p.project_code} if p else None,
         "worker": _worker(db, report), "hours": hours, "area": area,
@@ -654,11 +658,17 @@ def _report_row(db: Session, report: WeeklyReport, projects: dict[int, Project])
     }
 
 
-def _report_detail(db: Session, report: WeeklyReport, project: Project | None) -> dict:
+def _report_detail(db: Session, report: WeeklyReport, project: Project | None, *, priced: bool = True) -> dict:
+    """A report for a firm's managers. `priced=False` (a main contractor looking at a
+    subcontractor's report) hides the subcontractor's own prices."""
     from app.routers.reports import _get_wc_map
     from app.schemas.report import ReportOut
 
     data = ReportOut.model_validate(report).model_dump()
+    if not priced:
+        for e in data["entries"]:
+            e["unit_price"] = e["amount"] = None
+    data["amount"] = report_amount(report, project) if priced else None
     data["worker"] = _worker(db, report)
     data["project"] = (
         {"id": project.id, "name": project.name, "project_code": project.project_code,
@@ -670,7 +680,7 @@ def _report_detail(db: Session, report: WeeklyReport, project: Project | None) -
     return data
 
 
-def _pdf_response(db: Session, report: WeeklyReport):
+def _pdf_response(db: Session, report: WeeklyReport, *, priced: bool = True):
     from types import SimpleNamespace
 
     from fastapi.responses import Response
@@ -682,7 +692,7 @@ def _pdf_response(db: Session, report: WeeklyReport):
     who = author or SimpleNamespace(name=report.worker_name or "", surname="")
     wc = _get_wc_map(db, report.user_id) if report.user_id else {}
     _translate_entries(db, report.entries)
-    pdf = generate_report_pdf(report, wc, who)
+    pdf = generate_report_pdf(report, wc, who, show_prices=priced)
     name = f"report_week{report.week_number}_{report.year}.pdf"
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
@@ -1100,7 +1110,7 @@ def incoming(
         child = db.get(Project, r.project_id)
         sub = db.get(Organization, child.org_id)
         parent = db.get(Project, child.parent_project_id) if child.parent_project_id else None
-        row = _report_row(db, r, {child.id: parent or child})
+        row = _report_row(db, r, {child.id: parent or child}, priced=False)
         row["sub"] = {"name": sub.name} if sub else None
         items.append(row)
     return {"total": total, "page": page, "page_size": 25, "items": items}
@@ -1110,7 +1120,7 @@ def incoming(
 def incoming_detail(org_id: int, report_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     require_member(db, user, org_id, MANAGE)
     report, child = _incoming_report(db, org_id, report_id)
-    data = _report_detail(db, report, child)
+    data = _report_detail(db, report, child, priced=False)
     sub = db.get(Organization, child.org_id)
     data["sub"] = {"name": sub.name, "business_id": sub.business_id} if sub else None
     return data
@@ -1120,7 +1130,7 @@ def incoming_detail(org_id: int, report_id: int, db: Session = Depends(get_db), 
 def incoming_pdf(org_id: int, report_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     require_member(db, user, org_id, MANAGE)
     report, _ = _incoming_report(db, org_id, report_id)
-    return _pdf_response(db, report)
+    return _pdf_response(db, report, priced=False)
 
 
 def _contractor_review(db: Session, org: Organization, report: WeeklyReport, child: Project,
@@ -1132,7 +1142,7 @@ def _contractor_review(db: Session, org: Organization, report: WeeklyReport, chi
     notify(db, manager_ids(db, child.org_id), f"contractor_{status}", org_id=child.org_id, main=org.name,
            project=child.name, report_id=report.id, week=report.week_number, year=report.year)
     db.commit()
-    return _report_detail(db, report, child)
+    return _report_detail(db, report, child, priced=False)
 
 
 @router.post("/{org_id}/incoming/{report_id}/accept")

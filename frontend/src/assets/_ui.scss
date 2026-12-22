@@ -1391,3 +1391,190 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
   font-size: 0.72rem;
   font-weight: 600;
 }
+
+// ------------------------------------------------------------
+// Price item picker (report rows): trigger + teleported panel
+// ------------------------------------------------------------
+.ipick {
+  position: relative;
+  min-width: 0;
+
+  &__trigger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid $surface-border;
+    background: $surface-muted;
+    color: $text-heading;
+    font: inherit;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+
+    &.is-empty {
+      color: $text-color-secondary;
+    }
+    &:focus-visible,
+    &[aria-expanded="true"] {
+      outline: none;
+      background: #fff;
+      border-color: $primary;
+      box-shadow: 0 0 0 4px rgba(0, 199, 147, 0.14);
+    }
+  }
+
+  &--sm &__trigger {
+    height: auto;
+    min-height: 32px;
+    padding: 0.4rem 0.625rem;
+    border-radius: $radius;
+    background: $surface-card;
+    font-size: 0.8rem;
+  }
+
+  &__value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__chevron {
+    flex: none;
+    color: $text-color-secondary;
+  }
+
+  &__code {
+    margin-right: 4px;
+    font-weight: 700;
+    color: $text-color-secondary;
+  }
+
+  &__panel {
+    position: fixed;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid $surface-border;
+    border-radius: $radius;
+    background: $surface-overlay;
+    box-shadow: $shadow-lg;
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid $surface-border;
+    color: $text-color-secondary;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      border: 0;
+      outline: none;
+      background: none;
+      font: inherit;
+      font-size: 16px; // no zoom on iOS
+      color: $text-heading;
+    }
+  }
+
+  &__list {
+    flex: 1;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    overscroll-behavior: contain;
+  }
+
+  &__opt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    color: $text-heading;
+    cursor: pointer;
+
+    &.is-active {
+      background: $surface-hover;
+    }
+    &.is-selected {
+      background: $primary-light;
+    }
+    &--main {
+      font-weight: 700;
+    }
+    &--sub {
+      padding-left: 26px;
+    }
+    &--none {
+      color: $text-color-secondary;
+      font-style: italic;
+    }
+  }
+
+  &__name {
+    min-width: 0;
+  }
+
+  &__whole {
+    margin-left: 6px;
+    font-weight: 500;
+    font-size: 0.72rem;
+    color: $text-color-secondary;
+  }
+
+  &__price {
+    flex: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: $text-color-secondary;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__empty {
+    padding: 14px 10px;
+    color: $text-color-secondary;
+    font-size: 0.85rem;
+  }
+}
+
+.ipick__opt--custom {
+  color: $primary-hover;
+  font-weight: 600;
+
+  .ipick__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+.ipick__custom-icon {
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: $primary-hover;
+}
+
+// Group titles in the picker list ("Työkoodit", "Hinnasto")
+.ipick__head {
+  padding: 10px 10px 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: $text-color-secondary;
+}

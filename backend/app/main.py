@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.bootstrap import init_db
 from app.config import settings
-from app.routers import auth, reports, work_codes, projects, stats, avatars, admin, support, firms, notifications
+from app.routers import auth, reports, work_codes, projects, stats, avatars, admin, support, firms, notifications, price_lists
 
 
 @asynccontextmanager
@@ -28,6 +28,7 @@ app.include_router(auth.router)
 app.include_router(reports.router)
 app.include_router(work_codes.router)
 app.include_router(projects.router)
+app.include_router(price_lists.router)
 app.include_router(stats.router)
 app.include_router(avatars.router)
 app.include_router(admin.router)

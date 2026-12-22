@@ -439,3 +439,115 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
     font-weight: 600;
   }
 }
+
+// ============================================================
+// Price-list rows (hinnasto): item picker, quantity with unit, €
+// ============================================================
+.report-table {
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &__base {
+    margin-top: 6px;
+  }
+}
+
+.is-invalid,
+.rf .is-invalid {
+  border-color: $danger !important;
+}
+
+.muted-note {
+  font-size: 0.8rem;
+  color: $text-color-secondary;
+}
+
+// A quantity field with its unit inside, at the right ("12,5 | m²")
+.qty-input {
+  position: relative;
+  display: block;
+
+  input {
+    padding-right: 3.2rem !important;
+  }
+
+  &__unit {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    max-width: 3rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85rem;
+    color: $text-color-secondary;
+    pointer-events: none;
+  }
+
+  &--sm &__unit {
+    right: 9px;
+    font-size: 0.75rem;
+  }
+  &--sm input {
+    padding-right: 2.6rem !important;
+  }
+}
+
+.rf__note,
+.rf__out {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: $surface-hover;
+  color: $text-color-secondary;
+  font-size: 0.9rem;
+}
+
+.rf__out {
+  justify-content: flex-end;
+  color: $text-heading;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rsum__money {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 12px 0 0 !important;
+  border-left: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+
+  strong {
+    margin-top: 0 !important;
+    font-size: 1.6rem !important;
+    color: $primary-ink;
+  }
+}
+
+// Read-only rows: the item and its €
+.rline__item {
+  color: $text-heading;
+  font-weight: 600;
+}
+.rline__money {
+  flex: 0 0 auto;
+  align-self: center;
+  font-weight: 600;
+  color: $text-heading;
+  font-variant-numeric: tabular-nums;
+}
+
+// "Oma kuvaus": the worker's description under the item picker
+.custom-desc {
+  margin-top: 6px;
+}

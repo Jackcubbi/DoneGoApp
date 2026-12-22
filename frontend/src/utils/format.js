@@ -140,13 +140,17 @@ export function totals(reports, projects) {
   let area = 0;
   let earnings = 0;
   for (const r of countable(reports)) {
-    const h = sumEntries(r, "hours");
-    const a = sumEntries(r, "area");
     const p = byId.get(r.project_id);
-    hours += h;
-    area += a;
-    earnings +=
-      h * (parseFloat(p?.hour_price) || 0) + a * (parseFloat(p?.m2_price) || 0);
+    hours += sumEntries(r, "hours");
+    area += sumEntries(r, "area");
+    for (const e of r.entries) {
+      // A price-list row carries its own amount (null when prices are hidden)
+      if (e.price_item_id || e.item_name) earnings += Number(e.amount) || 0;
+      else
+        earnings +=
+          parseHours(e.hours) * (parseFloat(p?.hour_price) || 0) +
+          parseHours(e.area) * (parseFloat(p?.m2_price) || 0);
+    }
   }
   return { hours, area, earnings };
 }
