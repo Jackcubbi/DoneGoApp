@@ -8,24 +8,24 @@
       <RouterLink to="/dashboard" class="sidebar__link" :class="dashActive">
         <LayoutGridIcon :size="18" /> {{ t("nav.dashboard") }}
       </RouterLink>
+      <RouterLink v-if="firms.managed.length" to="/firm" class="sidebar__link" :class="firmActive">
+        <BriefcaseIcon :size="18" /> {{ t("nav.firm") }}
+      </RouterLink>
       <RouterLink to="/workcodes" class="sidebar__link">
         <ListIcon :size="18" /> {{ t("nav.workCodes") }}
       </RouterLink>
       <RouterLink to="/stats" class="sidebar__link">
         <ChartNoAxesColumnIcon :size="18" /> {{ t("nav.stats") }}
       </RouterLink>
-      <RouterLink v-if="firms.managed.length" to="/firm" class="sidebar__link" :class="firmActive">
-        <BriefcaseIcon :size="18" /> {{ t("nav.firm") }}
-      </RouterLink>
-      <RouterLink to="/notifications" class="sidebar__link">
-        <BellIcon :size="18" /> {{ t("nav.notifications") }}
-        <span v-if="notes.count" class="count-badge" :aria-label="t('support.unreadCount', { n: notes.count })">{{ notes.count }}</span>
-      </RouterLink>
     </nav>
 
     <div class="sidebar__footer">
-      <!-- Help and admin sit apart from the everyday links, above the account -->
+      <!-- Notifications, help and admin sit apart from the everyday links, above the account -->
       <nav class="sidebar__nav sidebar__nav--bottom" :aria-label="t('nav.help')">
+        <RouterLink to="/notifications" class="sidebar__link">
+          <BellIcon :size="18" /> {{ t("nav.notifications") }}
+          <span v-if="notes.count" class="count-badge" :aria-label="t('support.unreadCount', { n: notes.count })">{{ notes.count }}</span>
+        </RouterLink>
         <RouterLink to="/support" class="sidebar__link">
           <LifeBuoyIcon :size="18" /> {{ t("nav.support") }}
           <span v-if="support.unread" class="count-badge" :aria-label="t('support.unreadCount', { n: support.unread })">{{ support.unread }}</span>
