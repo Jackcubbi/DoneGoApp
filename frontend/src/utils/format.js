@@ -1,4 +1,11 @@
 // Shared formatting helpers for the redesigned views.
+import i18n from "../i18n";
+
+/** Work time units in the current language: { h: "t", min: "min" } in Finnish. */
+export function hourUnits() {
+  const t = i18n.global.t;
+  return { h: t("units.h"), min: t("units.min") };
+}
 
 // vue-i18n locale code -> Intl locale
 const INTL_LOCALES = {
@@ -28,6 +35,30 @@ export function formatMoney(value, locale = "fi") {
 export function formatNumber(value) {
   const n = Number(value) || 0;
   return String(Math.round(n * 100) / 100);
+}
+
+/** Hours as stored ("7.5"), typed ("7,5", "7:30") or a number -> 7.5; anything else -> 0. */
+export function parseHours(value) {
+  if (typeof value === "number") return isFinite(value) ? value : 0;
+  const s = String(value ?? "").trim();
+  const clock = /^(\d{1,2}):([0-5]\d)$/.exec(s);
+  if (clock) return Number(clock[1]) + Number(clock[2]) / 60;
+  const n = parseFloat(s.replace(",", "."));
+  return isNaN(n) ? 0 : n;
+}
+
+/** 7.5 -> { h: 7, m: 30 } (rounded to whole minutes). */
+export function hoursParts(value) {
+  const total = Math.round(parseHours(value) * 60);
+  return { h: Math.floor(total / 60), m: total % 60 };
+}
+
+/** 7.5 -> "7 t 30 min" (fi) / "7 h 30 min" (en), 8 -> "8 t", 0.25 -> "15 min", 0 -> "0 t". */
+export function formatHours(value) {
+  const { h, m } = hoursParts(value);
+  const u = hourUnits();
+  if (h && m) return `${h} ${u.h} ${m} ${u.min}`;
+  return m ? `${m} ${u.min}` : `${h} ${u.h}`;
 }
 
 /** ISO string -> "20.12.2026". */
@@ -99,10 +130,7 @@ export function countable(reports) {
 }
 
 function sumEntries(report, field) {
-  return report.entries.reduce((a, e) => {
-    const v = parseFloat(e[field]);
-    return a + (isNaN(v) ? 0 : v);
-  }, 0);
+  return report.entries.reduce((a, e) => a + parseHours(e[field]), 0);
 }
 
 /** Totals for a set of reports; projects give the prices. */

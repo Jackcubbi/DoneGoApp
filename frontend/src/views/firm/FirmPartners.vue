@@ -35,7 +35,7 @@
           </span>
           <span class="row__body">
             <span class="row__title">{{ r.sub?.name }} · {{ r.worker.name }}</span>
-            <span class="row__sub">{{ r.project?.name }} · {{ n(r.hours) }} h<template v-if="r.area"> · {{ n(r.area) }} m²</template></span>
+            <span class="row__sub">{{ r.project?.name }} · {{ formatHours(r.hours) }}<template v-if="r.area"> · {{ n(r.area) }} m²</template></span>
           </span>
           <span class="rchip" :class="`rchip--c-${r.contractor_status}`">{{ t(`review.contractor.${r.contractor_status}`) }}</span>
           <ChevronRightIcon :size="18" />
@@ -120,6 +120,7 @@
 </template>
 
 <script setup>
+import { formatHours } from "../../utils/format";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ChevronRightIcon, HandshakeIcon, SendIcon } from "lucide-vue-next";

@@ -97,6 +97,10 @@ async function load() {
     firm.value = data;
     if (!firms.mine) firms.loadMine();
   } catch (e) {
+    if (e?.response?.status === 403) {
+      router.replace("/settings#firms"); // paused firm
+      return;
+    }
     error.value = e?.response?.status === 404 ? t("firm.notFound") : t("admin.loadError");
   }
 }

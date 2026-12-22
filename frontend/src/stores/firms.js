@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../api";
 
-export const MANAGE = ["owner", "manager"];
+export const MANAGE = ["owner"]; // only the owner runs a firm for now
 
 async function download(url, fallbackName) {
   const res = await api.get(url, { responseType: "blob" });
@@ -21,7 +21,9 @@ export const useFirmsStore = defineStore("firms", {
   getters: {
     firms: (s) => s.mine?.firms ?? [],
     invites: (s) => s.mine?.invites ?? [],
-    managed: (s) => (s.mine?.firms ?? []).filter((f) => f.my_status === "active" && MANAGE.includes(f.my_role)),
+    // Firms this user runs; a paused firm (owner switched to a worker role) is not opened
+    managed: (s) =>
+      (s.mine?.firms ?? []).filter((f) => f.my_status === "active" && MANAGE.includes(f.my_role) && !f.paused),
   },
 
   actions: {

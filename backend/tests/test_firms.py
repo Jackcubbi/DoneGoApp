@@ -121,26 +121,31 @@ def test_roles_remove_leave_transfer_and_delete(client):
         client.post(f"/api/firms/invites/{inv['id']}/accept", headers=h)
     mgr_id, wrk_id = _uid(client, mgr), _uid(client, wrk)
 
-    assert client.put(f"/api/firms/{fid}/members/{mgr_id}/role", headers=owner, json={"role": "manager"}).status_code == 200
-    # Managers manage workers but not other managers or roles
-    assert client.put(f"/api/firms/{fid}/members/{wrk_id}/role", headers=mgr, json={"role": "manager"}).status_code == 403
-    assert client.post(f"/api/firms/{fid}/invites", headers=mgr,
-                       json={"email": "x@example.com", "role": "manager"}).status_code == 403
-    assert client.delete(f"/api/firms/{fid}/members/{wrk_id}", headers=mgr).status_code == 204
+    # Only the owner runs the firm: no manager role, workers can't manage
+    assert client.put(f"/api/firms/{fid}/members/{mgr_id}/role", headers=owner, json={"role": "manager"}).status_code == 422
+    assert client.post(f"/api/firms/{fid}/invites", headers=owner,
+                       json={"email": "x@example.com", "role": "manager"}).status_code == 422
+    assert client.delete(f"/api/firms/{fid}/members/{wrk_id}", headers=mgr).status_code == 403
+    assert client.delete(f"/api/firms/{fid}/members/{wrk_id}", headers=owner).status_code == 204
     assert client.get(f"/api/firms/{fid}", headers=wrk).status_code == 404
-    assert client.delete(f"/api/firms/{fid}/members/{_uid(client, owner)}", headers=mgr).status_code == 400
+    assert client.delete(f"/api/firms/{fid}/members/{_uid(client, owner)}", headers=owner).status_code == 400
 
     # The owner can't leave or delete the account while owning the firm
     assert client.post(f"/api/firms/{fid}/leave", headers=owner).status_code == 400
     assert client.post("/api/me/delete", headers=owner, json={"password": "salasana321"}).status_code == 409
 
-    # Hand over, then the old owner is a manager and can leave
-    resp = client.post(f"/api/firms/{fid}/transfer", headers=owner, json={"user_id": mgr_id})
-    assert resp.status_code == 200 and resp.json()["my_role"] == "manager"
+    # Ownership goes only to a Yritys/Toiminimi account; the old owner becomes a worker and can leave
+    assert client.post(f"/api/firms/{fid}/transfer", headers=owner, json={"user_id": mgr_id}).status_code == 409
+    heir = _person(client, "f4-heir@example.com", role="self_employed")
+    client.post(f"/api/firms/{fid}/invites", headers=owner, json={"email": "f4-heir@example.com"})
+    inv = client.get("/api/firms/mine", headers=heir).json()["invites"][0]
+    client.post(f"/api/firms/invites/{inv['id']}/accept", headers=heir)
+    resp = client.post(f"/api/firms/{fid}/transfer", headers=owner, json={"user_id": _uid(client, heir)})
+    assert resp.status_code == 200 and resp.json()["my_role"] == "worker"
     assert client.post(f"/api/firms/{fid}/leave", headers=owner).status_code == 204
     assert client.delete(f"/api/firms/{fid}", headers=owner).status_code == 404
-    assert client.delete(f"/api/firms/{fid}", headers=mgr).status_code == 204
-    assert client.get("/api/firms/mine", headers=mgr).json()["firms"] == []
+    assert client.delete(f"/api/firms/{fid}", headers=heir).status_code == 204
+    assert client.get("/api/firms/mine", headers=heir).json()["firms"] == []
 
 
 def test_notifications_read(client):
@@ -477,3 +482,72 @@ def test_backfill_creates_missing_firms(client):
         assert backfill_firms(db) >= 1
         assert db.query(Organization).filter(Organization.owner_id == uid).one().name == "Vanha Yritys Oy"
         assert backfill_firms(db) == 0  # nothing left to do
+
+
+def test_role_change_keeps_or_creates_firm(client):
+    from app.services import ratelimit
+    ratelimit.reset()
+    pw = "salasana321"
+    # A firm owner switching to a worker role keeps the firm and stays its owner
+    owner = _person(client, "f13-owner@example.com", role="company")
+    client.patch("/api/me", headers=owner, json={"company_name": "Rooli Oy", "business_id": _ytunnus(2520001)})
+    assert client.post("/api/me/role", headers=owner, json={"role": "employee", "password": pw}).status_code == 200
+    mine = client.get("/api/firms/mine", headers=owner).json()
+    assert [(f["name"], f["my_role"]) for f in mine["firms"]] == [("Rooli Oy", "owner")]
+    assert mine["can_create"] is False
+    # Switching back does not make a second firm
+    client.post("/api/me/role", headers=owner, json={"role": "company", "password": pw})
+    assert len(client.get("/api/firms/mine", headers=owner).json()["firms"]) == 1
+
+    # A worker with a company name becomes Toiminimi: the firm is created then
+    worker = _person(client, "f13-worker@example.com")
+    client.patch("/api/me", headers=worker, json={"company_name": "Uusi Toiminimi"})
+    assert client.get("/api/firms/mine", headers=worker).json()["firms"] == []
+    client.post("/api/me/role", headers=worker, json={"role": "self_employed", "password": pw})
+    firms = client.get("/api/firms/mine", headers=worker).json()["firms"]
+    assert [(f["name"], f["my_role"]) for f in firms] == [("Uusi Toiminimi", "owner")]
+
+
+def test_firm_paused_while_owner_has_worker_role(client):
+    from app.services import ratelimit
+    ratelimit.reset()
+    pw = "salasana321"
+    owner = _person(client, "f14-owner@example.com", role="company")
+    client.patch("/api/me", headers=owner, json={"company_name": "Tauko Qz Oy", "business_id": _ytunnus(2530001)})
+    fid = client.get("/api/firms/mine", headers=owner).json()["firms"][0]["id"]
+    code = client.get(f"/api/firms/{fid}", headers=owner).json()["invite_code"]
+    worker = _person(client, "f14-worker@example.com")
+    client.post(f"/api/firms/{fid}/invites", headers=owner, json={"email": "f14-worker@example.com"})
+    inv = client.get("/api/firms/mine", headers=worker).json()["invites"][0]
+    client.post(f"/api/firms/invites/{inv['id']}/accept", headers=worker)
+    proj = client.post(f"/api/firms/{fid}/projects", headers=owner, json={"name": "Tauko-työmaa"}).json()
+    client.put(f"/api/firms/{fid}/projects/{proj['id']}/members", headers=owner, json={"user_ids": [_uid(client, worker)]})
+    week = {"project_id": proj["id"], "week_number": 10, "year": 2026, "entries": [{"day": "Ma", "hours": "8"}]}
+    rep = client.post("/api/reports", headers=worker, json=week)
+    assert rep.status_code == 201, rep.text
+
+    # Owner switches to Työntekijä: the firm pauses
+    client.post("/api/me/role", headers=owner, json={"role": "employee", "password": pw})
+    mine = client.get("/api/firms/mine", headers=owner).json()["firms"]
+    assert mine[0]["paused"] is True and mine[0]["my_role"] == "owner"
+    assert client.get(f"/api/firms/{fid}", headers=owner).status_code == 403
+    assert client.get(f"/api/firms/{fid}/members", headers=owner).status_code == 403
+    assert client.get("/api/firms/search", params={"q": "tauko qz"}).json() == []
+    other = _person(client, "f14-other@example.com")
+    assert client.post(f"/api/firms/join/{code}", headers=other).status_code == 403
+    assert proj["id"] not in {p["id"] for p in client.get("/api/projects", headers=owner).json()}
+    # Members keep their data but can't report to it
+    projects = {p["id"]: p for p in client.get("/api/projects", headers=worker).json()}
+    assert projects[proj["id"]]["paused"] is True
+    assert client.post("/api/reports", headers=worker, json={**week, "week_number": 11}).status_code == 403
+    assert client.put(f"/api/reports/{rep.json()['id']}", headers=worker, json={"entries": []}).status_code == 403
+    assert client.get(f"/api/reports/{rep.json()['id']}", headers=worker).status_code == 200
+    assert client.post(f"/api/reports/{rep.json()['id']}/submit", headers=worker).status_code == 403
+
+    # Switching back restores everything
+    client.post("/api/me/role", headers=owner, json={"role": "company", "password": pw})
+    assert client.get(f"/api/firms/{fid}", headers=owner).status_code == 200
+    assert client.get("/api/firms/mine", headers=owner).json()["firms"][0]["paused"] is False
+    assert proj["id"] in {p["id"] for p in client.get("/api/projects", headers=owner).json()}
+    assert [f["name"] for f in client.get("/api/firms/search", params={"q": "tauko qz"}).json()] == ["Tauko Qz Oy"]
+    assert client.post(f"/api/reports/{rep.json()['id']}/submit", headers=worker).status_code == 200

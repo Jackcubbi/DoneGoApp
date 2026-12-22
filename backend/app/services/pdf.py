@@ -6,6 +6,7 @@ from fpdf import FPDF
 
 from app.models.weekly_report import WeeklyReport
 from app.models.user import User
+from app.services.hours import format_hm, parse_hours
 
 DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"]
 ROW_H = 7   # mm – compact enough to fit 14+ rows on one A4 page
@@ -139,7 +140,11 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
 
             # ── Data cells ──
             if entry:
-                hours_str   = entry.hours       if entry.hours       else "-"
+                try:
+                    h = parse_hours(entry.hours)
+                except ValueError:
+                    h = None
+                hours_str   = format_hm(h) if h is not None else (entry.hours or "-")
                 area_str    = entry.area        if entry.area        else "-"
                 objects_str = (entry.objects_fi or entry.objects) if (entry.objects_fi or entry.objects) else "-"
                 if entry.work_code:
@@ -149,8 +154,7 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
                     tyovaihe = entry.description
                 else:
                     tyovaihe = "-"
-                try:    total_hours += float(hours_str)
-                except (ValueError, TypeError): pass
+                total_hours += h or 0
                 try:    total_area  += float(area_str)
                 except (ValueError, TypeError): pass
             else:
@@ -169,7 +173,7 @@ def generate_report_pdf(report: WeeklyReport, work_code_map: dict[int, str], use
     _set_font(pdf, "B", 8)
     pdf.set_fill_color(220, 228, 237)
     pdf.set_text_color(0, 0, 0)
-    for w, v in zip(col_w, ["Yhteensa", fmt(total_hours), fmt(total_area), "", ""]):
+    for w, v in zip(col_w, ["Yhteensa", format_hm(total_hours), fmt(total_area), "", ""]):
         pdf.cell(w, 6, v, border=1, fill=True)
     pdf.ln()
 

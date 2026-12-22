@@ -31,7 +31,7 @@
             <div>
               <span class="hero__label">{{ t("stats.totalHours") }}</span>
               <div class="hero__value">
-                {{ formatNumber(summary.total_hours) }}<small>h</small>
+                <HoursValue :value="summary.total_hours" />
               </div>
             </div>
             <div class="hero__money">
@@ -57,7 +57,7 @@
       <div class="mini-tiles only-mobile">
         <div class="mtile">
           <span>{{ t("stats.totalHours") }}</span>
-          <strong>{{ formatNumber(summary.total_hours) }}<small>h</small></strong>
+          <strong><HoursValue :value="summary.total_hours" /></strong>
         </div>
         <div class="mtile">
           <span>{{ t("stats.totalArea") }}</span>
@@ -105,7 +105,7 @@
                   :aria-selected="metric === m"
                   @click="metric = m"
                 >
-                  {{ m === "hours" ? "h" : "m²" }}
+                  {{ m === "hours" ? t("units.h") : "m²" }}
                 </button>
               </div>
             </div>
@@ -156,7 +156,7 @@
               <div v-for="b in workcodeBars" :key="b.label" class="hbar">
                 <div class="hbar__top">
                   <span>{{ b.label }}</span>
-                  <strong>{{ formatNumber(b.value) }} h</strong>
+                  <strong>{{ formatHours(b.value) }}</strong>
                 </div>
                 <div class="hbar__track">
                   <div class="hbar__fill hbar__fill--ink" :style="{ width: b.pct + '%' }" />
@@ -172,6 +172,7 @@
 </template>
 
 <script setup>
+import HoursValue from "../components/HoursValue.vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { Bar } from "vue-chartjs";
@@ -185,7 +186,7 @@ import {
 import api from "../api";
 import { useProjectsStore } from "../stores/projects";
 import { useReportsStore } from "../stores/reports";
-import { formatMoney, formatNumber, isoWeek } from "../utils/format";
+import { formatHours, formatMoney, formatNumber, isoWeek } from "../utils/format";
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
 
@@ -206,7 +207,7 @@ const byWorkcode = ref([]);
 const preset = ref("d30");
 const metric = ref("hours");
 
-const unit = computed(() => (metric.value === "hours" ? "h" : "m²"));
+const unit = computed(() => (metric.value === "hours" ? t("units.h") : "m²"));
 
 // ── Date helpers (local dates as YYYY-MM-DD) ─────────────────
 const pad = (n) => String(n).padStart(2, "0");

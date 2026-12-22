@@ -80,13 +80,13 @@
               <span class="lp-mock__week">{{ t("landing.previewWeek", { week: week }) }}</span>
             </div>
             <span class="lp-mock__label">{{ t("landing.previewHours") }}</span>
-            <strong class="lp-mock__value">38.5<small> h</small></strong>
+            <strong class="lp-mock__value"><HoursValue :value="38.5" /></strong>
             <span class="lp-mock__money">{{ formatMoney(1155, locale) }}</span>
             <ul class="lp-mock__rows">
               <li v-for="row in previewRows" :key="row.code">
                 <span class="lp-mock__code">{{ row.code }}</span>
                 <span class="lp-mock__desc">{{ t(row.label) }}</span>
-                <strong>{{ row.hours }} h</strong>
+                <strong>{{ formatHours(row.hours) }}</strong>
               </li>
             </ul>
           </div>
@@ -172,6 +172,7 @@
 </template>
 
 <script setup>
+import HoursValue from "../components/HoursValue.vue";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
 import {
@@ -191,7 +192,7 @@ import { useAuthStore } from "../stores/auth";
 import AppLogo from "../components/AppLogo.vue";
 import { COMPANY } from "../content/privacy";
 import LangSwitch from "../components/LangSwitch.vue";
-import { formatMoney, isoWeek } from "../utils/format";
+import { formatHours, formatMoney, isoWeek } from "../utils/format";
 
 const { t, locale } = useI18n();
 const auth = useAuthStore();

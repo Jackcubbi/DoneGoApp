@@ -119,6 +119,12 @@ class AccountDelete(BaseModel):
     password: str
 
 
+class RoleChange(BaseModel):
+    """Changing an existing role is confirmed with the password."""
+    role: UserRole
+    password: str
+
+
 class AdminUserRow(BaseModel):
     """A user as the admin sees them: account data and counts, never report contents."""
     id: int

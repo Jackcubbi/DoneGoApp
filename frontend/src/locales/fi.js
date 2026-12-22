@@ -1,5 +1,8 @@
 export default {
+  // Work time units: "7 t 30 min"
+  units: { h: "t", min: "min" },
   nav: {
+    help: "Tuki ja ylläpito",
     firm: "Yritys",
     notifications: "Ilmoitukset",
     support: "Tuki",
@@ -168,6 +171,7 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    firmPaused: "Yritys on tauolla, joten tähän projektiin ei voi nyt tallentaa tai lähettää raportteja.",
     eyebrow: "Viikkoraportti",
     hoursTotal: "Tunnit yhteensä",
     areaTotal: "m² yhteensä",
@@ -312,6 +316,16 @@ export default {
     error: "Tallennus epäonnistui. Yritä uudelleen.",
   },
   settings: {
+    roleChange: {
+      confirm: "Vaihda rooli",
+      password: "Vahvista salasanallasi.",
+      fields: "Yritystietojen kentät vaihtuvat. Jo tallennetut tiedot säilyvät.",
+      keepsFirm: "Yrityksesi {firm} menee tauolle: sitä ei voi hakea, siihen ei voi liittyä eikä sille voi raportoida, ja Yritys-osio piilotetaan. Kun vaihdat roolin takaisin Yritykseksi tai Toiminimeksi, kaikki palautuu ennalleen.",
+      toJoiner: "Voit liittyä yrityksiin, ja yritykset voivat löytää sinut nimellä (voit poistaa tämän käytöstä).",
+      firmSearch: "Yrityksesi löytyy yrityshaussa nimellä ja Y-tunnuksella.",
+      toFirm: "Voit omistaa yrityksen. Kun yrityksen nimi on Yritystiedoissa, yritys luodaan automaattisesti.",
+      title: "Vaihdetaanko rooli: {from} → {to}?",
+    },
     eyebrow: "Tili",
     title: "Asetukset",
     subtitle: "Omat tietosi, kirjautuminen ja yritystiedot.",
@@ -472,6 +486,7 @@ export default {
       all: "Kaikki tapahtumat",
       count: "{n} tapahtumaa",
       actions: {
+        role_changed: "Tilin rooli vaihdettu",
         login_failed: "Epäonnistunut kirjautuminen",
         login_throttled: "Kirjautuminen estetty (liian monta yritystä)",
         password_reset_used: "Salasana vaihdettu linkillä",
@@ -746,10 +761,10 @@ export default {
       details: "Yrityksen tiedot",
       bidHint: "Y-tunnuksella pääurakoitsijat voivat kutsua yrityksesi työmailleen.",
       transfer: "Siirrä omistajuus",
-      transferHint: "Uuden omistajan pitää olla yrityksen työnjohtaja. Sinusta tulee työnjohtaja.",
-      pickManager: "Valitse työnjohtaja",
+      transferHint: "Uuden omistajan pitää olla yrityksen jäsen, jonka rooli on Yritys tai Toiminimi. Sinusta tulee tekijä.",
+      pickManager: "Valitse jäsen",
       transferButton: "Siirrä",
-      noManagers: "Tee ensin joku työnjohtajaksi Tekijät-välilehdellä.",
+      noManagers: "Yhdelläkään jäsenellä ei ole roolia Yritys tai Toiminimi.",
       transferTitle: "Siirretäänkö omistajuus?",
       transferText: "Uusi omistaja voi poistaa yrityksen ja muuttaa rooleja.",
       ownsFirm: "Henkilö omistaa jo yrityksen.",
@@ -758,6 +773,8 @@ export default {
       deleteText: "Yrityksen projektit, jäsenyydet ja työmaalinkit poistetaan. Tekijät säilyttävät omat raporttinsa.",
     },
     mine: {
+      pausedMember: "Tauolla: uusia raportteja ei voi lähettää tälle yritykselle.",
+      pausedOwner: "Tauolla: vaihda roolisi Yritykseksi tai Toiminimeksi, niin yritys palautuu.",
       discoverableHint: "Yritys voi lähettää sinulle kutsun. Liityt vasta kun hyväksyt sen. Sähköpostiosoitteesi näkyy peitettynä.",
       discoverable: "Yritykset voivat löytää minut nimellä",
       title: "Yritykset",

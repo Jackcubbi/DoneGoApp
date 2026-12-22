@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.firm import Notification, OrgInvite, OrgMember, Organization
 
-MANAGE_ROLES = ("owner", "manager")
+MANAGE_ROLES = ("owner",)  # only owners run firms for now
 
 
 def notify(db: Session, user_ids, type_: str, **data) -> None:

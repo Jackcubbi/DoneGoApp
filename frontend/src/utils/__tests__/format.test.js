@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  formatHours,
   formatMoney,
   formatNumber,
+  parseHours,
   initials,
   isoWeek,
   sortReports,
@@ -86,4 +88,25 @@ describe("sortReports", () => {
     expect(sortReports(input).map((r) => r.id)).toEqual([4, 3, 1, 2]);
     expect(input[0].id).toBe(1);
   });
+});
+
+describe("hours", () => {
+  it.each([
+    ["7.5", 7.5],
+    ["7,5", 7.5],
+    ["1:15", 1.25],
+    [0.25, 0.25],
+    ["", 0],
+    [null, 0],
+    ["abc", 0],
+  ])("parseHours(%j) = %s", (input, out) => expect(parseHours(input)).toBe(out));
+
+  it.each([
+    [7.5, "7 t 30 min"],
+    ["8", "8 t"],
+    ["0.25", "15 min"],
+    [0, "0 t"],
+    ["1.75", "1 t 45 min"],
+    [39.5, "39 t 30 min"],
+  ])("formatHours(%j) = %s", (input, out) => expect(formatHours(input)).toBe(out));
 });

@@ -1,5 +1,8 @@
 export default {
+  // Work time units: "7 t 30 min"
+  units: { h: "st", min: "min" },
   nav: {
+    help: "Atbalsts un administrēšana",
     firm: "Uzņēmums",
     notifications: "Paziņojumi",
     support: "Atbalsts",
@@ -168,6 +171,7 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    firmPaused: "Uzņēmums ir apturēts, tāpēc šī projekta atskaites pašlaik nevar saglabāt vai nosūtīt.",
     eyebrow: "Nedēļas atskaite",
     hoursTotal: "Stundas kopā",
     areaTotal: "m² kopā",
@@ -311,6 +315,16 @@ export default {
     error: "Neizdevās saglabāt. Mēģiniet vēlreiz.",
   },
   settings: {
+    roleChange: {
+      confirm: "Mainīt lomu",
+      password: "Apstipriniet ar paroli.",
+      fields: "Uzņēmuma datu lauki mainīsies. Jau saglabātie dati tiks saglabāti.",
+      keepsFirm: "Jūsu uzņēmums {firm} tiks apturēts: to nevar atrast, tam nevar pievienoties vai sūtīt atskaites, un sadaļa Uzņēmums tiek paslēpta. Kad atgriezīsiet lomu Uzņēmums vai Pašnodarbinātais, viss tiks atjaunots.",
+      toJoiner: "Jūs varēsiet pievienoties uzņēmumiem, un uzņēmumi varēs jūs atrast pēc vārda (to var izslēgt).",
+      firmSearch: "Jūsu uzņēmumu var atrast uzņēmumu meklēšanā pēc nosaukuma un Y-tunnus.",
+      toFirm: "Jūs varēsiet piederēt uzņēmumu. Kad uzņēmuma nosaukums ir norādīts uzņēmuma datos, uzņēmums tiek izveidots automātiski.",
+      title: "Mainīt lomu: {from} → {to}?",
+    },
     eyebrow: "Konts",
     title: "Iestatījumi",
     subtitle: "Jūsu dati, pieteikšanās un uzņēmuma informācija.",
@@ -471,6 +485,7 @@ export default {
       all: "Visi notikumi",
       count: "{n} notikumi",
       actions: {
+        role_changed: "Loma mainīta",
         login_failed: "Neveiksmīga pieteikšanās",
         login_throttled: "Pieteikšanās bloķēta (pārāk daudz mēģinājumu)",
         password_reset_used: "Parole nomainīta ar saiti",
@@ -745,10 +760,10 @@ export default {
       details: "Uzņēmuma dati",
       bidHint: "Ar Y-tunnus ģenerāluzņēmēji var uzaicināt tavu uzņēmumu uz saviem objektiem.",
       transfer: "Nodot īpašumtiesības",
-      transferHint: "Jaunajam īpašniekam jābūt uzņēmuma darbu vadītājam. Tu kļūsi par darbu vadītāju.",
-      pickManager: "Izvēlies darbu vadītāju",
+      transferHint: "Jaunajam īpašniekam jābūt uzņēmuma dalībniekam ar lomu Uzņēmums vai Pašnodarbinātais. Jūs kļūsiet par izpildītāju.",
+      pickManager: "Izvēlieties dalībnieku",
       transferButton: "Nodot",
-      noManagers: "Vispirms iecel kādu par darbu vadītāju cilnē Cilvēki.",
+      noManagers: "Nevienam dalībniekam nav lomas Uzņēmums vai Pašnodarbinātais.",
       transferTitle: "Nodot īpašumtiesības?",
       transferText: "Jaunais īpašnieks varēs dzēst uzņēmumu un mainīt lomas.",
       ownsFirm: "Šim cilvēkam jau pieder uzņēmums.",
@@ -757,6 +772,8 @@ export default {
       deleteText: "Uzņēmuma projekti, dalība un objektu saites tiks dzēsti. Darbinieki saglabās savas atskaites.",
     },
     mine: {
+      pausedMember: "Apturēts: šim uzņēmumam nevar sūtīt jaunas atskaites.",
+      pausedOwner: "Apturēts: atjaunojiet lomu Uzņēmums vai Pašnodarbinātais, un uzņēmums tiks atjaunots.",
       discoverableHint: "Uzņēmums var jums nosūtīt uzaicinājumu. Pievienojaties tikai tad, ja to pieņemat. E-pasts tiek rādīts daļēji paslēpts.",
       discoverable: "Uzņēmumi var mani atrast pēc vārda",
       title: "Uzņēmumi",

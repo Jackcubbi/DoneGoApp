@@ -15,6 +15,9 @@ export const ROLES = [
   { value: "employee", icon: HardHatIcon },
 ];
 
+// Roles that own a firm. Matches FIRM_ROLES on the server.
+export const FIRM_ROLES = ["company", "self_employed"];
+
 // Roles that join firms (the others create their own). Matches JOINER_ROLES on the server.
 export const JOINER_ROLES = ["employee", "light_entrepreneur", "freelancer"];
 

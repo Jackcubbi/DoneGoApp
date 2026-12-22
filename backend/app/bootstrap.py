@@ -6,7 +6,7 @@ from app.database import engine, Base
 import app.models  # noqa: F401  registers all ORM models with Base metadata
 from app.services.work_codes import move_system_codes_to_users
 from app.services.maintenance import purge_old_rows, sync_admins
-from app.services.firm_sync import backfill_firms
+from app.services.firm_sync import backfill_firms, drop_managers
 
 # Columns added after the first release; created on older databases.
 _NEW_COLUMNS = [
@@ -68,4 +68,8 @@ def init_db() -> None:
         move_system_codes_to_users(db)
         sync_admins(db)
         backfill_firms(db)  # company accounts with company details get their firm
+        drop_managers(db)  # only owners run firms for now
+        # Hours are stored with a dot ("7.5"); older rows may have a comma
+        db.execute(text("UPDATE work_entries SET hours = REPLACE(hours, ',', '.') WHERE hours LIKE '%,%'"))
+        db.commit()
         purge_old_rows(db)

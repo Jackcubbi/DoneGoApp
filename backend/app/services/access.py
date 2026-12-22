@@ -7,7 +7,31 @@ from app.models.project import Project
 from app.models.user import User
 
 JOINER_ROLES = ("employee", "light_entrepreneur", "freelancer")  # account roles that join firms
-MANAGE = {"owner", "manager"}
+FIRM_ROLES = ("company", "self_employed")  # account roles that own a firm
+MANAGE = {"owner"}  # only the owner manages a firm (no managers for now)
+
+
+def is_paused(db: Session, org: Organization) -> bool:
+    """A firm is paused while its owner's account role is not Yritys/Toiminimi.
+
+    Nobody can open, join or report to it; switching the role back restores it as it was.
+    """
+    owner = db.get(User, org.owner_id)
+    return owner is None or owner.role not in FIRM_ROLES
+
+
+def paused_org_ids(db: Session) -> set[int]:
+    return {
+        oid
+        for (oid,) in db.query(Organization.id)
+        .join(User, User.id == Organization.owner_id)
+        .filter((User.role.is_(None)) | (User.role.notin_(FIRM_ROLES)))
+    }
+
+
+def require_active_firm(db: Session, org: Organization) -> None:
+    if is_paused(db, org):
+        raise HTTPException(status_code=403, detail="Firm is paused")
 
 
 def membership(db: Session, user_id: int, org_id: int, *, active: bool = True) -> OrgMember | None:
@@ -25,6 +49,7 @@ def require_member(db: Session, user: User, org_id: int, roles: set[str] | None 
         raise HTTPException(status_code=404, detail="Firm not found")
     if roles and member.role not in roles:
         raise HTTPException(status_code=403, detail="Not allowed")
+    require_active_firm(db, org)
     return org, member
 
 
@@ -39,7 +64,7 @@ def can_manage_project(db: Session, user: User, project: Project) -> bool:
     if project.org_id is None:
         return project.user_id == user.id
     m = membership(db, user.id, project.org_id)
-    return bool(m and m.role in MANAGE)
+    return bool(m and m.role in MANAGE) and not is_paused(db, db.get(Organization, project.org_id))
 
 
 def can_report_on(db: Session, user: User, project: Project | None) -> bool:
@@ -49,7 +74,7 @@ def can_report_on(db: Session, user: User, project: Project | None) -> bool:
     if project.org_id is None:
         return project.user_id == user.id
     m = membership(db, user.id, project.org_id)
-    if not m:
+    if not m or is_paused(db, db.get(Organization, project.org_id)):
         return False
     if m.role in MANAGE:
         return True
@@ -63,11 +88,13 @@ def can_report_on(db: Session, user: User, project: Project | None) -> bool:
 
 def reportable_project_ids(db: Session, user: User) -> list[int]:
     """Firm projects this user may report on (personal ones are queried by owner)."""
-    managed = [
+    paused = paused_org_ids(db)
+    managed = [  # a paused firm's projects drop out of its owner's lists
         pid
-        for (pid,) in db.query(Project.id)
+        for (pid, oid) in db.query(Project.id, Project.org_id)
         .join(OrgMember, OrgMember.org_id == Project.org_id)
         .filter(OrgMember.user_id == user.id, OrgMember.status == "active", OrgMember.role.in_(MANAGE))
+        if oid not in paused
     ]
     assigned = [
         pid

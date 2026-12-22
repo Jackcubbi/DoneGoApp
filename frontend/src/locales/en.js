@@ -1,5 +1,8 @@
 export default {
+  // Work time units: "7 t 30 min"
+  units: { h: "h", min: "min" },
   nav: {
+    help: "Help and admin",
     firm: "Firm",
     notifications: "Notifications",
     support: "Support",
@@ -168,6 +171,7 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    firmPaused: "The firm is paused, so reports on this project can't be saved or sent right now.",
     eyebrow: "Weekly report",
     hoursTotal: "Total hours",
     areaTotal: "Total m²",
@@ -318,6 +322,16 @@ export default {
     error: "Saving failed. Try again.",
   },
   settings: {
+    roleChange: {
+      confirm: "Change role",
+      password: "Confirm with your password.",
+      fields: "The business detail fields change. Details you already saved are kept.",
+      keepsFirm: "Your company {firm} will be paused: it can't be found, joined or reported to, and the Company section is hidden. When you switch back to Company or Self-employed, everything is restored.",
+      toJoiner: "You can join companies, and companies can find you by name (you can switch this off).",
+      firmSearch: "Your company can be found in company search by name and business ID.",
+      toFirm: "You can own a company. When the company name is filled in under Business details, the company is created automatically.",
+      title: "Change role: {from} → {to}?",
+    },
     eyebrow: "Account",
     title: "Settings",
     subtitle: "Your details, sign-in and business information.",
@@ -478,6 +492,7 @@ export default {
       all: "All events",
       count: "{n} events",
       actions: {
+        role_changed: "Account role changed",
         login_failed: "Failed sign-in",
         login_throttled: "Sign-in blocked (too many attempts)",
         password_reset_used: "Password changed with link",
@@ -752,10 +767,10 @@ export default {
       details: "Firm details",
       bidHint: "With your business ID, main contractors can invite your firm to their sites.",
       transfer: "Transfer ownership",
-      transferHint: "The new owner must be a manager of the firm. You become a manager.",
-      pickManager: "Choose a manager",
+      transferHint: "The new owner must be a member whose role is Company or Self-employed. You become a worker.",
+      pickManager: "Choose a member",
       transferButton: "Transfer",
-      noManagers: "First make someone a manager on the People tab.",
+      noManagers: "No member has the Company or Self-employed role.",
       transferTitle: "Transfer ownership?",
       transferText: "The new owner can delete the firm and change roles.",
       ownsFirm: "That person already owns a firm.",
@@ -764,6 +779,8 @@ export default {
       deleteText: "The firm's projects, memberships and site links are deleted. Workers keep their own reports.",
     },
     mine: {
+      pausedMember: "Paused: new reports can't be sent to this firm.",
+      pausedOwner: "Paused: switch your role back to Company or Self-employed to restore the firm.",
       discoverableHint: "A company can send you an invite. You join only if you accept. Your email is shown masked.",
       discoverable: "Companies can find me by name",
       title: "Firms",

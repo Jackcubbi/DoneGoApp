@@ -1,5 +1,8 @@
 export default {
+  // Work time units: "7 t 30 min"
+  units: { h: "t", min: "min" },
   nav: {
+    help: "Tugi ja haldus",
     firm: "Ettevõte",
     notifications: "Teavitused",
     support: "Tugi",
@@ -168,6 +171,7 @@ export default {
     m2PricePlaceholder: "€/m²",
   },
   report: {
+    firmPaused: "Ettevõte on peatatud, seega selle projekti aruandeid ei saa praegu salvestada ega saata.",
     eyebrow: "Nädalaaruanne",
     hoursTotal: "Tunde kokku",
     areaTotal: "m² kokku",
@@ -303,6 +307,16 @@ export default {
     error: "Salvestamine ebaõnnestus. Proovi uuesti.",
   },
   settings: {
+    roleChange: {
+      confirm: "Muuda rolli",
+      password: "Kinnita oma parooliga.",
+      fields: "Ettevõtte andmete väljad muutuvad. Juba salvestatud andmed säilivad.",
+      keepsFirm: "Sinu ettevõte {firm} peatatakse: seda ei leia, sellega ei saa liituda ega sellele aruandeid saata ja Ettevõtte jaotis peidetakse. Kui vahetad rolli tagasi Ettevõtteks või FIE-ks, taastub kõik.",
+      toJoiner: "Saad liituda ettevõtetega ja ettevõtted leiavad sind nime järgi (saad selle välja lülitada).",
+      firmSearch: "Sinu ettevõtte leiab ettevõtete otsingust nime ja Y-tunnuse järgi.",
+      toFirm: "Saad omada ettevõtet. Kui ettevõtte nimi on ettevõtte andmetes, luuakse ettevõte automaatselt.",
+      title: "Kas muuta roll: {from} → {to}?",
+    },
     eyebrow: "Konto",
     title: "Seaded",
     subtitle: "Sinu andmed, sisselogimine ja ettevõtte info.",
@@ -463,6 +477,7 @@ export default {
       all: "Kõik sündmused",
       count: "{n} sündmust",
       actions: {
+        role_changed: "Roll muudetud",
         login_failed: "Ebaõnnestunud sisselogimine",
         login_throttled: "Sisselogimine blokeeritud (liiga palju katseid)",
         password_reset_used: "Parool muudetud lingiga",
@@ -737,10 +752,10 @@ export default {
       details: "Ettevõtte andmed",
       bidHint: "Y-tunnusega saavad peatöövõtjad kutsuda su ettevõtte oma objektidele.",
       transfer: "Anna omandiõigus üle",
-      transferHint: "Uus omanik peab olema ettevõtte töödejuhataja. Sinust saab töödejuhataja.",
-      pickManager: "Vali töödejuhataja",
+      transferHint: "Uus omanik peab olema ettevõtte liige, kelle roll on Ettevõte või FIE. Sinust saab töötaja.",
+      pickManager: "Vali liige",
       transferButton: "Anna üle",
-      noManagers: "Määra esmalt keegi töödejuhatajaks vahekaardil Inimesed.",
+      noManagers: "Ühelgi liikmel pole rolli Ettevõte või FIE.",
       transferTitle: "Kas anda omandiõigus üle?",
       transferText: "Uus omanik saab ettevõtte kustutada ja rolle muuta.",
       ownsFirm: "Sellel inimesel on juba ettevõte.",
@@ -749,6 +764,8 @@ export default {
       deleteText: "Ettevõtte projektid, liikmesused ja objektilingid kustutatakse. Töötajad säilitavad oma aruanded.",
     },
     mine: {
+      pausedMember: "Peatatud: sellele ettevõttele ei saa uusi aruandeid saata.",
+      pausedOwner: "Peatatud: vaheta roll tagasi Ettevõtteks või FIE-ks ja ettevõte taastub.",
       discoverableHint: "Ettevõte võib saata sulle kutse. Liitud ainult siis, kui selle vastu võtad. E-post on osaliselt peidetud.",
       discoverable: "Ettevõtted võivad mind nime järgi leida",
       title: "Ettevõtted",

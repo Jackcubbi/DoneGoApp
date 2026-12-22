@@ -33,7 +33,7 @@
         <span class="row__body">
           <span class="row__title">{{ r.worker.name }}</span>
           <span class="row__sub">
-            {{ r.project?.name }} · {{ n(r.hours) }} h<template v-if="r.area"> · {{ n(r.area) }} m²</template>
+            {{ r.project?.name }} · {{ formatHours(r.hours) }}<template v-if="r.area"> · {{ n(r.area) }} m²</template>
           </span>
         </span>
         <span class="rchip" :class="`rchip--${r.contractor_status ? 'c-' + r.contractor_status : r.review_status}`">
@@ -55,6 +55,7 @@
 </template>
 
 <script setup>
+import { formatHours } from "../../utils/format";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";

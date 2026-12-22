@@ -74,7 +74,7 @@
           <div>
             <span class="hero__label">{{ t("dashboard.totalHours") }}</span>
             <div class="hero__value">
-              {{ formatNumber(sum.hours) }}<small>h</small>
+              <HoursValue :value="sum.hours" />
             </div>
           </div>
           <div v-if="showEarnings" class="hero__money">
@@ -264,6 +264,7 @@
 </template>
 
 <script setup>
+import HoursValue from "../components/HoursValue.vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";

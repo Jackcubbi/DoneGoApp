@@ -29,11 +29,18 @@
 
     <ReviewBanner :report="loadedReport" :project="project" />
 
+    <!-- Save/send results and errors at the top of the form, scrolled into view -->
+    <div v-if="project?.paused || error || successMsg" ref="msgBox" class="report-edit__msgs">
+      <p v-if="project?.paused" class="error-msg">{{ t("report.firmPaused") }}</p>
+      <p v-if="error" class="error-msg" role="alert">{{ error }}</p>
+      <p v-if="successMsg" class="success-msg" role="status">{{ successMsg }}</p>
+    </div>
+
     <!-- Mobile: week totals -->
     <div class="rsum only-mobile">
       <div>
         <span class="hero__label">{{ t("report.hoursTotal") }}</span>
-        <strong>{{ totalHours || 0 }}<small>h</small></strong>
+        <strong><HoursValue :value="totalHours" /></strong>
       </div>
       <div>
         <span class="hero__label">{{ t("report.areaTotal") }}</span>
@@ -78,7 +85,7 @@
             <span>{{ weekDates[day] }}</span>
           </div>
           <span v-if="dayHours(day)" class="rday__total">
-            {{ dayHours(day) }} h
+            {{ formatHours(dayHours(day)) }}
           </span>
           <button
             v-if="!isDayOpen(day)"
@@ -98,9 +105,9 @@
             :class="{ 'rentry--removable': groupedEntries[day].length > 1 }"
           >
             <div class="rentry__grid">
-              <label class="rf">
+              <label class="rf rf--wide">
                 <span>{{ t("report.hoursCol") }}</span>
-                <input v-model="entry.hours" type="text" />
+                <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" />
               </label>
               <label class="rf">
                 <span>{{ t("report.areaCol") }}</span>
@@ -143,8 +150,8 @@
     <div class="table-scroll only-desktop">
       <table class="report-table">
         <colgroup>
-          <col style="width: 110px" />
-          <col style="width: 90px" />
+          <col style="width: 100px" />
+          <col style="width: 200px" />
           <col style="width: 90px" />
           <col />
           <col />
@@ -178,11 +185,7 @@
                 <span class="day-label__date">{{ weekDates[day] }}</span>
               </td>
               <td>
-                <input
-                  v-model="entry.hours"
-                  type="text"
-                  class="input-sm"
-                />
+                <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" class="hours-picker--sm" />
               </td>
               <td>
                 <input v-model="entry.area" type="text" class="input-sm" />
@@ -231,7 +234,7 @@
             </td>
             <td>
               <input
-                :value="totalHours"
+                :value="totalHours ? formatHours(totalHours) : ''"
                 type="text"
                 class="input-sm input-sm--summary"
                 readonly
@@ -253,9 +256,6 @@
       </table>
     </div>
 
-    <p v-if="error" class="error-msg">{{ error }}</p>
-    <p v-if="successMsg" class="success-msg">{{ successMsg }}</p>
-
     <div class="action-bar report-edit__actions">
       <button
         v-if="!isNew"
@@ -269,7 +269,7 @@
       <button
         v-if="!isNew && isFirm"
         class="btn btn--outline btn--lg rbtn"
-        :disabled="saving || submitting"
+        :disabled="saving || submitting || project?.paused"
         @click="showSubmitModal = true"
       >
         <SendIcon :size="18" />
@@ -289,7 +289,7 @@
       </button>
       <button
         class="btn btn--primary btn--lg"
-        :disabled="saving"
+        :disabled="saving || project?.paused"
         @click="showSaveModal = true"
       >
         <SaveIcon :size="18" />
@@ -350,7 +350,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, nextTick, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   SaveIcon,
@@ -366,6 +366,9 @@ import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 import ConfirmModal from "../components/ConfirmModal.vue";
 import ReviewBanner from "../components/ReviewBanner.vue";
+import HoursPicker from "../components/HoursPicker.vue";
+import HoursValue from "../components/HoursValue.vue";
+import { formatHours, parseHours } from "../utils/format";
 
 const { t } = useI18n();
 const DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
@@ -465,10 +468,7 @@ function isDayOpen(day) {
 }
 
 function dayHours(day) {
-  const sum = groupedEntries.value[day].reduce((acc, { entry }) => {
-    const v = parseFloat(entry.hours);
-    return acc + (isNaN(v) ? 0 : v);
-  }, 0);
+  const sum = groupedEntries.value[day].reduce((acc, { entry }) => acc + parseHours(entry.hours), 0);
   return sum || "";
 }
 
@@ -488,11 +488,8 @@ function removeRow(idx) {
 }
 
 const totalHours = computed(() => {
-  const sum = form.value.entries.reduce((acc, e) => {
-    const v = parseFloat(e.hours);
-    return acc + (isNaN(v) ? 0 : v);
-  }, 0);
-  return sum === 0 ? "" : sum % 1 === 0 ? String(sum) : String(sum);
+  const sum = form.value.entries.reduce((acc, e) => acc + parseHours(e.hours), 0);
+  return sum === 0 ? "" : sum;
 });
 
 const totalArea = computed(() => {
@@ -504,6 +501,19 @@ const totalArea = computed(() => {
 });
 const error = ref("");
 const successMsg = ref("");
+const msgBox = ref(null);
+
+// A new message: bring the top of the form into view so it's seen
+watch([error, successMsg], async ([err, ok]) => {
+  if (!err && !ok) return;
+  await nextTick();
+  msgBox.value?.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+const errorText = (e, fallback) => {
+  const detail = e?.response?.data?.detail;
+  return detail === "Firm is paused" ? t("report.firmPaused") : detail || fallback;
+};
 const saving = ref(false);
 const sending = ref(false);
 const savedOrNavigated = ref(false);
@@ -607,7 +617,7 @@ async function handleSave() {
       successMsg.value = t("report.successUpdated");
     }
   } catch (e) {
-    error.value = e.response?.data?.detail || t("report.errorSave");
+    error.value = errorText(e, t("report.errorSave"));
   } finally {
     saving.value = false;
   }
@@ -637,7 +647,7 @@ async function handleSubmit() {
     savedOrNavigated.value = true;
     router.replace(`/reports/${reportId.value}/view`);
   } catch (e) {
-    error.value = e.response?.data?.detail || t("report.errorSend");
+    error.value = errorText(e, t("report.errorSend"));
   } finally {
     submitting.value = false;
   }

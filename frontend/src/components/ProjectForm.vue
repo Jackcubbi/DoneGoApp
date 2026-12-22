@@ -125,7 +125,7 @@
                   step="0.01"
                   placeholder="0,00"
                 />
-                <span class="field__unit">€/h</span>
+                <span class="field__unit">€/{{ t("units.h") }}</span>
               </div>
             </div>
             <div class="field field--unit">
@@ -170,7 +170,7 @@
           <span v-if="parties">{{ parties }}</span>
           <div v-if="hourPrice > 0" class="preview__calc">
             <span>
-              {{ formatNumber(hours) }} h × {{ formatMoney(hourPrice, locale) }}
+              {{ formatHours(hours) }} × {{ formatMoney(hourPrice, locale) }}
             </span>
             <strong>{{ formatMoney(hours * hourPrice, locale) }}</strong>
           </div>
@@ -185,7 +185,7 @@
 import { computed, reactive, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { ArrowLeftIcon, CheckIcon, LoaderIcon } from "lucide-vue-next";
-import { formatMoney, formatNumber } from "../utils/format";
+import { formatHours, formatMoney } from "../utils/format";
 
 const props = defineProps({
   title: { type: String, required: true },

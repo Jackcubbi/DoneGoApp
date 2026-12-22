@@ -18,7 +18,7 @@ from app.models.weekly_report import WeeklyReport
 from app.schemas.project import ProjectCreate
 from app.schemas.user import valid_business_id
 from app.services import audit, ratelimit
-from app.services.access import JOINER_ROLES, MANAGE, membership, require_member
+from app.services.access import JOINER_ROLES, MANAGE, is_paused, membership, paused_org_ids, require_active_firm, require_member
 from app.services.audit import client_ip
 from app.services.firm_sync import FIRM_ROLES, new_code, sync_owner_profile
 from app.services.accounts import utcnow
@@ -70,7 +70,7 @@ class InviteIn(BaseModel):
     """Invite by email, or by a person picked from the people search (user_id)."""
     email: EmailStr | None = None
     user_id: int | None = None
-    role: Literal["worker", "manager"] = "worker"
+    role: Literal["worker"] = "worker"  # only owners run firms for now
 
     @model_validator(mode="after")
     def _one_target(self):
@@ -80,7 +80,7 @@ class InviteIn(BaseModel):
 
 
 class RoleIn(BaseModel):
-    role: Literal["worker", "manager"]
+    role: Literal["worker"]
 
 
 class JoinOpenIn(BaseModel):
@@ -107,6 +107,7 @@ def _firm_out(db: Session, org: Organization, member: OrgMember | None) -> dict:
         "my_role": member.role if member else None,
         "my_status": member.status if member else None,
         "member_count": _member_count(db, org.id),
+        "paused": is_paused(db, org),
     }
     if member and member.status == "active" and member.role in MANAGE:
         data["invite_code"] = org.invite_code
@@ -215,7 +216,8 @@ def _org_by_code(db: Session, code: str) -> Organization:
 def join_preview(code: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     org = _org_by_code(db, code)
     m = membership(db, user.id, org.id, active=False)
-    return {"id": org.id, "name": org.name, "join_open": bool(org.join_open), "my_status": m.status if m else None}
+    return {"id": org.id, "name": org.name, "join_open": bool(org.join_open) and not is_paused(db, org),
+            "my_status": m.status if m else None}
 
 
 def request_join(db: Session, user: User, org: Organization) -> dict:
@@ -223,7 +225,7 @@ def request_join(db: Session, user: User, org: Organization) -> dict:
     existing = membership(db, user.id, org.id, active=False)
     if existing:
         return {"status": existing.status, "org": {"id": org.id, "name": org.name}}
-    if not org.join_open:
+    if not org.join_open or is_paused(db, org):
         raise HTTPException(status_code=403, detail="Joining is closed")
     since = utcnow() - timedelta(days=1)
     recent = (
@@ -260,7 +262,7 @@ def search_firms(request: Request, q: str = "", db: Session = Depends(get_db)):
         cond = cond | Organization.business_id.startswith(q, autoescape=True)
     rows = (
         db.query(Organization)
-        .filter(Organization.join_open.is_(True), cond)
+        .filter(Organization.join_open.is_(True), Organization.id.notin_(paused_org_ids(db) or {-1}), cond)
         .order_by(Organization.name)
         .limit(SEARCH_LIMIT)
         .all()
@@ -290,6 +292,7 @@ def _my_invite(db: Session, user: User, invite_id: int) -> tuple[OrgInvite, Orga
 @router.post("/invites/{invite_id}/accept")
 def accept_invite(invite_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     inv, org = _my_invite(db, user, invite_id)
+    require_active_firm(db, org)
     now = utcnow()
     m = membership(db, user.id, org.id, active=False)
     if m:
@@ -450,8 +453,6 @@ def invite(
     db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     org, me = require_member(db, user, org_id, MANAGE)
-    if payload.role == "manager" and me.role != "owner":
-        raise HTTPException(status_code=403, detail="Only the owner can invite managers")
     if payload.user_id is not None:
         invitee = _findable_people(db, org, user).filter(User.id == payload.user_id).first()
         if not invitee:
@@ -555,8 +556,6 @@ def remove_member(
     m = _target_member(db, org.id, user_id)
     if m.role == "owner" or user_id == user.id:
         raise HTTPException(status_code=400, detail="Can't remove this member")
-    if m.role == "manager" and me.role != "owner":
-        raise HTTPException(status_code=403, detail="Only the owner can remove managers")
     was_active = m.status == "active"
     _drop_from_firm_projects(db, org.id, user_id)
     db.delete(m)
@@ -593,7 +592,9 @@ def transfer(
         raise HTTPException(status_code=400, detail="Already the owner")
     if db.query(Organization.id).filter(Organization.owner_id == target.user_id).first():
         raise HTTPException(status_code=409, detail="That person already owns a firm")
-    target.role, me.role, org.owner_id = "owner", "manager", target.user_id
+    if db.get(User, target.user_id).role not in FIRM_ROLES:
+        raise HTTPException(status_code=409, detail="That person can't own a firm")
+    target.role, me.role, org.owner_id = "owner", "worker", target.user_id
     notify(db, [target.user_id], "firm_transferred", org_id=org.id, org=org.name)
     audit.log(db, "firm_transferred", actor_id=user.id, target_user_id=target.user_id,
               details={"firm": org.name}, request=request)

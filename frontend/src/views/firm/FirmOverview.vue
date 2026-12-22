@@ -49,7 +49,7 @@
             <tr>
               <th>{{ t("firm.project") }}</th>
               <th>{{ t("firm.worker") }}</th>
-              <th class="num">h</th>
+              <th class="num">{{ t("units.h") }}</th>
               <th class="num">m²</th>
             </tr>
           </thead>
@@ -57,14 +57,14 @@
             <tr v-for="(r, i) in summary.rows" :key="i">
               <td>{{ r.project }}</td>
               <td>{{ r.worker }}</td>
-              <td class="num">{{ n(r.hours) }}</td>
+              <td class="num">{{ formatHours(r.hours) }}</td>
               <td class="num">{{ n(r.area) }}</td>
             </tr>
           </tbody>
           <tfoot>
             <tr>
               <td colspan="2"><strong>{{ t("report.total") }}</strong></td>
-              <td class="num"><strong>{{ n(summary.hours) }}</strong></td>
+              <td class="num"><strong>{{ formatHours(summary.hours) }}</strong></td>
               <td class="num"><strong>{{ n(summary.area) }}</strong></td>
             </tr>
           </tfoot>
@@ -75,6 +75,7 @@
 </template>
 
 <script setup>
+import { formatHours } from "../../utils/format";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ChevronLeftIcon, ChevronRightIcon, FileDownIcon } from "lucide-vue-next";

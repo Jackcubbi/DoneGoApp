@@ -13,7 +13,7 @@ from app.services.pdf import generate_report_pdf
 from app.services.whatsapp import send_whatsapp_report
 from app.services.translation import translate_to_finnish
 from app.services import app_settings
-from app.services.access import can_report_on
+from app.services.access import can_report_on, require_active_firm
 from app.services.accounts import utcnow
 from app.services.notify import manager_ids, notify
 from app.models.firm import Organization
@@ -35,12 +35,21 @@ def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
 def _ensure_own_project(project_id: int, db: Session, user: User) -> Project:
     """The user's own project, or a firm project they report on."""
     project = db.get(Project, project_id)
+    _ensure_firm_active(db, project)
     if not can_report_on(db, user, project):
         raise HTTPException(status_code=404, detail="Project not found")
     return project
 
 
 LOCKED = ("submitted", "approved")
+
+
+def _ensure_firm_active(db: Session, project: Project | None) -> None:
+    """No new work for a paused firm (its owner left the Yritys/Toiminimi role)."""
+    if project is not None and project.org_id is not None:
+        org = db.get(Organization, project.org_id)
+        if org is not None:
+            require_active_firm(db, org)
 
 
 def _ensure_editable(report: WeeklyReport) -> None:
@@ -149,6 +158,7 @@ def update_report(
 ):
     report = _get_own_report(report_id, db, current_user)
     _ensure_editable(report)
+    _ensure_firm_active(db, db.get(Project, report.project_id) if report.project_id else None)
     if payload.week_number is not None:
         report.week_number = payload.week_number
     if payload.year is not None:
@@ -244,6 +254,7 @@ def submit_report(
     project = db.get(Project, report.project_id) if report.project_id else None
     if not project or project.org_id is None:
         raise HTTPException(status_code=400, detail="Not a firm project")
+    _ensure_firm_active(db, project)
     if not can_report_on(db, current_user, project):
         raise HTTPException(status_code=404, detail="Project not found")
     _ensure_editable(report)

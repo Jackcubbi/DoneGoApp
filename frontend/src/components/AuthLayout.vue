@@ -19,7 +19,7 @@
 
       <div class="auth__preview" aria-hidden="true">
         <span class="auth__preview-label">{{ t("auth.previewLabel") }}</span>
-        <strong class="auth__preview-value">38.5 <small>h</small></strong>
+        <strong class="auth__preview-value"><HoursValue :value="38.5" /></strong>
         <span class="auth__preview-money">{{ formatMoney(1155, locale) }}</span>
       </div>
     </aside>
@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import HoursValue from "./HoursValue.vue";
 import { useI18n } from "vue-i18n";
 import { ArrowLeftIcon, CheckIcon } from "lucide-vue-next";
 import AppLogo from "./AppLogo.vue";

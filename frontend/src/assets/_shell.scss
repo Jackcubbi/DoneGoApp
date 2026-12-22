@@ -66,6 +66,12 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+
+    &--bottom {
+      padding-bottom: 8px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid $surface-border;
+    }
   }
 
   &__link {

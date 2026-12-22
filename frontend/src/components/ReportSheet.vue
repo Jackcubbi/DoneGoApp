@@ -3,7 +3,7 @@
     <div class="rsum">
       <div>
         <span class="hero__label">{{ t("report.hoursTotal") }}</span>
-        <strong>{{ fmt(report.hours) }}<small>h</small></strong>
+        <strong><HoursValue :value="report.hours" /></strong>
       </div>
       <div>
         <span class="hero__label">{{ t("report.areaTotal") }}</span>
@@ -19,11 +19,11 @@
             <strong>{{ t("report.days." + day) }}</strong>
             <span>{{ weekDates[day] }}</span>
           </div>
-          <span v-if="dayHours(day)" class="rday__total">{{ dayHours(day) }} h</span>
+          <span v-if="dayHours(day)" class="rday__total">{{ dayHours(day) }}</span>
         </header>
         <div v-for="(entry, i) in grouped[day].filter((e) => !isBlank(e))" :key="entry.id ?? i" class="rline">
           <div class="rline__nums">
-            <strong>{{ entry.hours ? fmt(num(entry.hours)) : "–" }} h</strong>
+            <strong>{{ entry.hours ? formatHours(entry.hours) : "–" }}</strong>
             <span v-if="entry.area">{{ fmt(num(entry.area)) }} m²</span>
           </div>
           <div class="rline__text">
@@ -54,7 +54,7 @@
                 <span class="day-label__name">{{ t("report.days." + day) }}</span>
                 <span class="day-label__date">{{ weekDates[day] }}</span>
               </td>
-              <td>{{ entry.hours ? fmt(num(entry.hours)) : "–" }}</td>
+              <td>{{ entry.hours ? formatHours(entry.hours) : "–" }}</td>
               <td>{{ entry.area ? fmt(num(entry.area)) : "–" }}</td>
               <td>{{ entry.objects || "–" }}</td>
               <td>{{ codeLabel(entry.work_code) }}</td>
@@ -68,6 +68,8 @@
 
 <script setup>
 import { computed } from "vue";
+import HoursValue from "./HoursValue.vue";
+import { formatHours, parseHours } from "../utils/format";
 import { useI18n } from "vue-i18n";
 
 // Read-only week for firm review: entries plus the author's work-code names.
@@ -89,8 +91,8 @@ const grouped = computed(() => {
 });
 const filledDays = computed(() => DAYS.filter((d) => grouped.value[d].some((e) => !isBlank(e))));
 const dayHours = (day) => {
-  const sum = grouped.value[day].reduce((a, e) => a + num(e.hours), 0);
-  return sum ? fmt(sum) : "";
+  const sum = grouped.value[day].reduce((a, e) => a + parseHours(e.hours), 0);
+  return sum ? formatHours(sum) : "";
 };
 
 const weekDates = computed(() => {

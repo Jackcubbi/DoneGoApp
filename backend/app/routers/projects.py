@@ -9,18 +9,20 @@ from app.models.work_entry import WorkEntry
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate, ProjectOut
 from app.dependencies import get_current_user
-from app.services.access import MANAGE, can_manage_project, reportable_project_ids
+from app.services.access import MANAGE, can_manage_project, is_paused, paused_org_ids, reportable_project_ids
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
 
 def managed_org_ids(db: Session, user: User) -> set[int]:
-    return {
+    """Firms this user runs (a paused firm is not run by anyone)."""
+    mine = {
         oid
         for (oid,) in db.query(OrgMember.org_id).filter(
             OrgMember.user_id == user.id, OrgMember.status == "active", OrgMember.role.in_(MANAGE)
         )
     }
+    return mine - paused_org_ids(db) if mine else mine
 
 
 def project_out(db: Session, project: Project, managed: set[int]) -> dict:
@@ -30,6 +32,7 @@ def project_out(db: Session, project: Project, managed: set[int]) -> dict:
         org = db.get(Organization, project.org_id)
         data["org"] = {"id": org.id, "name": org.name} if org else None
         data["can_manage"] = project.org_id in managed
+        data["paused"] = bool(org) and is_paused(db, org)  # no new reports to a paused firm
         if not data["can_manage"]:
             data["hour_price"] = data["m2_price"] = None
     return data

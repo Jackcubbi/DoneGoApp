@@ -33,6 +33,10 @@
                 {{ f.my_status === "pending" ? t("firm.mine.pending") : t(`firm.roles.${f.my_role}`) }}
                 <template v-if="f.my_status === 'active'"> · {{ t("firm.memberCount", { n: f.member_count }) }}</template>
               </small>
+              <small v-if="f.paused" class="firm-paused">
+                <CirclePauseIcon :size="14" />
+                {{ f.my_role === "owner" ? t("firm.mine.pausedOwner") : t("firm.mine.pausedMember") }}
+              </small>
             </span>
             <span class="firm-list__actions">
               <RouterLink v-if="isManager(f)" :to="`/firm/${f.id}`" class="btn btn--primary btn--sm">
@@ -120,7 +124,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { BriefcaseIcon, MailIcon, PlusIcon, SendIcon } from "lucide-vue-next";
+import { BriefcaseIcon, CirclePauseIcon, MailIcon, PlusIcon, SendIcon } from "lucide-vue-next";
 import { MANAGE, useFirmsStore } from "../stores/firms";
 import { useAuthStore } from "../stores/auth";
 import { useProjectsStore } from "../stores/projects";
@@ -140,8 +144,8 @@ const creating = ref(false);
 const leaving = ref(null);
 const form = reactive({ name: "", business_id: "" });
 
-// Your own firm is opened from the sidebar (Yritys), so only firms you joined are listed here
-const memberships = computed(() => firms.firms.filter((f) => f.my_role !== "owner"));
+// Your own firm is opened from the sidebar (Yritys); it is listed here only while paused
+const memberships = computed(() => firms.firms.filter((f) => f.my_role !== "owner" || f.paused));
 const ownsFirm = computed(() => firms.firms.some((f) => f.my_role === "owner"));
 const picked = ref(null);
 const sent = ref("");
@@ -184,7 +188,7 @@ async function setDiscoverable(event) {
   }
 }
 
-const isManager = (f) => f.my_status === "active" && MANAGE.includes(f.my_role);
+const isManager = (f) => f.my_status === "active" && MANAGE.includes(f.my_role) && !f.paused;
 
 async function run(fn) {
   busy.value = true;

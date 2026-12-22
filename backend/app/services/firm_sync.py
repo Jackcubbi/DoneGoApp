@@ -9,11 +9,12 @@ import secrets
 from sqlalchemy.orm import Session
 
 from app.models.firm import OrgMember, Organization
+from app.models.firm import OrgInvite
 from app.models.user import User
 from app.services import audit
+from app.services.access import FIRM_ROLES
 from app.services.accounts import utcnow
 
-FIRM_ROLES = ("company", "self_employed")  # account roles that own a firm
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 MAX_NAME = 120
 
@@ -81,3 +82,11 @@ def backfill_firms(db: Session) -> int:
     if made:
         db.commit()
     return made
+
+
+def drop_managers(db: Session) -> int:
+    """Startup: firms are run by their owner only, so earlier managers become workers."""
+    n = db.query(OrgMember).filter(OrgMember.role == "manager").update({OrgMember.role: "worker"})
+    db.query(OrgInvite).filter(OrgInvite.role == "manager").update({OrgInvite.role: "worker"})
+    db.commit()
+    return n

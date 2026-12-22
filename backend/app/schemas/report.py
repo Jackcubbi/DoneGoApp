@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+from app.services.hours import normalize_hours
 
 
 class WorkEntryIn(BaseModel):
@@ -10,6 +12,15 @@ class WorkEntryIn(BaseModel):
     objects: str | None = None
     description: str | None = None
     work_code: int | None = None
+
+    @field_validator("hours", mode="before")
+    @classmethod
+    def _hours(cls, v):
+        # Stored as "7.5" whatever the input looked like ("7,5", "7:30", 7.5)
+        try:
+            return normalize_hours(v)
+        except ValueError as e:
+            raise ValueError("invalid hours") from e
 
 
 class WorkEntryOut(BaseModel):

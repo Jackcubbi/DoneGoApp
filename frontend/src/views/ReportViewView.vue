@@ -40,7 +40,7 @@
       <div class="rsum only-mobile">
         <div>
           <span class="hero__label">{{ t("report.hoursTotal") }}</span>
-          <strong>{{ totalHours || 0 }}<small>h</small></strong>
+          <strong><HoursValue :value="totalHours" /></strong>
         </div>
         <div>
           <span class="hero__label">{{ t("report.areaTotal") }}</span>
@@ -90,7 +90,7 @@
               <strong>{{ t("report.days." + day) }}</strong>
               <span>{{ weekDates[day] }}</span>
             </div>
-            <span v-if="dayHours(day)" class="rday__total">{{ dayHours(day) }} h</span>
+            <span v-if="dayHours(day)" class="rday__total">{{ formatHours(dayHours(day)) }}</span>
           </header>
           <div
             v-for="(entry, i) in groupedEntries[day].filter((e) => !isBlank(e))"
@@ -98,7 +98,7 @@
             class="rline"
           >
             <div class="rline__nums">
-              <strong>{{ entry.hours || "–" }} h</strong>
+              <strong>{{ entry.hours ? formatHours(entry.hours) : "–" }}</strong>
               <span v-if="entry.area">{{ entry.area }} m²</span>
             </div>
             <div class="rline__text">
@@ -116,7 +116,7 @@
         <table class="report-table">
           <colgroup>
             <col style="width: 100px" />
-            <col style="width: 90px" />
+            <col style="width: 130px" />
             <col style="width: 90px" />
             <col />
             <col />
@@ -147,7 +147,7 @@
                   }}</span>
                   <span class="day-label__date">{{ weekDates[day] }}</span>
                 </td>
-                <td>{{ entry.hours || "–" }}</td>
+                <td>{{ entry.hours ? formatHours(entry.hours) : "–" }}</td>
                 <td>{{ entry.area || "–" }}</td>
                 <td>{{ entry.objects || "–" }}</td>
                 <td>{{ workCodeLabel(entry.work_code) }}</td>
@@ -160,7 +160,7 @@
                 <strong>{{ t("report.total") }}</strong>
               </td>
               <td>
-                <strong>{{ totalHours || "–" }}</strong>
+                <strong>{{ totalHours ? formatHours(totalHours) : "–" }}</strong>
               </td>
               <td>
                 <strong>{{ totalArea || "–" }}</strong>
@@ -250,7 +250,8 @@ import {
 } from "lucide-vue-next";
 import ConfirmModal from "../components/ConfirmModal.vue";
 import ReviewBanner from "../components/ReviewBanner.vue";
-import { formatDate } from "../utils/format";
+import { formatDate, formatHours, parseHours } from "../utils/format";
+import HoursValue from "../components/HoursValue.vue";
 import { useRoute } from "vue-router";
 import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
@@ -325,11 +326,8 @@ const groupedEntries = computed(() => {
 
 const totalHours = computed(() => {
   if (!report.value) return "";
-  const sum = report.value.entries.reduce((acc, e) => {
-    const v = parseFloat(e.hours);
-    return acc + (isNaN(v) ? 0 : v);
-  }, 0);
-  return sum === 0 ? "" : String(sum);
+  const sum = report.value.entries.reduce((acc, e) => acc + parseHours(e.hours), 0);
+  return sum === 0 ? "" : sum;
 });
 
 const totalArea = computed(() => {
@@ -356,10 +354,7 @@ const filledDays = computed(() =>
   DAYS.filter((d) => groupedEntries.value[d].some((e) => !isBlank(e))),
 );
 function dayHours(day) {
-  const sum = groupedEntries.value[day].reduce((acc, e) => {
-    const v = parseFloat(e.hours);
-    return acc + (isNaN(v) ? 0 : v);
-  }, 0);
+  const sum = groupedEntries.value[day].reduce((acc, e) => acc + parseHours(e.hours), 0);
   return sum || "";
 }
 

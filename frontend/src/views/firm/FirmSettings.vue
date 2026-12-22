@@ -64,6 +64,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
+import { FIRM_ROLES } from "../../constants/roles";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { Trash2Icon } from "lucide-vue-next";
@@ -84,8 +85,11 @@ const newOwner = ref("");
 const confirm = ref(null);
 const busy = ref(false);
 const msg = ref(null);
+// Ownership can go to a member whose account role can own a firm (Yritys/Toiminimi)
 const managers = computed(() =>
-  members.value.filter((m) => m.status === "active" && m.role === "manager" && m.user_id !== auth.user?.id),
+  members.value.filter(
+    (m) => m.status === "active" && m.role !== "owner" && FIRM_ROLES.includes(m.account_role) && m.user_id !== auth.user?.id,
+  ),
 );
 
 function errorText(e) {

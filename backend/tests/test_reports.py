@@ -272,3 +272,26 @@ def test_stats_unauthenticated(client):
         "/api/stats/by-day",
     ]:
         assert client.get(path).status_code == 401
+
+
+def test_hours_are_stored_as_decimal(client, auth_headers):
+    project_id = _create_project(client, auth_headers, name="Tuntiprojekti")["id"]
+    resp = client.post("/api/reports", headers=auth_headers, json={
+        "week_number": 30, "year": 2026, "status": "saved", "project_id": project_id,
+        "entries": [{"day": "Ma", "hours": "7,5"}, {"day": "Ti", "hours": "1:15"},
+                    {"day": "Ke", "hours": 0.25}, {"day": "To", "hours": ""}],
+    })
+    assert resp.status_code == 201, resp.text
+    assert [e["hours"] for e in resp.json()["entries"]] == ["7.5", "1.25", "0.25", None]
+    for bad in ("25", "-1", "kahdeksan"):
+        r = client.post("/api/reports", headers=auth_headers, json={
+            "week_number": 31, "year": 2026, "project_id": project_id, "entries": [{"day": "Ma", "hours": bad}]})
+        assert r.status_code == 422, bad
+    pdf = client.get(f"/api/reports/{resp.json()['id']}/pdf", headers=auth_headers)
+    assert pdf.status_code == 200
+
+
+def test_format_hm():
+    from app.services.hours import format_hm
+    assert [format_hm(v) for v in (7.5, 8, 0.25, 0, 1.75, 0.3333)] == [
+        "7 t 30 min", "8 t", "15 min", "0 t", "1 t 45 min", "20 min"]

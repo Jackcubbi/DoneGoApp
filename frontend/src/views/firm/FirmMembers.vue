@@ -47,10 +47,6 @@
             />
             <LoaderCircleIcon v-if="people.loading.value" :size="18" class="spin firm-picker__spinner" aria-hidden="true" />
           </div>
-          <select v-if="firm.my_role === 'owner' && people.results.value.length" v-model="role" class="firm-people__role" :aria-label="t('firm.members.role')">
-            <option value="worker">{{ t("firm.roles.worker") }}</option>
-            <option value="manager">{{ t("firm.roles.manager") }}</option>
-          </select>
           <ul v-if="people.results.value.length" class="firm-list">
             <li v-for="p in people.results.value" :key="p.id">
               <span class="avatar avatar--round avatar--sm" :class="{ 'avatar--photo': p.avatar_url }">
@@ -75,10 +71,6 @@
 
       <form v-if="mode === 'email'" class="firm-invite" novalidate @submit.prevent="sendInvite">
         <input v-model="email" type="email" :placeholder="t('firm.members.email')" :aria-label="t('firm.members.email')" />
-        <select v-if="firm.my_role === 'owner'" v-model="role" :aria-label="t('firm.members.role')">
-          <option value="worker">{{ t("firm.roles.worker") }}</option>
-          <option value="manager">{{ t("firm.roles.manager") }}</option>
-        </select>
         <button type="submit" class="btn btn--primary" :disabled="!email.includes('@') || busy">
           <MailPlusIcon :size="16" /> {{ t("firm.members.invite") }}
         </button>
@@ -130,16 +122,7 @@
             <small>{{ m.email }}</small>
           </span>
           <span class="firm-list__actions">
-            <select
-              v-if="firm.my_role === 'owner' && m.role !== 'owner'"
-              :value="m.role"
-              :aria-label="t('firm.members.role')"
-              @change="setRole(m, $event.target.value)"
-            >
-              <option value="worker">{{ t("firm.roles.worker") }}</option>
-              <option value="manager">{{ t("firm.roles.manager") }}</option>
-            </select>
-            <span v-else class="flag" :class="{ 'flag--admin': m.role !== 'worker' }">{{ t(`firm.roles.${m.role}`) }}</span>
+            <span class="flag" :class="{ 'flag--admin': m.role !== 'worker' }">{{ t(`firm.roles.${m.role}`) }}</span>
             <button
               v-if="canRemove(m)"
               type="button"
@@ -189,7 +172,7 @@ const auth = useAuthStore();
 const data = ref(null);
 const current = ref({ ...props.firm });
 const email = ref("");
-const role = ref("worker");
+const role = ref("worker"); // only owners run firms for now: everyone joins as a worker
 const busy = ref(false);
 const msg = ref(null);
 const copied = ref(false);
@@ -259,7 +242,6 @@ function invitePerson(p) {
 
 const cancel = (i) => run(() => firms.cancelInvite(props.firm.id, i.id));
 const approve = (m) => run(() => firms.approve(props.firm.id, m.user_id));
-const setRole = (m, r) => run(() => firms.setRole(props.firm.id, m.user_id, r));
 const remove = (m) =>
   run(async () => {
     await firms.removeMember(props.firm.id, m.user_id);

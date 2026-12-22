@@ -206,6 +206,16 @@
       </section>
     </template>
 
+    <!-- Role change confirmation: needs the password -->
+    <RoleChangeDialog
+      v-model="showRole"
+      :from="auth.user?.role ?? ''"
+      :to="pendingRole"
+      :owns-firm="ownedFirm"
+      @done="status.profile = { ok: true, text: t('settings.saved') }"
+      @cancel="profile.role = auth.user?.role ?? ''"
+    />
+
     <!-- Delete confirmation: needs the password -->
     <Teleport to="body">
       <div v-if="showDelete" class="dialog" @mousedown.self="showDelete = false" @keydown.esc="showDelete = false">
@@ -251,14 +261,17 @@ import {
   Trash2Icon,
 } from "lucide-vue-next";
 import { useAuthStore } from "../stores/auth";
+import { useFirmsStore } from "../stores/firms";
 import MyFirms from "../components/MyFirms.vue";
 import PasswordField from "../components/PasswordField.vue";
+import RoleChangeDialog from "../components/RoleChangeDialog.vue";
 import RolePicker from "../components/RolePicker.vue";
 import UserAvatar from "../components/UserAvatar.vue";
 import { MAX_PHOTO_BYTES, MAX_SOURCE_BYTES, shrinkPhoto } from "../utils/images";
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const firms = useFirmsStore();
 const router = useRouter();
 
 // Which business fields each role fills in
@@ -281,6 +294,9 @@ const fieldErrors = reactive({});
 const status = reactive({});
 const busy = reactive({});
 const showDelete = ref(false);
+const showRole = ref(false);
+const pendingRole = ref(""); // the role picked in the form, waiting for the password
+const ownedFirm = computed(() => firms.firms.find((f) => f.my_role === "owner")?.name ?? "");
 const emailInput = ref(null);
 const photoInput = ref(null);
 const photoError = ref("");
@@ -340,7 +356,15 @@ async function run(key, fn) {
 function saveProfile() {
   return run("profile", async () => {
     if (!profile.name.trim() || !profile.surname.trim()) throw new Error("settings.nameRequired");
-    await auth.updateMe({ ...profile, role: profile.role || undefined });
+    const { role, ...rest } = profile;
+    const current = auth.user?.role;
+    // The first role is picked freely; changing it is confirmed with the password
+    await auth.updateMe(current ? rest : { ...rest, role: role || undefined });
+    if (current && role && role !== current) {
+      // Saving the profile refills the form from the user: keep the picked role while asking
+      profile.role = pendingRole.value = role;
+      showRole.value = true;
+    }
   });
 }
 

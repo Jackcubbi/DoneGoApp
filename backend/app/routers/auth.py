@@ -13,7 +13,7 @@ from app.services import app_settings, audit
 from app.services.accounts import build_export, delete_user, export_filename, utcnow
 from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, PasswordResetRequest
 from app.schemas.user import (
-    UserOut, UserUpdate, PasswordChange, EmailChange, AccountDelete,
+    UserOut, UserUpdate, PasswordChange, EmailChange, AccountDelete, RoleChange,
 )
 from app.services.auth import hash_password, verify_password, create_access_token
 from app.dependencies import get_current_user
@@ -124,7 +124,11 @@ def update_me(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    if current_user.role and changes.get("role", current_user.role) != current_user.role:
+        # The first role is picked freely; changing it later goes through POST /me/role
+        raise HTTPException(status_code=400, detail="Password required to change role")
+    for field, value in changes.items():
         if field == "discoverable" and value is None:
             continue  # NOT NULL column
         setattr(current_user, field, value)
@@ -149,6 +153,26 @@ def change_password(
     current_user.password_hash = hash_password(payload.new_password)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/me/role", response_model=UserOut)
+def change_role(
+    payload: RoleChange,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Change the account role. A firm the user owns stays theirs whatever the new role."""
+    _check_password(current_user, payload.password)
+    old = current_user.role
+    if payload.role != old:
+        current_user.role = payload.role
+        ensure_firm(db, current_user)  # Yritys/Toiminimi with a company name: the firm is made now
+        audit.log(db, "role_changed", actor_id=current_user.id, target_user_id=current_user.id,
+                  details={"from": old, "to": payload.role}, request=request)
+        db.commit()
+        db.refresh(current_user)
+    return current_user
 
 
 @router.post("/me/email", response_model=UserOut)

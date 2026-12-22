@@ -352,3 +352,55 @@
     min-width: 560px;
   }
 }
+
+// Report form: save/send messages sit at the top of the form
+.report-edit__msgs {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+
+  p {
+    margin: 0;
+  }
+}
+
+// Settings → Yritykset: a firm paused because its owner left the Yritys/Toiminimi role
+.firm-paused {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: #b45309 !important;
+}
+
+// Work time picker: hours + minutes (15-minute steps)
+.hours-picker {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+
+  select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  select + select {
+    flex-grow: 1.25;
+  }
+
+  // In the desktop report table: same look as the other small inputs
+  &--sm select {
+    padding: 0.4rem 0.15rem 0.4rem 0.4rem;
+    border: 1px solid $surface-border;
+    border-radius: $radius;
+    font-size: 0.8rem;
+    background: $surface-card;
+    color: $text-color;
+
+    &:focus {
+      outline: none;
+      border-color: $primary;
+      box-shadow: 0 0 0 0.15rem color.change($primary, $alpha: 0.2);
+    }
+  }
+}
