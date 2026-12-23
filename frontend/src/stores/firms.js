@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import api from "../api";
+import { downloadLink } from "../utils/download";
 
 export const MANAGE = ["owner"]; // only the owner runs a firm for now
 
@@ -145,7 +146,7 @@ export const useFirmsStore = defineStore("firms", {
       return (await api.post(`/firms/${id}/reports/${reportId}/forward`)).data;
     },
     reportPdf(id, reportId, prices = true) {
-      return download(`/firms/${id}/reports/${reportId}/pdf?prices=${prices}`, "report.pdf");
+      return downloadLink(`/firms/${id}/reports/${reportId}/pdf`, { prices });
     },
     async summary(id, year, week) {
       return (await api.get(`/firms/${id}/summary`, { params: { year, week } })).data;
@@ -183,7 +184,7 @@ export const useFirmsStore = defineStore("firms", {
       return (await api.post(`/firms/${id}/incoming/${reportId}/return`, { comment })).data;
     },
     incomingPdf(id, reportId) {
-      return download(`/firms/${id}/incoming/${reportId}/pdf`, "report.pdf");
+      return downloadLink(`/firms/${id}/incoming/${reportId}/pdf`);
     },
   },
 });

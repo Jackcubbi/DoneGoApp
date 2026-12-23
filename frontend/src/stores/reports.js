@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import api from "../api";
+import { downloadLink } from "../utils/download";
 
 export const useReportsStore = defineStore("reports", {
   state: () => ({
@@ -76,22 +77,9 @@ export const useReportsStore = defineStore("reports", {
     },
 
     // prices=false: a copy without prices (the server never adds prices the user may not see)
+    // (the file is named by the server: report_week{week}_{year}.pdf)
     async downloadPdf(id, weekNumber, year, prices = true) {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`/api/reports/${id}/pdf?prices=${prices}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const err = await res.text();
-        throw new Error(err || "PDF download failed");
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `report_week${weekNumber}_${year}.pdf`;
-      link.click();
-      URL.revokeObjectURL(url);
+      return downloadLink(`/reports/${id}/pdf`, { prices });
     },
   },
 });

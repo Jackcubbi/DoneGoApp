@@ -8,7 +8,7 @@ from app.models.work_entry import WorkEntry
 from app.models.work_code import WorkCode
 from app.models.user import User
 from app.schemas.report import ReportCreate, ReportUpdate, ReportOut
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, get_download_user
 from app.services.pdf import generate_report_pdf
 from app.services.whatsapp import send_whatsapp_report
 from app.services.translation import translate_to_finnish
@@ -201,7 +201,7 @@ def download_pdf(
     report_id: int,
     prices: bool = True,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_download_user),
 ):
     report = _get_own_report(report_id, db, current_user)
     wc_map = _get_wc_map(db, current_user.id)

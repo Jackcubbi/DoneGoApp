@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, get_download_user
 from app.models.firm import OrgInvite, OrgMember, Organization, ProjectMember, SiteLink
 from app.models.project import Project
 from app.models.user import User
@@ -809,7 +809,7 @@ def firm_report(org_id: int, report_id: int, db: Session = Depends(get_db), user
 
 
 @router.get("/{org_id}/reports/{report_id}/pdf")
-def firm_report_pdf(org_id: int, report_id: int, prices: bool = True, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def firm_report_pdf(org_id: int, report_id: int, prices: bool = True, db: Session = Depends(get_db), user: User = Depends(get_download_user)):
     require_member(db, user, org_id, MANAGE)
     report, _ = _firm_report(db, org_id, report_id)
     return _pdf_response(db, report, priced=prices)
@@ -1124,7 +1124,7 @@ def incoming_detail(org_id: int, report_id: int, db: Session = Depends(get_db), 
 
 
 @router.get("/{org_id}/incoming/{report_id}/pdf")
-def incoming_pdf(org_id: int, report_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def incoming_pdf(org_id: int, report_id: int, db: Session = Depends(get_db), user: User = Depends(get_download_user)):
     require_member(db, user, org_id, MANAGE)
     report, _ = _incoming_report(db, org_id, report_id)
     return _pdf_response(db, report, priced=False)
