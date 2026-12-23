@@ -17,7 +17,6 @@ from app.schemas.user import (
 )
 from app.services.auth import hash_password, verify_password, create_access_token
 from app.dependencies import get_current_user
-from app.services.work_codes import add_default_codes
 from app.services.notify import notify_open_invites
 from app.models.firm import Organization
 from app.routers.firms import request_join
@@ -43,7 +42,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     )
     db.add(user)
     db.flush()  # assigns user.id
-    add_default_codes(db, user.id)
+    # No starter work codes: each user creates their own for extra work (lisätyöt)
     notify_open_invites(db, user)
     if payload.join_org_id and user.role in JOINER_ROLES:
         org = db.get(Organization, payload.join_org_id)

@@ -32,17 +32,20 @@ def test_list_workcodes(client, auth_headers):
     assert 1002 in codes
 
 
-def test_new_user_gets_default_codes_as_own(client, auth_headers):
-    """Registration gives the user codes 1-4 as their own, editable codes."""
-    data = client.get("/api/workcodes", headers=auth_headers).json()
-    defaults = {w["code"]: w for w in data if w["code"] in (1, 2, 3, 4)}
-    assert sorted(defaults) == [1, 2, 3, 4]
-    assert all(w["user_id"] is not None for w in data)
+def test_new_user_starts_without_codes(client):
+    """No starter codes: the user creates their own, and they are editable."""
+    from tests.test_firms import _person
+
+    h = _person(client, "wc-default@example.com")
+    assert client.get("/api/workcodes", headers=h).json() == []
+    created = client.post("/api/workcodes", headers=h, json={"code": 1, "description": "Kulmaraudan siirto"})
+    assert created.status_code == 201 and created.json()["user_id"] is not None
+    data = [created.json()]
 
     resp = client.put(
-        f"/api/workcodes/{defaults[1]['id']}",
+        f"/api/workcodes/{data[0]['id']}",
         json={"description": "Oma kuvaus"},
-        headers=auth_headers,
+        headers=h,
     )
     assert resp.status_code == 200
     assert resp.json()["description"] == "Oma kuvaus"

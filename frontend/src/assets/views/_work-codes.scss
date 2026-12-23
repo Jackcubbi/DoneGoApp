@@ -149,3 +149,32 @@
     transform: rotate(360deg);
   }
 }
+
+// What work codes are for (extra work, named for the client)
+.wc-help {
+  max-width: 860px;
+  margin-bottom: 18px;
+  padding: 16px 20px;
+  border-radius: $radius-xl;
+  background: #fff;
+  border: 1px solid $surface-border;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+    color: $text-heading;
+  }
+
+  &__list {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: $text-color-secondary;
+  }
+}

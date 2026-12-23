@@ -81,6 +81,7 @@ def test_change_email(client, registered_user):
 def test_export(client):
     h = _user(client, "vienti@example.com")
     report = _create_report(client, h)
+    client.post("/api/workcodes", headers=h, json={"code": 1, "description": "Kulmaraudan siirto"})
     resp = client.get("/api/me/export", headers=h)
     assert resp.status_code == 200
     assert "attachment" in resp.headers["content-disposition"]
@@ -90,7 +91,7 @@ def test_export(client):
     assert [r["id"] for r in data["reports"]] == [report["id"]]
     assert len(data["reports"][0]["entries"]) == 2
     assert len(data["projects"]) == 1
-    assert data["work_codes"]  # default codes
+    assert [w["description"] for w in data["work_codes"]] == ["Kulmaraudan siirto"]
 
 
 def test_delete_account(client, auth_headers):

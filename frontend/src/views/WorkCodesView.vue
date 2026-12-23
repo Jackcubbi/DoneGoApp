@@ -30,6 +30,17 @@
       <p v-if="addError" class="wc-add__error">{{ addError }}</p>
     </form>
 
+    <!-- What work codes are for: extra work, explained to the client by the code's name -->
+    <section class="wc-help" :aria-label="t('workCodes.howTitle')">
+      <h2 class="wc-help__title"><InfoIcon :size="17" /> {{ t("workCodes.howTitle") }}</h2>
+      <ol class="wc-help__list">
+        <li>{{ t("workCodes.how1") }}</li>
+        <li>{{ t("workCodes.how2") }}</li>
+        <li>{{ t("workCodes.how3") }}</li>
+        <li>{{ t("workCodes.how4") }}</li>
+      </ol>
+    </section>
+
     <section class="wc-list">
       <div class="list-card">
         <div v-for="wc in workCodes" :key="wc.id" class="row row--static wc-row">
@@ -114,6 +125,7 @@ import {
   CheckIcon,
   XIcon,
   PlusIcon,
+  InfoIcon,
 } from "lucide-vue-next";
 import { useReportsStore } from "../stores/reports";
 import ConfirmModal from "../components/ConfirmModal.vue";

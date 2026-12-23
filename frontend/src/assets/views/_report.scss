@@ -574,3 +574,16 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
   font-size: 0.8rem;
   color: $text-color-secondary;
 }
+
+// The report could not be loaded: an error and a retry button, never an empty form
+.report-edit__failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 16px;
+
+  .error-msg {
+    margin: 0;
+  }
+}

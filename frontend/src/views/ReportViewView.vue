@@ -27,6 +27,12 @@
     </div>
 
     <div v-if="loading" class="loading">{{ t("report.loading") }}</div>
+    <div v-else-if="loadFailed" class="card report-edit__failed" role="alert">
+      <p class="error-msg">{{ t("report.loadFailed") }}</p>
+      <button type="button" class="btn btn--primary" @click="load">
+        <RotateCwIcon :size="17" /> {{ t("report.retry") }}
+      </button>
+    </div>
 
     <template v-else-if="report">
       <h1 class="rtitle only-mobile">
@@ -164,6 +170,7 @@ import {
   UserIcon,
   SendIcon,
   LoaderIcon,
+  RotateCwIcon,
 } from "lucide-vue-next";
 import ConfirmModal from "../components/ConfirmModal.vue";
 import PdfChoiceModal from "../components/PdfChoiceModal.vue";
@@ -277,12 +284,21 @@ async function handleSend() {
   }
 }
 
-onMounted(async () => {
-  await Promise.all([
-    store.fetchReport(reportId.value),
-    store.fetchWorkCodes(),
-    projectsStore.fetchProjects(),
-  ]);
-  loading.value = false;
-});
+const loadFailed = ref(false);
+async function load() {
+  loading.value = true;
+  loadFailed.value = false;
+  try {
+    await Promise.all([
+      store.fetchReport(reportId.value),
+      store.fetchWorkCodes(),
+      projectsStore.fetchProjects(),
+    ]);
+  } catch {
+    loadFailed.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(load);
 </script>

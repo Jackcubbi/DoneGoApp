@@ -15,13 +15,22 @@
       </RouterLink>
       <h1>
         {{
-          isNew
+          isNew || loadState !== "ready"
             ? t("report.titleNew")
             : t("report.titleEdit", { week: form.week_number, year: form.year })
         }}
       </h1>
     </div>
 
+    <div v-if="loadState === 'loading'" class="loading">{{ t("report.loading") }}</div>
+    <div v-else-if="loadState === 'failed'" class="card report-edit__failed" role="alert">
+      <p class="error-msg">{{ t("report.loadFailed") }}</p>
+      <button type="button" class="btn btn--primary" @click="load">
+        <RotateCwIcon :size="17" /> {{ t("report.retry") }}
+      </button>
+    </div>
+
+    <template v-else>
     <h1 class="rtitle only-mobile">
       {{ t("report.week") }} {{ form.week_number }}
       <small>/ {{ form.year }}</small>
@@ -465,6 +474,7 @@
         {{ saving ? t("report.saving") : t("report.save") }}
       </button>
     </div>
+    </template>
   </div>
 
   <PdfChoiceModal v-model="pdfChoiceOpen" @choose="handleDownloadPdf" />
@@ -530,6 +540,7 @@ import {
   PlusIcon,
   XIcon,
   Trash2Icon,
+  RotateCwIcon,
 } from "lucide-vue-next";
 import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import { useReportsStore } from "../stores/reports";
@@ -831,13 +842,29 @@ onBeforeRouteLeave(async () => {
   }
 });
 
-onMounted(async () => {
+// "loading" | "ready" | "failed". A failed load must never leave an empty, savable form:
+// saving it would overwrite the report with empty rows.
+const loadState = ref("loading");
+
+onMounted(load);
+
+async function load() {
   // A report always belongs to a project; new reports are started from ProjectView.
   if (isNew.value && !route.query.project_id) {
     savedOrNavigated.value = true;
     router.replace("/dashboard");
     return;
   }
+  loadState.value = "loading";
+  try {
+    await loadForm();
+    loadState.value = "ready";
+  } catch {
+    loadState.value = "failed";
+  }
+}
+
+async function loadForm() {
   await Promise.all([store.fetchWorkCodes(), projectsStore.fetchProjects()]);
   // Pre-select project from query param (e.g. from ProjectView)
   if (route.query.project_id) {
@@ -876,7 +903,7 @@ onMounted(async () => {
     });
   }
   form.value.entries.forEach((e) => !isBlank(e) && openDays.add(e.day));
-});
+}
 
 /** A price-list row the server would refuse or can't count: say so before saving. */
 function rowProblem() {

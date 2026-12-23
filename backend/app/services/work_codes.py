@@ -1,21 +1,14 @@
-"""Default work codes. Every user owns their codes; there are no shared system codes."""
+"""Work codes. Every user owns their codes; there are no shared system codes, and a new
+user starts with none (codes name the user's own extra work, for the client)."""
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models.user import User
 from app.models.work_code import WorkCode
 
-# Starter codes every new user gets as their own (editable, deletable) codes.
-DEFAULT_WORK_CODES = [
-    (1, "Jalkojen poraus/asennus"),
-    (2, "Rungon asennus ja suoristus"),
-    (3, "Villan asennus"),
-    (4, "Kipsilevyjen asennus"),
-]
-
-
-def add_default_codes(db: Session, user_id: int, defaults=DEFAULT_WORK_CODES) -> None:
-    """Give a user the starter codes, skipping numbers the user already has. No commit."""
+def add_default_codes(db: Session, user_id: int, defaults) -> None:
+    """Give a user these codes as their own, skipping numbers the user already has. No commit.
+    (Used by the one-off migration of the old shared codes.)"""
     have = {c for (c,) in db.query(WorkCode.code).filter(WorkCode.user_id == user_id)}
     for code, description in defaults:
         if code not in have:
