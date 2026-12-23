@@ -28,6 +28,7 @@
       </div>
 
       <ReportSheet :report="report" />
+      <PdfChoiceModal v-model="pdfChoiceOpen" @choose="pdf" />
 
       <p v-if="actionError" class="auth-error" role="alert">{{ actionError }}</p>
 
@@ -53,7 +54,7 @@
           <button v-if="canReturnApproved" type="button" class="btn btn--outline btn--lg" :disabled="busy" @click="reopen = !reopen">
             <UndoIcon :size="17" /> {{ t("firm.report.returnToWorker") }}
           </button>
-          <button type="button" class="btn btn--outline btn--lg" @click="pdf">
+          <button type="button" class="btn btn--outline btn--lg" @click="askPdf">
             <FileDownIcon :size="17" /> {{ t("report.downloadPdf") }}
           </button>
         </div>
@@ -82,6 +83,8 @@ import { ArrowLeftIcon, CircleCheckIcon, FileDownIcon, SendIcon, UndoIcon } from
 import { useFirmsStore } from "../../stores/firms";
 import { formatDateTime } from "../../utils/format";
 import ReportSheet from "../../components/ReportSheet.vue";
+import PdfChoiceModal from "../../components/PdfChoiceModal.vue";
+import { reportHasPrices } from "../../utils/reportTable";
 
 // incoming: a subcontractor's forwarded report seen by the main contractor
 const props = defineProps({
@@ -173,8 +176,16 @@ async function act(kind) {
   }
 }
 
-function pdf() {
-  return props.incoming ? firms.incomingPdf(props.firm.id, rid.value) : firms.reportPdf(props.firm.id, rid.value);
+// With or without prices; a main contractor (incoming) never gets prices
+const pdfChoiceOpen = ref(false);
+function askPdf() {
+  if (!props.incoming && reportHasPrices(report.value)) pdfChoiceOpen.value = true;
+  else pdf(false);
+}
+function pdf(withPrices) {
+  return props.incoming
+    ? firms.incomingPdf(props.firm.id, rid.value)
+    : firms.reportPdf(props.firm.id, rid.value, withPrices);
 }
 
 onMounted(load);

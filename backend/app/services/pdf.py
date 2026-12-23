@@ -1,12 +1,12 @@
-﻿from collections import defaultdict
-from datetime import date, timedelta
+﻿from datetime import date, timedelta
 from pathlib import Path
 
 from fpdf import FPDF
 
 from app.models.weekly_report import WeeklyReport
 from app.models.user import User
-from app.services.hours import format_hm, parse_hours
+from app.services.hours import format_hm
+from app.services.report_table import fmt_eur, report_table
 
 DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"]
 ROW_H = 7   # mm – compact enough to fit 14+ rows on one A4 page
@@ -51,18 +51,6 @@ def _fit(pdf: FPDF, text: str, width: float) -> str:
     return text.rstrip() + "…"
 
 
-def _qty(value) -> str:
-    try:
-        q = float(str(value).replace(",", "."))
-    except (TypeError, ValueError):
-        return str(value or "")
-    return (f"{q:.3f}".rstrip("0").rstrip(".")).replace(".", ",")
-
-
-def _eur(value: float) -> str:
-    return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " €"
-
-
 def generate_report_pdf(
     report: WeeklyReport, work_code_map: dict[int, str], user: User, show_prices: bool = True
 ) -> bytes:
@@ -72,8 +60,12 @@ def generate_report_pdf(
     pdf.add_page()
 
     usable = pdf.w - pdf.l_margin - pdf.r_margin   # ~182 mm
-    DAY_W = 22
-    col_w = [DAY_W, 19, 19, 50, usable - DAY_W - 88]
+    DAY_W = 18 if show_prices else 22
+    if show_prices:
+        # Päivä | Tunnit | Määrä | Työalue | Työvaihe / Nimike | à-hinta | Summa
+        col_w = [DAY_W, 20, 18, 28, usable - DAY_W - 20 - 18 - 28 - 34 - 22, 34, 22]
+    else:
+        col_w = [DAY_W, 19, 22, 48, usable - DAY_W - 89]
 
     dates = _week_dates(report.week_number, report.year)
 
@@ -101,29 +93,30 @@ def generate_report_pdf(
     pdf.ln(3)
 
     # ── Table header ───────────────────────────────────────────
-    headers = ["Paiva", "Tunnit", "m/m2", "Tyoalue", "Tyovaihe / Tyonkuvaus"]
+    headers = ["Päivä", "Tunnit", "Määrä", "Työalue", "Työvaihe / Nimike"]
+    if show_prices:
+        headers += ["à-hinta", "Summa"]
+    table = report_table(report, p, work_code_map, priced=show_prices)
+    has_qty = table["has_qty"]
+    if not has_qty:  # no m² or item quantities this week: Määrä's width goes to Työvaihe
+        col_w[4] += col_w[2]
+        del col_w[2], headers[2]
+    money_from = len(col_w) - 2 if show_prices else len(col_w)  # right-aligned € columns
     _set_font(pdf, "B", 8)
     pdf.set_fill_color(44, 62, 80)
     pdf.set_text_color(255, 255, 255)
-    for w, h in zip(col_w, headers):
-        pdf.cell(w, 6, h, border=1, fill=True)
+    for i, (w, h) in enumerate(zip(col_w, headers)):
+        pdf.cell(w, 6, h, border=1, fill=True, align="R" if i >= money_from else "L")
     pdf.ln()
 
-    # ── Data rows ──────────────────────────────────────────────
-    entries_by_day: dict[str, list] = defaultdict(list)
-    for e in report.entries:
-        entries_by_day[e.day].append(e)
-
-    total_hours = 0.0
-    total_area = 0.0
+    # ── Data rows (one universal table: see services/report_table.py) ──
     row_num = 0
-
-    for day in DAYS:
-        day_entries = entries_by_day.get(day, [])
-        rows = day_entries if day_entries else [None]
+    for day_block in table["days"]:
+        day = day_block["day"]
+        rows = day_block["rows"] or [None]
         n = len(rows)
 
-        for sub_idx, entry in enumerate(rows):
+        for sub_idx, cells in enumerate(rows):
             is_first = sub_idx == 0
             is_last  = sub_idx == n - 1
             fill = row_num % 2 == 1
@@ -163,114 +156,30 @@ def generate_report_pdf(
                 pdf.set_xy(x0 + DAY_W, y0)  # restore cursor for data cells
 
             # ── Data cells ──
-            if entry:
-                try:
-                    h = parse_hours(entry.hours)
-                except ValueError:
-                    h = None
-                hours_str   = format_hm(h) if h is not None else (entry.hours or "-")
-                area_str    = entry.area        if entry.area        else "-"
-                objects_str = (entry.objects_fi or entry.objects) if (entry.objects_fi or entry.objects) else "-"
-                if entry.item_name:
-                    # A price list item: quantity in its own unit, the item as the work phase
-                    area_str = f"{_qty(entry.quantity)} {entry.item_unit or ''}".strip() if entry.quantity else "-"
-                    tyovaihe = entry.item_name
-                    if entry.item_kind == "pct" and entry.unit_price is not None:
-                        tyovaihe = f"{entry.item_name} ({_qty(entry.unit_price)} %)"
-                elif entry.work_code:
-                    wc_desc  = work_code_map.get(entry.work_code, "")
-                    tyovaihe = f"{entry.work_code} - {wc_desc}" if wc_desc else str(entry.work_code)
-                elif entry.description:
-                    tyovaihe = entry.description
-                else:
-                    tyovaihe = "-"
-                total_hours += h or 0
-                if not entry.item_name:
-                    try:    total_area  += float(area_str)
-                    except (ValueError, TypeError): pass
+            if cells:
+                values = [cells["hours"]] + ([cells["qty"]] if has_qty else []) + [cells["objects"], cells["phase"]]
+                if show_prices:
+                    values += [cells["unit_price"],
+                               fmt_eur(cells["amount"]) if cells["amount"] is not None else "-"]
             else:
-                hours_str = area_str = objects_str = tyovaihe = "-"
+                values = ["-"] * (len(col_w) - 1)
 
             _set_font(pdf, "", 8)
-            for w, v in zip(col_w[1:], [hours_str, area_str, objects_str, tyovaihe]):
-                pdf.cell(w, ROW_H, _fit(pdf, v, w), border=1, fill=fill)
+            for i, (w, v) in enumerate(zip(col_w[1:], values), start=1):
+                pdf.cell(w, ROW_H, _fit(pdf, v, w), border=1, fill=fill, align="R" if i >= money_from else "L")
             pdf.ln()
             row_num += 1
 
     # ── Summary row ──────────────────────────────────────────────────
-    def fmt(n: float) -> str:
-        return str(int(n)) if n == int(n) else str(round(n, 2))
-
     _set_font(pdf, "B", 8)
     pdf.set_fill_color(220, 228, 237)
     pdf.set_text_color(0, 0, 0)
-    for w, v in zip(col_w, ["Yhteensa", format_hm(total_hours), fmt(total_area), "", ""]):
-        pdf.cell(w, 6, v, border=1, fill=True)
+    totals = ["Yhteensä", format_hm(table["hours"])] + [""] * (3 if has_qty else 2)
+    if show_prices:
+        totals += ["", fmt_eur(table["amount"] or 0)]
+    for i, (w, v) in enumerate(zip(col_w, totals)):
+        pdf.cell(w, 6, _fit(pdf, v, w), border=1, fill=True, align="R" if i >= money_from else "L")
     pdf.ln()
-
-    # ── Work-code legend ───────────────────────────────────────
-    used_codes = sorted({e.work_code for e in report.entries if e.work_code})
-    if used_codes:
-        pdf.ln(3)
-        _set_font(pdf, "B", 8)
-        pdf.set_text_color(44, 62, 80)
-        pdf.cell(0, 4, "Tyovaihe:", new_x="LMARGIN", new_y="NEXT")
-        _set_font(pdf, "", 8)
-        pdf.set_text_color(0, 0, 0)
-        for c in used_codes:
-            pdf.cell(0, 4, f"  {c} = {work_code_map.get(c, '?')}", new_x="LMARGIN", new_y="NEXT")
-
-    # ── Price list items: quantities (and € when the reader may see prices) ──
-    priced = [e for e in report.entries if e.item_name]
-    if priced:
-        groups: dict[tuple, dict] = {}
-        for e in priced:
-            key = (e.item_name, e.item_kind, e.item_unit, e.unit_price)
-            g = groups.setdefault(key, {"qty": 0.0, "amount": 0.0})
-            try:
-                if e.item_kind == "hourly":
-                    g["qty"] += parse_hours(e.hours) or 0
-                else:
-                    g["qty"] += float(e.quantity or 0)
-            except (TypeError, ValueError):
-                pass
-            g["amount"] += float(e.amount or 0)
-        pdf.ln(4)
-        _set_font(pdf, "B", 9)
-        pdf.set_text_color(44, 62, 80)
-        pdf.cell(0, 5, "Nimikkeet", new_x="LMARGIN", new_y="NEXT")
-        widths = [usable - 72, 24, 24, 24] if show_prices else [usable - 24, 24]
-        heads = ["Nimike", "Määrä", "à-hinta", "Yhteensä"] if show_prices else ["Nimike", "Määrä"]
-        _set_font(pdf, "B", 8)
-        pdf.set_fill_color(44, 62, 80)
-        pdf.set_text_color(255, 255, 255)
-        for w, h_ in zip(widths, heads):
-            pdf.cell(w, 6, h_, border=1, fill=True, align="L" if h_ == "Nimike" else "R")
-        pdf.ln()
-        pdf.set_text_color(0, 0, 0)
-        _set_font(pdf, "", 8)
-        total = 0.0
-        for (name, kind, unit, price), g in groups.items():
-            if kind == "hourly":
-                qty_s = format_hm(g["qty"])
-                price_s = f"{_eur(price)}/t" if price is not None else "-"
-            elif kind == "pct":
-                qty_s = f"{_qty(g['qty'])} {unit or ''}".strip()
-                price_s = f"{_qty(price)} %" if price is not None else "-"
-            else:
-                qty_s = f"{_qty(g['qty'])} {unit or ''}".strip()
-                price_s = f"{_eur(price)}/{unit}" if price is not None and unit else (_eur(price) if price is not None else "-")
-            cells = [name, qty_s] + ([price_s, _eur(g["amount"])] if show_prices else [])
-            for w, v in zip(widths, cells):
-                pdf.cell(w, ROW_H - 1, _fit(pdf, v, w), border=1, align="L" if v is name else "R")
-            pdf.ln()
-            total += g["amount"]
-        if show_prices:
-            _set_font(pdf, "B", 8)
-            pdf.set_fill_color(220, 228, 237)
-            pdf.cell(sum(widths[:3]), 6, "Yhteensä", border=1, fill=True)
-            pdf.cell(widths[3], 6, _eur(total), border=1, fill=True, align="R")
-            pdf.ln()
 
     # ── Footer ────────────────────────────────────────────────────
     pdf.set_auto_page_break(auto=False)

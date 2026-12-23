@@ -75,9 +75,10 @@ export const useReportsStore = defineStore("reports", {
       this.reports = this.reports.filter((r) => r.id !== id);
     },
 
-    async downloadPdf(id, weekNumber, year) {
+    // prices=false: a copy without prices (the server never adds prices the user may not see)
+    async downloadPdf(id, weekNumber, year, prices = true) {
       const token = localStorage.getItem("token");
-      const res = await fetch(`/api/reports/${id}/pdf`, {
+      const res = await fetch(`/api/reports/${id}/pdf?prices=${prices}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) {

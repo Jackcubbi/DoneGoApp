@@ -17,7 +17,7 @@ from app.services.access import can_report_on, require_active_firm
 from app.services.accounts import utcnow
 from app.services.notify import manager_ids, notify
 from app.models.firm import Organization
-from app.services.pricing import priced_fields, prices_visible, project_items
+from app.services.pricing import apply_prices, priced_fields, prices_visible, project_items
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -39,10 +39,7 @@ def _out(db: Session, user: User, report: WeeklyReport) -> dict:
     """The report as its author may see it: prices hidden when the firm hides them."""
     data = ReportOut.model_validate(report).model_dump()
     project = db.get(Project, report.project_id) if report.project_id else None
-    if not prices_visible(db, user, project):
-        for e in data["entries"]:
-            e["unit_price"] = e["amount"] = None
-    return data
+    return apply_prices(data, report, project, prices_visible(db, user, project))
 
 
 def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
@@ -202,6 +199,7 @@ def update_report(
 @router.get("/{report_id}/pdf")
 def download_pdf(
     report_id: int,
+    prices: bool = True,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -209,8 +207,9 @@ def download_pdf(
     wc_map = _get_wc_map(db, current_user.id)
     _translate_entries(db, report.entries)
     project = db.get(Project, report.project_id) if report.project_id else None
-    pdf_bytes = generate_report_pdf(report, wc_map, current_user,
-                                    show_prices=prices_visible(db, current_user, project))
+    # `prices=false` makes a copy without prices; asking for prices never grants them
+    show = prices and prices_visible(db, current_user, project)
+    pdf_bytes = generate_report_pdf(report, wc_map, current_user, show_prices=show)
     filename = f"report_week{report.week_number}_{report.year}.pdf"
     return Response(
         content=pdf_bytes,

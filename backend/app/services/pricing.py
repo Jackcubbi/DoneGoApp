@@ -106,6 +106,13 @@ def row_amount(entry, project: Project | None) -> float:
     return _num(entry.hours) * float(project.hour_price or 0) + _num(entry.area) * float(project.m2_price or 0)
 
 
+def plain_priced(entry, project: Project | None) -> bool:
+    """A row without an item earns something only when a used measure has a price."""
+    if project is None:
+        return False
+    return bool((_num(entry.hours) > 0 and project.hour_price) or (_num(entry.area) > 0 and project.m2_price))
+
+
 def report_amount(report, project: Project | None) -> float:
     return round(sum(row_amount(e, project) for e in report.entries), 2)
 
@@ -117,3 +124,22 @@ def delete_price_items(db: Session, project_ids: list[int]) -> None:
     q = db.query(PriceItem).filter(PriceItem.project_id.in_(project_ids))
     q.filter(PriceItem.parent_id.isnot(None)).delete(synchronize_session=False)
     q.delete(synchronize_session=False)
+
+
+def apply_prices(data: dict, report, project: Project | None, visible: bool) -> dict:
+    """Price fields of a report dict (ReportOut dump) for the universal table.
+
+    Visible: plain rows (work code / description) get their amount too, and the report
+    carries the project's hour and m² price. Hidden: every price field is None.
+    """
+    for out, entry in zip(data["entries"], report.entries):
+        if not visible:
+            out["unit_price"] = out["amount"] = None
+        elif not out.get("item_name"):
+            out["amount"] = round(row_amount(entry, project), 2) if plain_priced(entry, project) else None
+    if visible and project:
+        data["hour_price"], data["m2_price"] = project.hour_price, project.m2_price
+    else:  # hidden prices are not even named in the answer
+        data.pop("hour_price", None)
+        data.pop("m2_price", None)
+    return data

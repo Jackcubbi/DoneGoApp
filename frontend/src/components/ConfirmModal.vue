@@ -4,9 +4,13 @@
       <div
         v-if="modelValue"
         class="modal-overlay"
-        @mousedown.self="$emit('cancel')"
+        @mousedown.self="$emit(closable ? 'close' : 'cancel')"
       >
-        <div class="modal-box" role="dialog" aria-modal="true">
+        <div class="modal-box" :class="{ 'modal-box--closable': closable }" role="dialog" aria-modal="true">
+          <!-- closable: both buttons are choices, so closing is its own action -->
+          <button v-if="closable" type="button" class="modal-close" :aria-label="t('confirm.cancel')" @click="$emit('close')">
+            <XIcon :size="18" />
+          </button>
           <div v-if="icon" class="modal-icon" :class="`modal-icon--${variant}`">
             <component :is="iconComponent" :size="28" />
           </div>
@@ -49,6 +53,8 @@ import {
   PlusIcon,
   LoaderIcon,
   CheckCircleIcon,
+  FileDownIcon,
+  XIcon,
 } from "lucide-vue-next";
 
 const { t } = useI18n();
@@ -62,9 +68,10 @@ const props = defineProps({
   variant: { type: String, default: "danger" }, // danger | warning | info | success
   icon: { type: String, default: "alert" }, // alert | trash | save | send | logout | add | check
   loading: { type: Boolean, default: false },
+  closable: { type: Boolean, default: false }, // an X button; the backdrop emits "close", not "cancel"
 });
 
-defineEmits(["update:modelValue", "confirm", "cancel"]);
+defineEmits(["update:modelValue", "confirm", "cancel", "close"]);
 
 const confirmClass = computed(() => ({
   "btn--danger": props.variant === "danger",
@@ -80,6 +87,7 @@ const iconMap = {
   logout: LogOutIcon,
   add: PlusIcon,
   check: CheckCircleIcon,
+  pdf: FileDownIcon,
 };
 
 const iconComponent = computed(() => iconMap[props.icon] ?? AlertTriangleIcon);
@@ -103,6 +111,30 @@ const iconComponent = computed(() => iconMap[props.icon] ?? AlertTriangleIcon);
   width: min(420px, 90vw);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
   text-align: center;
+}
+
+.modal-box--closable {
+  position: relative;
+}
+
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6b7785;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: #1f2d3d;
+  }
 }
 
 .modal-icon {

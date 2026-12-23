@@ -16,7 +16,7 @@ from app.models.project import Project
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
 from app.schemas.project import ProjectCreate, main_contractor_name
-from app.services.pricing import delete_price_items, report_amount
+from app.services.pricing import apply_prices, delete_price_items, report_amount
 from app.schemas.user import valid_business_id
 from app.services import audit, ratelimit
 from app.services.access import JOINER_ROLES, MANAGE, is_paused, membership, paused_org_ids, require_active_firm, require_member
@@ -664,10 +664,7 @@ def _report_detail(db: Session, report: WeeklyReport, project: Project | None, *
     from app.routers.reports import _get_wc_map
     from app.schemas.report import ReportOut
 
-    data = ReportOut.model_validate(report).model_dump()
-    if not priced:
-        for e in data["entries"]:
-            e["unit_price"] = e["amount"] = None
+    data = apply_prices(ReportOut.model_validate(report).model_dump(), report, project, priced)
     data["amount"] = report_amount(report, project) if priced else None
     data["worker"] = _worker(db, report)
     data["project"] = (
@@ -812,10 +809,10 @@ def firm_report(org_id: int, report_id: int, db: Session = Depends(get_db), user
 
 
 @router.get("/{org_id}/reports/{report_id}/pdf")
-def firm_report_pdf(org_id: int, report_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def firm_report_pdf(org_id: int, report_id: int, prices: bool = True, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     require_member(db, user, org_id, MANAGE)
     report, _ = _firm_report(db, org_id, report_id)
-    return _pdf_response(db, report)
+    return _pdf_response(db, report, priced=prices)
 
 
 @router.post("/{org_id}/reports/{report_id}/approve")

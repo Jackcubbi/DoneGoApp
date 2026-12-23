@@ -430,7 +430,7 @@
         v-if="!isNew"
         class="btn btn--outline btn--lg rbtn"
         :aria-label="t('report.downloadPdf')"
-        @click="handleDownloadPdf"
+        @click="askPdf"
       >
         <FileDownIcon :size="18" />
         <span class="only-desktop">{{ t("report.downloadPdf") }}</span>
@@ -467,6 +467,7 @@
     </div>
   </div>
 
+  <PdfChoiceModal v-model="pdfChoiceOpen" @choose="handleDownloadPdf" />
   <ConfirmModal
     v-model="showDeleteRowModal"
     :title="t('report.deleteRowConfirmTitle')"
@@ -534,6 +535,8 @@ import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 import ConfirmModal from "../components/ConfirmModal.vue";
+import PdfChoiceModal from "../components/PdfChoiceModal.vue";
+import { reportHasPrices } from "../utils/reportTable";
 import ReviewBanner from "../components/ReviewBanner.vue";
 import HoursPicker from "../components/HoursPicker.vue";
 import HoursValue from "../components/HoursValue.vue";
@@ -914,9 +917,16 @@ async function handleSave() {
   }
 }
 
-function handleDownloadPdf() {
+// "Lataa PDF": with or without prices, when this user may see the prices
+const pdfChoiceOpen = ref(false);
+function askPdf() {
+  if (reportHasPrices(store.currentReport)) pdfChoiceOpen.value = true;
+  else handleDownloadPdf(false);
+}
+
+function handleDownloadPdf(withPrices) {
   store
-    .downloadPdf(reportId.value, form.value.week_number, form.value.year)
+    .downloadPdf(reportId.value, form.value.week_number, form.value.year, withPrices)
     .catch(() => {
       error.value = t("report.errorPdf");
     });

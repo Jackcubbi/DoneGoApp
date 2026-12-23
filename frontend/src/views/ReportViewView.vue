@@ -48,7 +48,7 @@
         </div>
         <div v-if="showMoney" class="rsum__money">
           <span class="hero__label">{{ t("prices.report.earnings") }}</span>
-          <strong>{{ formatMoney(earnings, locale) }}</strong>
+          <strong>{{ formatMoney(table.amount, locale) }}</strong>
         </div>
       </div>
 
@@ -86,111 +86,7 @@
         </div>
       </div>
 
-      <!-- Mobile: days with work -->
-      <div class="rdays only-mobile">
-        <section v-for="day in filledDays" :key="day" class="rday rday--open">
-          <header class="rday__head">
-            <div class="rday__name">
-              <strong>{{ t("report.days." + day) }}</strong>
-              <span>{{ weekDates[day] }}</span>
-            </div>
-            <span v-if="dayHours(day)" class="rday__total">{{ formatHours(dayHours(day)) }}</span>
-          </header>
-          <div
-            v-for="(entry, i) in groupedEntries[day].filter((e) => !isBlank(e))"
-            :key="entry.id ?? i"
-            class="rline"
-          >
-            <div class="rline__nums">
-              <strong>{{ entry.hours ? formatHours(entry.hours) : "–" }}</strong>
-              <span v-if="entry.item_name">{{ entryQtyLabel(entry, locale) }}</span>
-              <span v-else-if="entry.area">{{ entry.area }} m²</span>
-            </div>
-            <div class="rline__text">
-              <span v-if="entry.item_name" class="rline__item">{{ entryItemLabel(entry, locale) }}</span>
-              <span v-else-if="entry.work_code" class="rline__code">
-                {{ workCodeLabel(entry.work_code) }}
-              </span>
-              <span v-if="!entry.item_name && entry.description" class="rline__item">{{ entry.description }}</span>
-              <span v-if="entry.objects">{{ entry.objects }}</span>
-            </div>
-            <span v-if="showMoney && entry.amount !== null" class="rline__money">
-              {{ formatMoney(entry.amount, locale) }}
-            </span>
-          </div>
-        </section>
-        <p v-if="!filledDays.length" class="empty">{{ t("report.emptyWeek") }}</p>
-      </div>
-
-      <div class="table-scroll only-desktop">
-        <table class="report-table">
-          <colgroup>
-            <col style="width: 100px" />
-            <col style="width: 130px" />
-            <col style="width: 90px" />
-            <col />
-            <col />
-            <col v-if="showMoney" style="width: 110px" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>{{ t("report.dayCol") }}</th>
-              <th>{{ t("report.hoursCol") }}</th>
-              <th>{{ hasItems ? t("prices.report.qty") : t("report.areaCol") }}</th>
-              <th>{{ t("report.areaLabel") }}</th>
-              <th>{{ hasItems ? t("prices.report.itemOrPhase") : t("report.workPhase") }}</th>
-              <th v-if="showMoney" class="num">€</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="(day, dayIdx) in DAYS" :key="day">
-              <tr
-                v-for="(entry, rowIdx) in groupedEntries[day]"
-                :key="entry.id ?? rowIdx"
-                :class="rowIdx === 0 ? 'row-day-alt' : ''"
-              >
-                <td
-                  v-if="rowIdx === 0"
-                  :rowspan="groupedEntries[day].length"
-                  class="day-label"
-                >
-                  <span class="day-label__name">{{
-                    t("report.days." + day)
-                  }}</span>
-                  <span class="day-label__date">{{ weekDates[day] }}</span>
-                </td>
-                <td>{{ entry.hours ? formatHours(entry.hours) : "–" }}</td>
-                <td>
-                  {{ entry.item_name ? entryQtyLabel(entry, locale) || "–" : entry.area ? (hasItems ? `${entry.area} m²` : entry.area) : "–" }}
-                </td>
-                <td>{{ entry.objects || "–" }}</td>
-                <td>{{ entry.item_name ? entryItemLabel(entry, locale) : entry.work_code ? workCodeLabel(entry.work_code) : entry.description || "–" }}</td>
-                <td v-if="showMoney" class="num">
-                  {{ entry.amount !== null ? formatMoney(entry.amount, locale) : "–" }}
-                </td>
-              </tr>
-            </template>
-          </tbody>
-          <tfoot>
-            <tr class="report-table__summary">
-              <td class="day-label">
-                <strong>{{ t("report.total") }}</strong>
-              </td>
-              <td>
-                <strong>{{ totalHours ? formatHours(totalHours) : "–" }}</strong>
-              </td>
-              <td>
-                <strong>{{ totalArea ? (hasItems ? `${totalArea} m²` : totalArea) : "–" }}</strong>
-              </td>
-              <td></td>
-              <td></td>
-              <td v-if="showMoney" class="num">
-                <strong>{{ formatMoney(earnings, locale) }}</strong>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+      <ReportTable v-model:prices="priceView.show" :report="report" :code-label="workCodeLabel" />
 
       <div class="report-view__actions">
         <button
@@ -222,7 +118,7 @@
         <RouterLink v-if="!locked" :to="`/reports/${report.id}/edit`" class="btn btn--outline btn--lg">
           <PencilIcon :size="18" /> {{ t("report.edit") }}
         </RouterLink>
-        <button class="btn btn--outline btn--lg" @click="handleDownloadPdf">
+        <button class="btn btn--outline btn--lg" @click="askPdf">
           <FileDownIcon :size="18" /> {{ t("report.downloadPdf") }}
         </button>
       </div>
@@ -231,6 +127,7 @@
     </template>
   </div>
 
+  <PdfChoiceModal v-model="pdfChoiceOpen" @choose="handleDownloadPdf" />
   <ConfirmModal
     v-model="submitConfirmOpen"
     :title="t('review.submitTitle')"
@@ -269,9 +166,12 @@ import {
   LoaderIcon,
 } from "lucide-vue-next";
 import ConfirmModal from "../components/ConfirmModal.vue";
+import PdfChoiceModal from "../components/PdfChoiceModal.vue";
+import ReportTable from "../components/ReportTable.vue";
+import { buildTable, reportHasPrices } from "../utils/reportTable";
+import { priceView } from "../utils/showPrices";
 import ReviewBanner from "../components/ReviewBanner.vue";
-import { formatDate, formatHours, formatMoney, parseHours } from "../utils/format";
-import { entryItemLabel, entryQtyLabel } from "../utils/pricing";
+import { formatDate, formatMoney } from "../utils/format";
 import HoursValue from "../components/HoursValue.vue";
 import { useRoute } from "vue-router";
 import { useReportsStore } from "../stores/reports";
@@ -286,28 +186,9 @@ const sendConfirmOpen = ref(false);
 const sending = ref(false);
 const sendError = ref("");
 
-const DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
-
 const reportId = computed(() => parseInt(route.params.id));
 const report = computed(() => store.currentReport);
 const workCodes = computed(() => store.workCodes);
-
-const weekDates = computed(() => {
-  if (!report.value) return {};
-  const week = report.value.week_number;
-  const year = report.value.year;
-  const jan4 = new Date(year, 0, 4);
-  const monday = new Date(jan4);
-  monday.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7) + (week - 1) * 7);
-  const pad = (n) => String(n).padStart(2, "0");
-  return Object.fromEntries(
-    DAYS.map((_, i) => {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      return [DAYS[i], `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`];
-    }),
-  );
-});
 
 const project = computed(() => {
   if (!report.value?.project_id) return null;
@@ -335,32 +216,11 @@ async function handleSubmit() {
   }
 }
 
-const groupedEntries = computed(() => {
-  const map = Object.fromEntries(DAYS.map((d) => [d, []]));
-  if (report.value) {
-    report.value.entries.forEach((e) => {
-      if (map[e.day]) map[e.day].push(e);
-    });
-  }
-  return map;
-});
-
-const totalHours = computed(() => {
-  if (!report.value) return "";
-  const sum = report.value.entries.reduce((acc, e) => acc + parseHours(e.hours), 0);
-  return sum === 0 ? "" : sum;
-});
-
-// Price-list rows (hinnasto): item + quantity, and their € when the user may see prices
-const hasItems = computed(() => !!report.value?.entries.some((e) => e.item_name));
-const showMoney = computed(() => !!report.value?.entries.some((e) => e.item_name && e.amount !== null));
-const earnings = computed(() =>
-  (report.value?.entries ?? []).reduce((acc, e) => {
-    if (e.item_name) return acc + (Number(e.amount) || 0);
-    const p = project.value;
-    return acc + parseHours(e.hours) * (parseFloat(p?.hour_price) || 0) + parseHours(e.area) * (parseFloat(p?.m2_price) || 0);
-  }, 0),
-);
+// The universal table's totals; € only when the server sent prices and the switch is on
+const table = computed(() => buildTable(report.value));
+const canPrice = computed(() => reportHasPrices(report.value));
+const showMoney = computed(() => canPrice.value && priceView.show);
+const totalHours = computed(() => table.value.hours || "");
 
 const totalArea = computed(() => {
   if (!report.value) return "";
@@ -381,26 +241,22 @@ const backLabel = computed(() =>
     : t("report.backToDashboard"),
 );
 
-const isBlank = (e) =>
-  !e.hours && !e.area && !e.objects && !e.description && !e.work_code && !e.item_name;
-const filledDays = computed(() =>
-  DAYS.filter((d) => groupedEntries.value[d].some((e) => !isBlank(e))),
-);
-function dayHours(day) {
-  const sum = groupedEntries.value[day].reduce((acc, e) => acc + parseHours(e.hours), 0);
-  return sum || "";
-}
-
 function workCodeLabel(code) {
   if (!code) return "–";
   const wc = workCodes.value.find((w) => w.code === code);
-  if (!wc) return String(code);
-  return `${wc.code} – ${wc.description}`;
+  // The name explains the work to the client; the number is the author's own shortcut
+  return wc?.description || String(code);
 }
 
-function handleDownloadPdf() {
+const pdfChoiceOpen = ref(false);
+function askPdf() {
+  if (canPrice.value) pdfChoiceOpen.value = true;
+  else handleDownloadPdf(false);
+}
+
+function handleDownloadPdf(withPrices) {
   store
-    .downloadPdf(reportId.value, report.value.week_number, report.value.year)
+    .downloadPdf(reportId.value, report.value.week_number, report.value.year, withPrices)
     .catch(() => {
       sendError.value = t("report.errorPdf");
     });

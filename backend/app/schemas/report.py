@@ -86,6 +86,9 @@ class ReportOut(BaseModel):
     contractor_status: str | None = None
     forwarded_at: datetime | None = None
     contractor_comment: str | None = None
+    # The project's prices for rows without a price list item (None when hidden)
+    hour_price: float | None = None
+    m2_price: float | None = None
     entries: list[WorkEntryOut] = []
 
     model_config = {"from_attributes": True}

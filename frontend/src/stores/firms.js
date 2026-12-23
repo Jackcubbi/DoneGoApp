@@ -144,8 +144,8 @@ export const useFirmsStore = defineStore("firms", {
     async forward(id, reportId) {
       return (await api.post(`/firms/${id}/reports/${reportId}/forward`)).data;
     },
-    reportPdf(id, reportId) {
-      return download(`/firms/${id}/reports/${reportId}/pdf`, "report.pdf");
+    reportPdf(id, reportId, prices = true) {
+      return download(`/firms/${id}/reports/${reportId}/pdf?prices=${prices}`, "report.pdf");
     },
     async summary(id, year, week) {
       return (await api.get(`/firms/${id}/summary`, { params: { year, week } })).data;

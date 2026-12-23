@@ -551,3 +551,26 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
 .custom-desc {
   margin-top: 6px;
 }
+
+// ============================================================
+// The universal report table (ReportTable.vue): with or without prices
+// ============================================================
+.rtable__toggle {
+  align-items: center;
+  margin: 4px 0 12px;
+  width: fit-content;
+
+  .toggle__text strong {
+    font-size: 0.9rem;
+  }
+}
+
+.report-table .muted-cell {
+  color: $text-color-secondary;
+  font-size: 0.85rem;
+}
+
+.rline__price {
+  font-size: 0.8rem;
+  color: $text-color-secondary;
+}

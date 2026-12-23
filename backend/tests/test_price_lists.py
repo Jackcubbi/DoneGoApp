@@ -180,7 +180,7 @@ def test_report_amounts_snapshot_and_stats(client):
     assert rows[1]["quantity"] == "5"
     assert rows[2]["item_unit"] == "h" and rows[2]["unit_price"] == 30 and rows[2]["quantity"] is None
     assert rows[3]["item_unit"] == "m²" and rows[3]["base_item_id"] == vs5
-    assert rows[4]["amount"] is None and rows[4]["item_name"] is None
+    assert rows[4]["amount"] == 98.0 and rows[4]["item_name"] is None  # plain rows get their € too
 
     summary = client.get("/api/stats/summary", headers=h).json()
     assert summary["total_earnings"] == pytest.approx(216 + 27.75 + 60 + 27 + 98)
@@ -308,7 +308,7 @@ def test_description_row_in_a_priced_project(client):
             {"day": "Ma", "hours": "8", "area": "5", "description": "Lisäreiät ilmanvaihdolle"},
         ]}).json()
     e = rep["entries"][0]
-    assert e["description"] == "Lisäreiät ilmanvaihdolle" and e["item_name"] is None and e["amount"] is None
+    assert e["description"] == "Lisäreiät ilmanvaihdolle" and e["item_name"] is None and e["amount"] == 210.0
     assert client.get("/api/stats/summary", headers=h).json()["total_earnings"] == 8 * 25 + 5 * 2
     pdf = client.get(f"/api/reports/{rep['id']}/pdf", headers=h)
     assert pdf.status_code == 200
