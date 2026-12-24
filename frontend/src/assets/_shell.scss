@@ -58,6 +58,8 @@
   }
 
   .brand {
+    display: flex;
+    justify-content: center;
     padding: 0 8px;
     margin-bottom: 28px;
   }
@@ -141,8 +143,13 @@
     display: flex;
     gap: 8px;
 
+    // Logout fills the rest of the row next to the language button, inside the card's width
     .btn {
       flex: 1;
+      min-width: 0;
+      padding-left: 10px;
+      padding-right: 10px;
+      white-space: nowrap;
     }
   }
 }
@@ -300,11 +307,13 @@
     font-size: 0.85rem;
     cursor: pointer;
 
+    // The sidebar's switcher: as tall as the logout button next to it
     &--square {
-      border-radius: 12px;
-      padding: 0;
-      height: 40px;
-      min-width: 40px;
+      border-radius: 14px;
+      padding: 0 6px;
+      height: 48px;
+      min-width: 54px;
+      font-size: 0.95rem;
     }
   }
 
