@@ -129,6 +129,23 @@ export function countable(reports) {
   return reports.filter((r) => FINAL.includes(r.status));
 }
 
+const M2_UNITS = ["m²", "m2"];
+
+/**
+ * A row's square metres for the m² totals: a plain row's m², or the quantity of a whole
+ * price-list item measured in m². Sub-parts (stages on the same m²), other units, hourly
+ * and % rows add nothing, so one floor is never counted several times. `isPart` overrides
+ * the saved flag (the report editor knows it from the price list); unknown counts nothing.
+ */
+export function entryM2(e, isPart) {
+  if (!e) return 0;
+  if (!e.item_name && !e.price_item_id) return parseHours(e.area);
+  const part = isPart ?? (e.item_part === 1 ? true : e.item_part === 0 ? false : null);
+  const unit = String(e.item_unit ?? "").trim().toLowerCase();
+  if (e.item_kind === "qty" && part === false && M2_UNITS.includes(unit)) return parseHours(e.quantity);
+  return 0;
+}
+
 function sumEntries(report, field) {
   return report.entries.reduce((a, e) => a + parseHours(e[field]), 0);
 }
@@ -142,7 +159,7 @@ export function totals(reports, projects) {
   for (const r of countable(reports)) {
     const p = byId.get(r.project_id);
     hours += sumEntries(r, "hours");
-    area += sumEntries(r, "area");
+    area += r.entries.reduce((a, e) => a + entryM2(e), 0);
     for (const e of r.entries) {
       // A price-list row carries its own amount (null when prices are hidden)
       if (e.price_item_id || e.item_name) earnings += Number(e.amount) || 0;

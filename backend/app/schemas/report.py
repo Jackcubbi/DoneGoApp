@@ -51,6 +51,7 @@ class WorkEntryOut(BaseModel):
     item_unit: str | None = None
     unit_price: float | None = None
     amount: float | None = None
+    item_part: int | None = None  # 1: a sub-part of a main item (not counted in m² totals)
 
     model_config = {"from_attributes": True}
 

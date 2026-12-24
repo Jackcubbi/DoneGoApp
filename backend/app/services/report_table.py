@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from app.models.project import Project
 from app.services.hours import format_hm, parse_hours
-from app.services.pricing import plain_priced, row_amount
+from app.services.pricing import entry_m2, plain_priced, row_amount
 
 DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"]
 
@@ -100,12 +100,13 @@ def report_table(report, project: Project | None, wc_map: dict[int, str], *, pri
         if e.day in by_day and not is_blank(e):
             by_day[e.day].append(e)
 
-    days, total_h, total_eur = [], 0.0, 0.0
+    days, total_h, total_eur, total_m2 = [], 0.0, 0.0, 0.0
     for day in DAYS:
         rows = []
         for e in by_day[day]:
             cells = row_cells(e, project, wc_map)
             total_h += cells.pop("_h")
+            total_m2 += entry_m2(e)  # plain m² and whole m² items, not sub-parts
             total_eur += cells["amount"] or 0
             if not priced:
                 cells["unit_price"] = cells["amount"] = None
@@ -113,5 +114,5 @@ def report_table(report, project: Project | None, wc_map: dict[int, str], *, pri
         days.append({"day": day, "rows": rows})
     # Määrä is shown only when some row has a quantity (m² or a price-list unit)
     has_qty = any(r["qty"] != "-" for d in days for r in d["rows"])
-    return {"days": days, "hours": round(total_h, 4), "has_qty": has_qty,
+    return {"days": days, "hours": round(total_h, 4), "has_qty": has_qty, "m2": round(total_m2, 3),
             "amount": round(total_eur, 2) if priced else None}

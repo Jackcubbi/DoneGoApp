@@ -12,7 +12,7 @@ from app.models.user import User
 from app.dependencies import get_current_user
 from app.services.access import MANAGE, reportable_project_ids
 from app.models.firm import OrgMember
-from app.services.pricing import row_amount
+from app.services.pricing import _num, entry_m2, row_amount
 
 
 def _my_projects(db: Session, user: User) -> list[Project]:
@@ -64,14 +64,8 @@ def get_summary(
             proj = project_map.get(report.project_id)
             counted = proj is not None and not getattr(proj, "prices_hidden", False)
             for entry in report.entries:
-                try:
-                    total_hours += float(entry.hours or 0)
-                except (TypeError, ValueError):
-                    pass
-                try:
-                    total_area += float(entry.area or 0)
-                except (TypeError, ValueError):
-                    pass
+                total_hours += _num(entry.hours)
+                total_area += entry_m2(entry)  # plain m² and whole m² items
                 if counted:
                     # Price list rows: their snapshot amount; old rows: hours and m² at the project's prices
                     total_earnings += row_amount(entry, proj)
@@ -112,14 +106,8 @@ def get_by_week(
         if key not in week_map:
             week_map[key] = {"label": key, "hours": 0.0, "area": 0.0}
         for entry in report.entries:
-            try:
-                week_map[key]["hours"] += float(entry.hours or 0)
-            except (TypeError, ValueError):
-                pass
-            try:
-                week_map[key]["area"] += float(entry.area or 0)
-            except (TypeError, ValueError):
-                pass
+            week_map[key]["hours"] += _num(entry.hours)
+            week_map[key]["area"] += entry_m2(entry)  # plain m² and whole m² items
 
     result = [
         {**v, "hours": round(v["hours"], 2), "area": round(v["area"], 2)}
@@ -245,14 +233,8 @@ def get_by_day(
             key = d.isoformat()  # "2026-03-23"
             if key not in day_map:
                 day_map[key] = {"label": key, "hours": 0.0, "area": 0.0}
-            try:
-                day_map[key]["hours"] += float(entry.hours or 0)
-            except (TypeError, ValueError):
-                pass
-            try:
-                day_map[key]["area"] += float(entry.area or 0)
-            except (TypeError, ValueError):
-                pass
+            day_map[key]["hours"] += _num(entry.hours)
+            day_map[key]["area"] += entry_m2(entry)  # plain m² and whole m² items
 
     return sorted(
         [

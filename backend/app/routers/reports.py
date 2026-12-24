@@ -22,7 +22,7 @@ from app.services.pricing import apply_prices, effective_items, parse_quantity, 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 
-_SNAPSHOT = ("price_item_id", "base_item_id", "item_name", "item_kind", "item_unit", "unit_price", "amount")
+_SNAPSHOT = ("price_item_id", "base_item_id", "item_name", "item_kind", "item_unit", "unit_price", "amount", "item_part")
 
 
 def _snapshots(report: WeeklyReport) -> dict[int, dict]:

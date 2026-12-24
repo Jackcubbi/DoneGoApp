@@ -152,6 +152,38 @@ def ensure_default_price_lists(db: Session) -> int:
     return len(project_ids)
 
 
+_M2_UNITS = {"m²", "m2"}
+
+
+def entry_m2(entry) -> float:
+    """A row's square metres for the m² totals: a plain row's m², or the quantity of a whole
+    price-list item measured in m². Sub-parts (stages on the same m²), other units, hourly
+    and % rows add nothing, so one floor is never counted several times."""
+    if not entry.item_name:
+        return _num(entry.area)
+    unit = (entry.item_unit or "").strip().lower()
+    if entry.item_kind == "qty" and entry.item_part == 0 and unit in _M2_UNITS:
+        return _num(entry.quantity)
+    return 0.0
+
+
+def backfill_item_part(db: Session) -> int:
+    """Startup: saved price-list rows learn whether their item was a sub-part. Rows whose
+    item is gone stay unknown (not counted as m²). Running it again changes nothing."""
+    from app.models.work_entry import WorkEntry
+
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(4711003)"))
+    rows = (db.query(WorkEntry.id, PriceItem.parent_id)
+            .join(PriceItem, PriceItem.id == WorkEntry.price_item_id)
+            .filter(WorkEntry.item_part.is_(None), WorkEntry.price_item_id.isnot(None)).all())
+    for entry_id, parent_id in rows:
+        db.query(WorkEntry).filter(WorkEntry.id == entry_id).update(
+            {WorkEntry.item_part: 1 if parent_id else 0}, synchronize_session=False)
+    db.commit()
+    return len(rows)
+
+
 def drop_member_prices(db: Session, user_id: int, project_ids: list[int]) -> None:
     """A worker left these projects: forget their own prices there (no commit)."""
     if project_ids:
@@ -166,13 +198,14 @@ def priced_fields(entry, project: Project | None, items: dict) -> dict:
     An id that is not in this project's list is ignored (the row becomes a plain row).
     """
     empty = {"price_item_id": None, "base_item_id": None, "quantity": entry.quantity, "item_name": None,
-             "item_kind": None, "item_unit": None, "unit_price": None, "amount": None}
+             "item_kind": None, "item_unit": None, "unit_price": None, "amount": None, "item_part": None}
     item = items.get(entry.price_item_id) if entry.price_item_id else None
     if item is None:
         return empty
 
     qty = parse_quantity(entry.quantity)
-    out = {**empty, "price_item_id": item.id, "item_name": item.name, "item_kind": item.kind}
+    out = {**empty, "price_item_id": item.id, "item_name": item.name, "item_kind": item.kind,
+           "item_part": 1 if getattr(item, "parent_id", None) else 0}
 
     if item.kind == "hourly":
         price = item.price if item.price is not None else (project.hour_price if project else None)

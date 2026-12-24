@@ -16,7 +16,7 @@ from app.models.project import Project
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
 from app.schemas.project import ProjectCreate, main_contractor_name
-from app.services.pricing import apply_prices, delete_price_items, drop_member_prices, report_amount
+from app.services.pricing import apply_prices, delete_price_items, drop_member_prices, entry_m2, report_amount
 from app.schemas.user import valid_business_id
 from app.services import audit, ratelimit
 from app.services.access import JOINER_ROLES, MANAGE, is_paused, membership, paused_org_ids, require_active_firm, require_member
@@ -634,7 +634,7 @@ def _num(v) -> float:
 def _totals(report: WeeklyReport) -> tuple[float, float]:
     return (
         round(sum(_num(e.hours) for e in report.entries), 2),
-        round(sum(_num(e.area) for e in report.entries), 2),
+        round(sum(entry_m2(e) for e in report.entries), 2),  # plain m² and whole m² items
     )
 
 

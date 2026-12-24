@@ -483,7 +483,7 @@ import HoursPicker from "../components/HoursPicker.vue";
 import HoursValue from "../components/HoursValue.vue";
 import PriceItemPicker from "../components/PriceItemPicker.vue";
 import api from "../api";
-import { formatHours, formatMoney, parseHours } from "../utils/format";
+import { entryM2, formatHours, formatMoney, parseHours } from "../utils/format";
 import { flatItems, formatQty, itemMap, parseQty, previewAmount } from "../utils/pricing";
 
 const { t, locale } = useI18n();
@@ -611,10 +611,12 @@ const totalHours = computed(() => {
 });
 
 const totalArea = computed(() => {
+  // Plain m² and whole price-list items in m² (their sub-parts are stages on the same m²)
   const sum = form.value.entries.reduce((acc, e) => {
-    if (e.price_item_id) return acc; // a price-list row has a quantity instead
-    const v = parseFloat(String(e.area ?? "").replace(",", "."));
-    return acc + (isNaN(v) ? 0 : v);
+    if (!e.price_item_id) return acc + entryM2(e);
+    const item = itemOf(e);
+    if (!item) return acc;
+    return acc + entryM2({ ...e, item_kind: item.kind, item_unit: item.unit }, partIds.value.has(item.id));
   }, 0);
   return sum === 0 ? "" : sum % 1 === 0 ? String(sum) : String(sum);
 });
@@ -624,6 +626,7 @@ const listItems = computed(() => priceList.value?.items ?? []);
 const hasItems = computed(() => listItems.value.length > 0);
 const showPrices = computed(() => hasItems.value && !!priceList.value?.prices_visible);
 const items = computed(() => itemMap(priceList.value?.items));
+const partIds = computed(() => new Set(flatItems(listItems.value).filter((x) => x.depth === 1).map((x) => x.item.id)));
 const hourPrice = computed(() => priceList.value?.hour_price ?? null);
 const baseOptions = computed(() =>
   flatItems(priceList.value?.items).filter(({ item }) => item.kind === "qty"),

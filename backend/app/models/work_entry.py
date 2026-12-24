@@ -26,5 +26,6 @@ class WorkEntry(Base):
     item_unit = Column(String, nullable=True)
     unit_price = Column(Float, nullable=True)
     amount = Column(Float, nullable=True)              # the row's earnings (€)
+    item_part = Column(Integer, nullable=True)         # 1: a sub-part (stage) of a main item, 0: a whole item
 
     report = relationship("WeeklyReport", back_populates="entries")

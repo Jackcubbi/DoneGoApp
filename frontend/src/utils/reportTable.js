@@ -1,7 +1,7 @@
 // The report's universal table: the same rows with or without prices.
 // Columns: Päivä | Tunnit | Määrä | Työalue | Työvaihe / Nimike (+ à-hinta | Summa).
 // Mirrors backend/app/services/report_table.py; amounts come from the server.
-import { formatHours, formatMoney, hourUnits, parseHours } from "./format";
+import { entryM2, formatHours, formatMoney, hourUnits, parseHours } from "./format";
 import { entryItemLabel, entryQtyLabel, formatQty, parseQty } from "./pricing";
 
 export const DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
@@ -50,6 +50,7 @@ export function buildTable(report, opts = {}) {
   const byDay = Object.fromEntries(DAYS.map((d) => [d, []]));
   for (const e of report?.entries || []) if (byDay[e.day] && !isBlankEntry(e)) byDay[e.day].push(e);
   let hours = 0;
+  let m2 = 0;
   let amount = 0;
   let priced = false;
   const days = DAYS.filter((d) => byDay[d].length).map((day) => ({
@@ -57,6 +58,7 @@ export function buildTable(report, opts = {}) {
     rows: byDay[day].map((e) => {
       const cells = rowCells(e, report, opts);
       hours += parseHours(e.hours);
+      m2 += entryM2(e);
       if (cells.amount !== null) {
         amount += cells.amount;
         priced = true;
@@ -66,7 +68,8 @@ export function buildTable(report, opts = {}) {
   }));
   // Määrä is shown only when some row has a quantity (m² or a price-list unit)
   const hasQty = days.some((d) => d.rows.some((r) => r.qty));
-  return { days, hours, amount: Math.round(amount * 100) / 100, priced, hasQty };
+  // m² total: plain rows and whole m² items (sub-parts are stages on the same m²)
+  return { days, hours, m2: Math.round(m2 * 1000) / 1000, amount: Math.round(amount * 100) / 100, priced, hasQty };
 }
 
 /** May this report be shown with prices? (Hidden prices come back as null from the server.) */

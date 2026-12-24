@@ -201,7 +201,7 @@ import ReportTable from "../components/ReportTable.vue";
 import { buildTable, reportHasPrices } from "../utils/reportTable";
 import { priceView } from "../utils/showPrices";
 import ReviewBanner from "../components/ReviewBanner.vue";
-import { formatDate, formatMoney } from "../utils/format";
+import { entryM2, formatDate, formatMoney } from "../utils/format";
 import HoursValue from "../components/HoursValue.vue";
 import { useRoute } from "vue-router";
 import { useReportsStore } from "../stores/reports";
@@ -284,11 +284,8 @@ const totalHours = computed(() => table.value.hours || "");
 
 const totalArea = computed(() => {
   if (!report.value) return "";
-  const sum = report.value.entries.reduce((acc, e) => {
-    if (e.item_name) return acc;
-    const v = parseFloat(e.area);
-    return acc + (isNaN(v) ? 0 : v);
-  }, 0);
+  // Plain m² and whole price-list items in m² (not their sub-parts)
+  const sum = report.value.entries.reduce((acc, e) => acc + entryM2(e), 0);
   return sum === 0 ? "" : String(sum);
 });
 

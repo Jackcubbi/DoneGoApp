@@ -6,7 +6,7 @@ from fpdf import FPDF
 from app.models.weekly_report import WeeklyReport
 from app.models.user import User
 from app.services.hours import format_hm
-from app.services.report_table import fmt_eur, report_table
+from app.services.report_table import fmt_eur, fmt_qty, report_table
 
 DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"]
 ROW_H = 7   # mm – compact enough to fit 14+ rows on one A4 page
@@ -174,7 +174,8 @@ def generate_report_pdf(
     _set_font(pdf, "B", 8)
     pdf.set_fill_color(220, 228, 237)
     pdf.set_text_color(0, 0, 0)
-    totals = ["Yhteensä", format_hm(table["hours"])] + [""] * (3 if has_qty else 2)
+    m2_total = f"{fmt_qty(table['m2'])} m²" if has_qty and table["m2"] else ""
+    totals = ["Yhteensä", format_hm(table["hours"])] + ([m2_total, "", ""] if has_qty else ["", ""])
     if show_prices:
         totals += ["", fmt_eur(table["amount"] or 0)]
     for i, (w, v) in enumerate(zip(col_w, totals)):

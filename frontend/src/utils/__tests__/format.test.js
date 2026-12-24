@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  entryM2,
   formatHours,
   formatMoney,
   formatNumber,
@@ -109,4 +110,33 @@ describe("hours", () => {
     ["1.75", "1 t 45 min"],
     [39.5, "39 t 30 min"],
   ])("formatHours(%j) = %s", (input, out) => expect(formatHours(input)).toBe(out));
+});
+
+describe("entryM2", () => {
+  const item = (over) => ({ price_item_id: 1, item_name: "Lattia", item_kind: "qty", item_unit: "m²", quantity: "150", item_part: 0, ...over });
+
+  it("counts plain rows and whole m² items", () => {
+    expect(entryM2({ area: "10" })).toBe(10);
+    expect(entryM2({ area: "12,5" })).toBe(12.5);
+    expect(entryM2(item())).toBe(150);
+    expect(entryM2(item({ item_unit: "M2", quantity: "12,5" }))).toBe(12.5);
+  });
+
+  it("skips sub-parts, other units, hourly and % rows", () => {
+    expect(entryM2(item({ item_part: 1 }))).toBe(0);
+    expect(entryM2(item({ item_unit: "jm" }))).toBe(0);
+    expect(entryM2(item({ item_kind: "hourly", item_unit: "h" }))).toBe(0);
+    expect(entryM2(item({ item_kind: "pct" }))).toBe(0);
+    expect(entryM2(item({ item_part: null }))).toBe(0); // unknown (item deleted)
+  });
+
+  it("takes the editor's sub-part flag over the saved one", () => {
+    expect(entryM2(item({ item_part: null }), false)).toBe(150);
+    expect(entryM2(item(), true)).toBe(0);
+  });
+
+  it("feeds the report totals", () => {
+    const r = { id: 1, status: "saved", project_id: 1, entries: [item(), item({ item_part: 1, quantity: "65" }), { area: "10" }] };
+    expect(totals([r], [{ id: 1 }]).area).toBe(160);
+  });
 });

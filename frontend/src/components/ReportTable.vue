@@ -85,7 +85,9 @@
           <tr class="report-table__summary">
             <td class="day-label"><strong>{{ t("report.total") }}</strong></td>
             <td><strong>{{ table.hours ? formatHours(table.hours) : "–" }}</strong></td>
-            <td v-if="table.hasQty"></td>
+            <td v-if="table.hasQty">
+              <strong v-if="table.m2">{{ formatQty(table.m2, locale) }} m²</strong>
+            </td>
             <td></td>
             <td></td>
             <template v-if="showMoney">
@@ -103,6 +105,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatHours, formatMoney, parseHours } from "../utils/format";
+import { formatQty } from "../utils/pricing";
 import { buildTable, reportHasPrices, DAYS } from "../utils/reportTable";
 
 // The report's universal table (report view, firm review): the same columns for every
