@@ -139,6 +139,7 @@ const props = defineProps({
   custom: { type: Boolean, default: false }, // the row has the worker's own description
   codes: { type: Array, default: () => [] }, // the worker's work codes [{ code, description }]
   workCode: { type: Number, default: null }, // the row's work code (rows without an item)
+  listName: { type: String, default: "" }, // the price list's name, heads its items
 });
 // "custom": "Oma kuvaus" was chosen (payload: the search text, to start the description)
 // "code": a work code was chosen (payload: the code number)
@@ -182,15 +183,16 @@ const filteredCodes = computed(() => {
   return props.codes.filter((c) => words.every((w) => norm(`${c.code} ${c.description}`).includes(w)));
 });
 
-// What the list shows, in order: no item, own description, work codes, then the price list
+// What the list shows, in order: no item, the price list, own description, then work codes
 const options = computed(() => [
   ...(query.value ? [] : [{ type: "none", key: "none" }]),
+  ...filtered.value.map((r, i) => ({
+    type: "item", key: r.item.id, ...r,
+    head: i === 0 ? props.listName || (filteredCodes.value.length ? t("prices.title") : "") : "",
+  })),
   { type: "custom", key: "custom" },
   ...filteredCodes.value.map((c, i) => ({
     type: "code", key: `code-${c.code}`, code: c, head: i === 0 ? t("prices.report.codesHead") : "",
-  })),
-  ...filtered.value.map((r, i) => ({
-    type: "item", key: r.item.id, ...r, head: i === 0 && filteredCodes.value.length ? t("prices.title") : "",
   })),
 ]);
 
@@ -283,7 +285,7 @@ function onKey(e) {
 }
 
 // Typing: the first match is active (Enter picks it); no match leaves "Oma kuvaus"
-watch(query, () => (active.value = filtered.value.length || filteredCodes.value.length ? 1 : 0));
+watch(query, () => (active.value = filtered.value.length ? 0 : filteredCodes.value.length ? 1 : 0));
 
 // Close on a tap outside. A scroll or resize (also a phone keyboard opening)
 // moves the panel with its field, and closes it only once the field is gone.

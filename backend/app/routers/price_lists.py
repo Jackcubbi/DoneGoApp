@@ -102,8 +102,8 @@ def price_list_out(db: Session, user: User, project: Project, list_id: int | Non
     out = {
         "items": _tree(rows, lambda i: _item_out(i, visible)),
         "notes": pl.notes if pl else None,
-        # Which group list a worker is on is the company's business: not shown to workers
-        "list": _list_meta(pl) if manager else None,
+        # The list's name heads the worker's item picker
+        "list": _list_meta(pl),
         "show_prices": bool(project.show_prices),
         "prices_visible": visible,
         "can_edit": manager,

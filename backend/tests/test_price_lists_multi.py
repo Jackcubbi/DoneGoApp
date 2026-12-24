@@ -98,7 +98,7 @@ def test_workers_get_their_own_list_and_prices(client):
     seen_a = client.get(f"{url}/price-items?list_id={default_id}", headers=a).json()
     seen_b = client.get(f"{url}/price-items", headers=b).json()
     assert seen_a["items"][0]["price"] == 20 and seen_a["can_edit"] is False
-    assert seen_a["list"] is None  # the group list's name is not shown to workers
+    assert seen_a["list"]["name"] == "Asentajat"  # names the worker's picker group
     assert seen_b["items"][0]["price"] == 18
     assert "lists" not in seen_a
     a_vs5 = seen_a["items"][0]["id"]
