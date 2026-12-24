@@ -234,7 +234,12 @@ def test_firm_project_prices_hidden_from_workers_until_shown(client):
     proj = client.post(f"/api/firms/{firm['id']}/projects", headers=owner, json={"name": "Työmaa", "hour_price": 40}).json()
     client.put(f"/api/firms/{firm['id']}/projects/{proj['id']}/members", headers=owner, json={"user_ids": [_uid(client, w)]})
     url = f"/api/projects/{proj['id']}/price-items"
-    vs5, *_ = _ids(client.put(url, headers=owner, json=_items_payload()).json())
+    saved = client.put(url, headers=owner, json=_items_payload()).json()
+    vs5, *_ = _ids(saved)
+    # A worker sees no items until the company puts them on a list
+    assert client.get(url, headers=w).json()["items"] == []
+    client.put(f"/api/projects/{proj['id']}/price-workers/{_uid(client, w)}", headers=owner,
+               json={"price_list_id": saved["list"]["id"]})
 
     seen = client.get(url, headers=w).json()
     assert seen["can_edit"] is False and seen["prices_visible"] is False and seen["is_firm"] is True
@@ -277,7 +282,10 @@ def test_main_contractor_never_sees_subcontractor_prices(client):
     client.put(f"/api/firms/{sub['id']}/projects/{child}/members", headers=sub_h, json={"user_ids": [_uid(client, w)]})
     payload = _items_payload()
     payload["show_prices"] = True
-    vs5, *_ = _ids(client.put(f"/api/projects/{child}/price-items", headers=sub_h, json=payload).json())
+    saved = client.put(f"/api/projects/{child}/price-items", headers=sub_h, json=payload).json()
+    vs5, *_ = _ids(saved)
+    client.put(f"/api/projects/{child}/price-workers/{_uid(client, w)}", headers=sub_h,
+               json={"price_list_id": saved["list"]["id"]})
 
     rep = client.post("/api/reports", headers=w, json={
         "week_number": 31, "year": 2026, "status": "saved", "project_id": child,

@@ -55,6 +55,7 @@ class ProjectMember(Base):
 
     project_id = Column(Integer, ForeignKey("projects.id"), primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"), primary_key=True, index=True)
+    price_list_id = Column(Integer, nullable=True)  # the worker's price list; None = no list (no items)
 
 
 class SiteLink(Base):

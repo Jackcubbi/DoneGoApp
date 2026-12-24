@@ -84,8 +84,10 @@ def test_hidden_prices_cannot_be_asked_for(client):
                        json={"name": "Piilo", "hour_price": 40, "m2_price": 3}).json()
     client.put(f"/api/firms/{firm['id']}/projects/{proj['id']}/members", headers=owner,
                json={"user_ids": [_uid(client, w)]})
-    vs5, *_ = _ids(client.put(f"/api/projects/{proj['id']}/price-items", headers=owner,
-                              json=_items_payload()).json())
+    saved = client.put(f"/api/projects/{proj['id']}/price-items", headers=owner, json=_items_payload()).json()
+    vs5, *_ = _ids(saved)
+    client.put(f"/api/projects/{proj['id']}/price-workers/{_uid(client, w)}", headers=owner,
+               json={"price_list_id": saved["list"]["id"]})
     rep = client.post("/api/reports", headers=w, json={
         "week_number": 13, "year": 2026, "status": "saved", "project_id": proj["id"], "entries": [
             {"day": "Ma", "hours": "8", "price_item_id": vs5, "quantity": "10"},

@@ -583,3 +583,30 @@ def test_joining_fills_an_empty_employer(client):
     inv = client.get("/api/firms/mine", headers=invited).json()["invites"][0]
     client.post(f"/api/firms/invites/{inv['id']}/accept", headers=invited)
     assert client.get("/api/me", headers=invited).json()["employer"] == "Työnantaja Oy"
+
+
+def test_owner_approves_own_week_at_once(client):
+    owner = _person(client, "own1-owner@example.com", role="company")
+    firm = _firm(client, owner, name="Oma Hyväksyntä Oy", base=1980001)
+    w = _person(client, "own1-w@example.com")
+    _join(client, owner, firm, w, "own1-w@example.com")
+    proj = client.post(f"/api/firms/{firm['id']}/projects", headers=owner, json={"name": "Oma työmaa"}).json()
+    client.put(f"/api/firms/{firm['id']}/projects/{proj['id']}/members", headers=owner,
+               json={"user_ids": [_uid(client, owner), _uid(client, w)]})
+    before = _count(client, owner)
+
+    # The owner's own week: approved at once, no notification to themselves, locked
+    mine = _report(client, owner, proj["id"], week=40)
+    out = client.post(f"/api/reports/{mine['id']}/submit", headers=owner).json()
+    assert out["review_status"] == "approved"
+    assert _count(client, owner) == before
+    detail = client.get(f"/api/firms/{firm['id']}/reports/{mine['id']}", headers=owner).json()
+    assert detail["review_status"] == "approved"
+    assert client.put(f"/api/reports/{mine['id']}", headers=owner, json={"entries": ENTRIES}).status_code == 409
+    # Not a shared site: nothing to forward
+    assert client.post(f"/api/firms/{firm['id']}/reports/{mine['id']}/forward", headers=owner).status_code == 400
+
+    # A worker's week still waits for the owner
+    theirs = _report(client, w, proj["id"], week=40)
+    assert client.post(f"/api/reports/{theirs['id']}/submit", headers=w).json()["review_status"] == "submitted"
+    assert _count(client, owner) == before + 1

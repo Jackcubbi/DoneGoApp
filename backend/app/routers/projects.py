@@ -10,7 +10,7 @@ from app.models.work_entry import WorkEntry
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate, ProjectOut
 from app.dependencies import get_current_user
-from app.services.pricing import delete_price_items
+from app.services.pricing import delete_price_items, member_list
 from app.services.access import MANAGE, can_manage_project, is_paused, paused_org_ids, reportable_project_ids
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -27,10 +27,17 @@ def managed_org_ids(db: Session, user: User) -> set[int]:
     return mine - paused_org_ids(db) if mine else mine
 
 
-def project_out(db: Session, project: Project, managed: set[int]) -> dict:
-    """A project as this user may see it: firm prices only for the firm's managers."""
+def project_out(db: Session, project: Project, managed: set[int], user_id: int | None = None) -> dict:
+    """A project as this user may see it: firm prices only for the firm's managers.
+    A firm project's worker (`user_id`) counts the items of their own price list."""
     data = ProjectOut.model_validate(project).model_dump()
-    data["price_item_count"] = db.query(PriceItem).filter(PriceItem.project_id == project.id).count()
+    if project.org_id is not None and project.org_id not in managed and user_id is not None:
+        pl = member_list(db, project, user_id)
+        data["price_item_count"] = (
+            db.query(PriceItem).filter(PriceItem.price_list_id == pl.id).count() if pl else 0
+        )
+    else:
+        data["price_item_count"] = db.query(PriceItem).filter(PriceItem.project_id == project.id).count()
     if project.org_id is not None:
         org = db.get(Organization, project.org_id)
         data["org"] = {"id": org.id, "name": org.name} if org else None
@@ -92,7 +99,7 @@ def list_projects(
         .all()
     )
     managed = managed_org_ids(db, current_user)
-    return [project_out(db, p, managed) for p in rows]
+    return [project_out(db, p, managed, current_user.id) for p in rows]
 
 
 @router.post("", response_model=ProjectOut, status_code=201)

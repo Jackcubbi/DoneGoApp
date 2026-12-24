@@ -117,7 +117,7 @@
             class="rentry"
             :class="{ 'rentry--removable': groupedEntries[day].length > 1 }"
           >
-            <div v-if="hasItems" class="rentry__grid">
+            <div class="rentry__grid">
               <label class="rf rf--wide">
                 <span>{{ t("report.hoursCol") }}</span>
                 <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" />
@@ -127,7 +127,7 @@
                 <PriceItemPicker
                   :model-value="entry.price_item_id"
                   :custom="entry.custom"
-                  :items="priceList.items"
+                  :items="listItems"
                   :hour-price="hourPrice"
                   :fallback="entry.item_name || ''"
                   :label="t('prices.report.item')"
@@ -186,29 +186,6 @@
                 <input v-model="entry.objects" type="text" />
               </label>
             </div>
-            <div v-else class="rentry__grid">
-              <label class="rf rf--wide">
-                <span>{{ t("report.hoursCol") }}</span>
-                <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" />
-              </label>
-              <label class="rf">
-                <span>{{ t("report.areaCol") }}</span>
-                <input v-model="entry.area" type="text" />
-              </label>
-              <label class="rf rf--wide">
-                <span>{{ t("report.areaLabel") }}</span>
-                <input v-model="entry.objects" type="text" />
-              </label>
-              <label class="rf rf--wide">
-                <span>{{ t("report.workPhase") }}</span>
-                <select v-model.number="entry.work_code">
-                  <option :value="null">–</option>
-                  <option v-for="wc in workCodes" :key="wc.id" :value="wc.code">
-                    {{ wc.code }} – {{ wc.description }}
-                  </option>
-                </select>
-              </label>
-            </div>
             <button
               v-if="groupedEntries[day].length > 1"
               type="button"
@@ -231,7 +208,7 @@
 
     <div class="table-scroll only-desktop">
       <table class="report-table">
-        <colgroup v-if="hasItems">
+        <colgroup>
           <col style="width: 100px" />
           <col style="width: 180px" />
           <col />
@@ -240,30 +217,14 @@
           <col v-if="showPrices" style="width: 100px" />
           <col style="width: 60px" />
         </colgroup>
-        <colgroup v-else>
-          <col style="width: 100px" />
-          <col style="width: 200px" />
-          <col style="width: 90px" />
-          <col />
-          <col />
-          <col style="width: 60px" />
-        </colgroup>
         <thead>
-          <tr v-if="hasItems">
+          <tr>
             <th>{{ t("report.dayCol") }}</th>
             <th>{{ t("report.hoursCol") }}</th>
             <th>{{ t("prices.report.item") }}</th>
             <th>{{ t("prices.report.qty") }}</th>
             <th>{{ t("report.areaLabel") }}</th>
             <th v-if="showPrices" class="num">€</th>
-            <th></th>
-          </tr>
-          <tr v-else>
-            <th>{{ t("report.dayCol") }}</th>
-            <th>{{ t("report.hoursCol") }}</th>
-            <th>{{ t("report.areaCol") }}</th>
-            <th>{{ t("report.areaLabel") }}</th>
-            <th>{{ t("report.workPhase") }}</th>
             <th></th>
           </tr>
         </thead>
@@ -287,13 +248,12 @@
               <td>
                 <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" class="hours-picker--sm" />
               </td>
-              <template v-if="hasItems">
                 <td>
                   <PriceItemPicker
                     small
                     :model-value="entry.price_item_id"
                     :custom="entry.custom"
-                    :items="priceList.items"
+                    :items="listItems"
                     :hour-price="hourPrice"
                     :fallback="entry.item_name || ''"
                     :label="t('prices.report.item')"
@@ -351,23 +311,6 @@
                   <input v-model="entry.objects" type="text" class="input-sm" />
                 </td>
                 <td v-if="showPrices" class="num">{{ money(rowAmount(entry)) }}</td>
-              </template>
-              <template v-else>
-              <td>
-                <input v-model="entry.area" type="text" class="input-sm" />
-              </td>
-              <td>
-                <input v-model="entry.objects" type="text" class="input-sm" />
-              </td>
-              <td>
-                <select v-model.number="entry.work_code" class="input-sm">
-                  <option :value="null">–</option>
-                  <option v-for="wc in workCodes" :key="wc.id" :value="wc.code">
-                    {{ wc.code }} – {{ wc.description }}
-                  </option>
-                </select>
-              </td>
-              </template>
               <td class="row-actions">
                 <button
                   v-if="rowIdx === groupedEntries[day].length - 1"
@@ -407,7 +350,6 @@
                 readonly
               />
             </td>
-            <template v-if="hasItems">
               <td></td>
               <td class="muted-note">{{ totalArea ? `${formatQty(totalArea, locale)} m²` : "" }}</td>
               <td></td>
@@ -415,20 +357,6 @@
                 <strong>{{ money(weekEarnings) }}</strong>
               </td>
               <td></td>
-            </template>
-            <template v-else>
-            <td>
-              <input
-                :value="totalArea"
-                type="text"
-                class="input-sm input-sm--summary"
-                readonly
-              />
-            </td>
-            <td></td>
-            <td></td>
-            <td></td>
-            </template>
           </tr>
         </tfoot>
       </table>
@@ -450,8 +378,9 @@
         :disabled="saving || submitting || project?.paused"
         @click="showSubmitModal = true"
       >
-        <SendIcon :size="18" />
-        <span class="only-desktop">{{ t("review.submit") }}</span>
+        <CheckIcon v-if="project?.can_manage" :size="18" />
+        <SendIcon v-else :size="18" />
+        <span class="only-desktop">{{ project?.can_manage ? t("firm.report.approve") : t("review.submit") }}</span>
       </button>
       <button
         v-if="!isNew && !isFirm"
@@ -506,10 +435,10 @@
 
   <ConfirmModal
     v-model="showSubmitModal"
-    :title="t('review.submitTitle')"
-    :message="t('review.submitMsg', { firm: project?.org?.name ?? '' })"
-    :confirm-label="t('review.submit')"
-    icon="send"
+    :title="project?.can_manage ? t('review.approveOwnTitle') : t('review.submitTitle')"
+    :message="project?.can_manage ? t('review.approveOwnMsg') : t('review.submitMsg', { firm: project?.org?.name ?? '' })"
+    :confirm-label="project?.can_manage ? t('firm.report.approve') : t('review.submit')"
+    :icon="project?.can_manage ? 'check' : 'send'"
     variant="success"
     :loading="submitting"
     @confirm="handleSubmit"
@@ -533,14 +462,15 @@
 import { ref, reactive, computed, nextTick, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  SaveIcon,
-  FileDownIcon,
-  SendIcon,
   ArrowLeftIcon,
+  CheckIcon,
+  FileDownIcon,
   PlusIcon,
-  XIcon,
-  Trash2Icon,
   RotateCwIcon,
+  SaveIcon,
+  SendIcon,
+  Trash2Icon,
+  XIcon,
 } from "lucide-vue-next";
 import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import { useReportsStore } from "../stores/reports";
@@ -690,7 +620,8 @@ const totalArea = computed(() => {
 });
 // The project's price list (hinnasto): rows pick an item and a quantity
 const priceList = ref(null);
-const hasItems = computed(() => (priceList.value?.items?.length ?? 0) > 0);
+const listItems = computed(() => priceList.value?.items ?? []);
+const hasItems = computed(() => listItems.value.length > 0);
 const showPrices = computed(() => hasItems.value && !!priceList.value?.prices_visible);
 const items = computed(() => itemMap(priceList.value?.items));
 const hourPrice = computed(() => priceList.value?.hour_price ?? null);
@@ -698,18 +629,23 @@ const baseOptions = computed(() =>
   flatItems(priceList.value?.items).filter(({ item }) => item.kind === "qty"),
 );
 
+// The list being loaded: the first load waits for it, so the form never shows without its items
+let priceListLoading = Promise.resolve();
 watch(
   () => [project.value?.id, project.value?.price_item_count],
-  async ([id, count]) => {
-    if (!id || !count) {
-      priceList.value = null;
-      return;
-    }
-    try {
-      priceList.value = (await api.get(`/projects/${id}/price-items`)).data;
-    } catch {
-      priceList.value = null;
-    }
+  ([id, count]) => {
+    priceListLoading = (async () => {
+      if (!id || !count) {
+        priceList.value = null;
+        return;
+      }
+      try {
+        const { data } = await api.get(`/projects/${id}/price-items`);
+        if (project.value?.id === id) priceList.value = data;
+      } catch {
+        priceList.value = null;
+      }
+    })();
   },
   { immediate: true },
 );
@@ -903,6 +839,8 @@ async function loadForm() {
     });
   }
   form.value.entries.forEach((e) => !isBlank(e) && openDays.add(e.day));
+  await nextTick(); // the watch above has started loading this project's price list
+  await priceListLoading;
 }
 
 /** A price-list row the server would refuse or can't count: say so before saving. */

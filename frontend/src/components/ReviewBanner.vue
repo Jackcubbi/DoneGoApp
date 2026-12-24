@@ -29,11 +29,26 @@ const state = computed(() => {
     case "submitted":
       return { level: "info", icon: ClockIcon, title: t("review.status.submitted"), text: t("review.waitingFor", { firm }) };
     case "approved":
+      // On a shared site: where the week stands with the main contractor
+      if (r.contractor_status)
+        return {
+          level: r.contractor_status === "returned" ? "warning" : "info",
+          icon: r.contractor_status === "forwarded" ? ClockIcon : r.contractor_status === "returned" ? UndoIcon : CircleCheckIcon,
+          title: t(`review.contractor.${r.contractor_status}`),
+          text: firm,
+          comment: r.contractor_comment,
+        };
       return { level: "info", icon: CircleCheckIcon, title: t("review.status.approved"), text: firm };
     case "returned":
       return { level: "warning", icon: UndoIcon, title: t("review.status.returned"), text: t("review.fixAndResend"), comment: r.review_comment };
     default:
-      return { level: "info", icon: Building2Icon, title: firm, text: t("review.firmProjectHint") };
+      // The firm's owner/admin approves their own week; workers send theirs for approval
+      return {
+        level: "info",
+        icon: Building2Icon,
+        title: firm,
+        text: props.project?.can_manage ? t("review.firmProjectHintOwn") : t("review.firmProjectHint"),
+      };
   }
 });
 </script>

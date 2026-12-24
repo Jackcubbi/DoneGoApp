@@ -103,3 +103,40 @@ class PriceListIn(BaseModel):
         if sum(1 + len(i.children) for i in v) > MAX_PRICE_ITEMS:
             raise ValueError(f"at most {MAX_PRICE_ITEMS} items")
         return v
+
+
+MAX_PRICE_LISTS = 30
+
+
+class PriceListCreateIn(BaseModel):
+    """A new list of a firm project: empty, or a copy of one of the project's lists."""
+    name: str = Field(min_length=1, max_length=60)
+    copy_from_list_id: int | None = None
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip(cls, v):
+        return " ".join(v.split()) if isinstance(v, str) else v
+
+
+class PriceListMetaIn(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    is_default: bool | None = None  # only True: make this the default list
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip(cls, v):
+        return " ".join(v.split()) if isinstance(v, str) else v
+
+
+class WorkerListIn(BaseModel):
+    price_list_id: int | None = None  # None: no list (the worker sees no items)
+
+
+class PriceOverrideIn(BaseModel):
+    item_id: int
+    price: float | None = Field(default=None, ge=0, le=1_000_000)  # None: back to the list price
+
+
+class PriceOverridesIn(BaseModel):
+    items: list[PriceOverrideIn] = Field(default=[], max_length=MAX_PRICE_ITEMS)

@@ -7,6 +7,7 @@ import app.models  # noqa: F401  registers all ORM models with Base metadata
 from app.services.work_codes import move_system_codes_to_users
 from app.services.maintenance import purge_old_rows, sync_admins
 from app.services.firm_sync import backfill_firms, drop_managers
+from app.services.pricing import ensure_default_price_lists
 
 # Columns added after the first release; created on older databases.
 _NEW_COLUMNS = [
@@ -53,6 +54,8 @@ _NEW_COLUMNS = [
     ("work_entries", "item_unit", "VARCHAR"),
     ("work_entries", "unit_price", "REAL"),
     ("work_entries", "amount", "REAL"),
+    ("price_items", "price_list_id", "INTEGER"),
+    ("project_members", "price_list_id", "INTEGER"),
 ]
 
 
@@ -79,6 +82,7 @@ def init_db() -> None:
         sync_admins(db)
         backfill_firms(db)  # company accounts with company details get their firm
         drop_managers(db)  # only owners run firms for now
+        ensure_default_price_lists(db)  # one project price list -> the project's default list
         # Hours are stored with a dot ("7.5"); older rows may have a comma
         db.execute(text("UPDATE work_entries SET hours = REPLACE(hours, ',', '.') WHERE hours LIKE '%,%'"))
         db.commit()

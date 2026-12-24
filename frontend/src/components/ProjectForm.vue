@@ -81,6 +81,8 @@
               <CompanySelect
                 id="pf-gc"
                 v-model="form.general_company"
+                :own="myFirms"
+                registered
                 :invalid="errors.general_company"
                 @update:model-value="errors.general_company = false"
               />
@@ -239,6 +241,8 @@ const firms = useFirmsStore();
 const ownFirms = computed(() =>
   firms.firms.filter((f) => f.my_status === "active" && f.my_role !== "owner").map((f) => f.name),
 );
+// The main contractor may well be the user's own firm (or one they work for)
+const myFirms = computed(() => firms.firms.filter((f) => f.my_status === "active").map((f) => f.name));
 
 // The employer follows the main contractor until the user picks another one
 watch(

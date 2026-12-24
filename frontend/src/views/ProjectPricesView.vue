@@ -21,9 +21,11 @@
         <div>
           <span class="eyebrow">{{ project?.name }}</span>
           <h1>{{ t("prices.title") }}</h1>
-          <p class="page-head__sub">{{ t("prices.count", itemCount) }}</p>
+          <p class="page-head__sub">
+            {{ tab === "workers" ? t("prices.workers.sub") : t("prices.count", itemCount) }}
+          </p>
         </div>
-        <div v-if="list.can_edit" class="page-head__actions prices-page__tools">
+        <div v-if="list.can_edit && tab === 'list'" class="page-head__actions prices-page__tools">
           <button type="button" class="btn btn--outline" :disabled="importing" @click="fileInput.click()">
             <LoaderIcon v-if="importing" :size="16" class="spin" />
             <FileUpIcon v-else :size="16" />
@@ -42,6 +44,89 @@
         </div>
       </div>
 
+      <!-- Several lists (firm projects): one tab per list, and the workers -->
+      <template v-if="lists.length">
+        <div class="ptabs" role="tablist" :aria-label="t('prices.lists.tabsLabel')">
+          <button
+            v-for="l in lists"
+            :key="l.id"
+            type="button"
+            role="tab"
+            class="ptabs__tab"
+            :class="{ 'is-active': tab === 'list' && l.id === currentListId }"
+            :aria-selected="tab === 'list' && l.id === currentListId"
+            @click="go({ tab: 'list', listId: l.id })"
+          >
+            <StarIcon v-if="l.is_default" :size="13" class="ptabs__star" :aria-label="t('prices.lists.default')" />
+            <span class="ptabs__name">{{ l.name }}</span>
+            <span class="ptabs__count">{{ l.item_count }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="ptabs__tab ptabs__tab--workers"
+            :class="{ 'is-active': tab === 'workers' }"
+            :aria-selected="tab === 'workers'"
+            @click="go({ tab: 'workers' })"
+          >
+            <UsersIcon :size="14" /> {{ t("prices.workers.tab") }}
+          </button>
+          <button
+            v-if="lists.length < MAX_LISTS"
+            type="button"
+            class="ptabs__new"
+            :aria-expanded="form?.kind === 'new'"
+            @click="openForm('new')"
+          >
+            <PlusIcon :size="14" /> {{ t("prices.lists.new") }}
+          </button>
+        </div>
+
+        <div v-if="tab === 'list' && currentMeta" class="plist-meta">
+          <span class="plist-meta__info">
+            {{ t("prices.lists.workerCount", currentMeta.worker_count) }}
+            <template v-if="currentMeta.is_default"> · {{ t("prices.lists.defaultInfo") }}</template>
+          </span>
+          <span class="plist-meta__actions">
+            <button type="button" class="link-btn" :aria-expanded="form?.kind === 'rename'" @click="openForm('rename')">
+              <PencilIcon :size="14" /> {{ t("prices.lists.rename") }}
+            </button>
+            <button v-if="!currentMeta.is_default" type="button" class="link-btn" :disabled="metaBusy" @click="makeDefault">
+              <StarIcon :size="14" /> {{ t("prices.lists.makeDefault") }}
+            </button>
+            <button v-if="!currentMeta.is_default" type="button" class="link-btn link-btn--danger" @click="deleteOpen = true">
+              <Trash2Icon :size="14" /> {{ t("prices.lists.delete") }}
+            </button>
+          </span>
+        </div>
+
+        <form v-if="form" class="card prices-copy plist-form" @submit.prevent="submitForm">
+          <div class="field">
+            <label for="pl-name">{{ form.kind === "new" ? t("prices.lists.newName") : t("prices.lists.renameLabel") }}</label>
+            <input id="pl-name" ref="nameInput" v-model="form.name" maxlength="60" :placeholder="t('prices.lists.namePh')" />
+          </div>
+          <div v-if="form.kind === 'new'" class="field">
+            <label for="pl-from">{{ t("prices.lists.startFrom") }}</label>
+            <select id="pl-from" v-model="form.copyFrom">
+              <option :value="null">{{ t("prices.lists.startEmpty") }}</option>
+              <option v-for="l in lists" :key="l.id" :value="l.id">{{ t("prices.lists.startCopy", { name: l.name }) }}</option>
+            </select>
+          </div>
+          <div class="plist-form__btns">
+            <button type="button" class="btn btn--outline" @click="form = null">{{ t("confirm.cancel") }}</button>
+            <button type="submit" class="btn btn--primary" :disabled="!form.name.trim() || metaBusy">
+              {{ form.kind === "new" ? t("prices.lists.create") : t("prices.lists.saveName") }}
+            </button>
+          </div>
+        </form>
+      </template>
+
+      <div v-if="tab === 'workers'">
+        <div v-if="error" class="error-msg" role="alert">{{ error }}</div>
+        <PriceWorkers ref="workersRef" :project-id="projectId" :lists="lists" @changed="refreshLists" />
+      </div>
+
+      <template v-else>
       <div v-if="copyOpen" class="card prices-copy">
         <div class="field">
           <label for="pl-copy">{{ t("prices.copyPick") }}</label>
@@ -170,7 +255,9 @@
           <InfoIcon :size="16" />
           {{ list.prices_visible ? t("prices.readOnly") : t("prices.pricesHidden") }}
         </p>
-        <div v-if="!list.items.length" class="card empty">{{ t("prices.empty") }}</div>
+        <div v-if="!list.items.length" class="card empty">
+          {{ list.is_firm ? t("prices.workers.noListForYou") : t("prices.empty") }}
+        </div>
         <div v-else class="card plist-ro">
           <template v-for="m in list.items" :key="m.id">
             <div class="plist-ro__row plist-ro__row--main">
@@ -192,8 +279,21 @@
           <p>{{ list.notes }}</p>
         </div>
       </template>
+      </template>
     </template>
   </div>
+
+  <ConfirmModal
+    v-model="deleteOpen"
+    :title="t('prices.lists.deleteTitle', { name: currentMeta?.name ?? '' })"
+    :message="t('prices.lists.deleteMsg', { n: currentMeta?.worker_count ?? 0, to: defaultMeta?.name ?? '' })"
+    :confirm-label="t('prices.lists.delete')"
+    :cancel-label="t('confirm.cancel')"
+    icon="trash"
+    :loading="metaBusy"
+    @confirm="deleteList"
+    @cancel="deleteOpen = false"
+  />
 
   <ConfirmModal
     v-model="leaveOpen"
@@ -208,7 +308,7 @@
 </template>
 
 <script setup>
-import { computed, h, onMounted, ref } from "vue";
+import { computed, h, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import {
@@ -223,13 +323,17 @@ import {
   InfoIcon,
   ListChecksIcon,
   LoaderIcon,
+  PencilIcon,
   PlusIcon,
   SaveIcon,
+  StarIcon,
   Trash2Icon,
   Undo2Icon,
+  UsersIcon,
 } from "lucide-vue-next";
 import api from "../api";
 import ConfirmModal from "../components/ConfirmModal.vue";
+import PriceWorkers from "../components/PriceWorkers.vue";
 import { useProjectsStore } from "../stores/projects";
 import { formatQty, parseQty, priceLabel } from "../utils/pricing";
 
@@ -261,6 +365,15 @@ const copyOpen = ref(false);
 const copyFrom = ref(null);
 const fileInput = ref(null);
 let snapshot = "";
+
+// Several lists (managers of firm projects); empty for personal projects and workers
+const MAX_LISTS = 30;
+const lists = ref([]);
+const currentListId = ref(null);
+const tab = ref("list"); // "list" | "workers"
+const workersRef = ref(null);
+const currentMeta = computed(() => lists.value.find((l) => l.id === currentListId.value) ?? null);
+const defaultMeta = computed(() => lists.value.find((l) => l.is_default) ?? null);
 
 let keySeq = 0;
 const nextKey = () => ++keySeq;
@@ -312,6 +425,8 @@ const copySources = computed(() =>
 
 function applySaved(data) {
   list.value = data;
+  if (data.lists) lists.value = data.lists;
+  if (data.list) currentListId.value = data.list.id;
   rows.value = data.items.map(toRow);
   notes.value = data.notes ?? "";
   showPrices.value = !!data.show_prices;
@@ -377,10 +492,13 @@ async function save() {
   if ((error.value = problem())) return;
   saving.value = true;
   try {
-    const { data } = await api.put(`/projects/${projectId.value}/price-items`, payload.value);
+    const { data } = await api.put(`/projects/${projectId.value}/price-items`, payload.value, {
+      params: currentListId.value ? { list_id: currentListId.value } : {},
+    });
     applySaved(data);
     review.value = null;
-    success.value = t("prices.saved");
+    // With several lists, say which one was saved
+    success.value = lists.value.length > 1 && data.list ? t("prices.savedNamed", { name: data.list.name }) : t("prices.saved");
     projectsStore.fetchProjects(); // the item count on the project
   } catch {
     error.value = t("prices.errors.save");
@@ -446,20 +564,157 @@ async function copy() {
   }
 }
 
-// --- leaving with unsaved changes
+// --- leaving with unsaved changes (another page, or another tab)
 const leaveOpen = ref(false);
 let pendingTo = null;
+let pendingTab = null;
 let leaving = false;
+function unsaved() {
+  if (!list.value?.can_edit) return false;
+  if (tab.value === "workers") return !!workersRef.value?.dirty;
+  return dirty.value || !!review.value;
+}
 onBeforeRouteLeave((to) => {
-  if (leaving || !list.value?.can_edit || (!dirty.value && !review.value)) return true;
+  if (leaving || !unsaved()) return true;
   pendingTo = to.fullPath;
+  pendingTab = null;
   leaveOpen.value = true;
   return false;
 });
 function leave() {
-  leaving = true;
   leaveOpen.value = false;
+  if (pendingTab) {
+    const target = pendingTab;
+    pendingTab = null;
+    switchTo(target);
+    return;
+  }
+  leaving = true;
   router.push(pendingTo);
+}
+
+// --- tabs and lists
+function go(target) {
+  if (target.tab === tab.value && (target.tab === "workers" || target.listId === currentListId.value)) return;
+  if (unsaved()) {
+    pendingTab = target;
+    leaveOpen.value = true;
+    return;
+  }
+  switchTo(target);
+}
+
+async function loadList(listId) {
+  const { data } = await api.get(`/projects/${projectId.value}/price-items`, {
+    params: listId ? { list_id: listId } : {},
+  });
+  applySaved(data);
+  review.value = null;
+  copyOpen.value = false;
+}
+
+async function switchTo(target) {
+  error.value = success.value = "";
+  form.value = null;
+  if (target.tab === "workers") {
+    tab.value = "workers";
+    return;
+  }
+  try {
+    await loadList(target.listId);
+    tab.value = "list";
+  } catch {
+    error.value = t("prices.lists.loadFailed");
+  }
+}
+
+async function refreshLists() {
+  try {
+    lists.value = (await api.get(`/projects/${projectId.value}/price-lists`)).data;
+  } catch {
+    /* the counts stay as they were */
+  }
+}
+
+const form = ref(null); // { kind: "new" | "rename", name, copyFrom }
+const nameInput = ref(null);
+const metaBusy = ref(false);
+const deleteOpen = ref(false);
+
+function openForm(kind) {
+  if (form.value?.kind === kind) {
+    form.value = null;
+    return;
+  }
+  form.value =
+    kind === "new"
+      ? { kind, name: "", copyFrom: tab.value === "list" ? currentListId.value : null }
+      : { kind, name: currentMeta.value?.name ?? "" };
+  nextTick(() => nameInput.value?.focus());
+}
+
+async function submitForm() {
+  const name = form.value.name.trim();
+  if (!name) return;
+  error.value = success.value = "";
+  metaBusy.value = true;
+  try {
+    if (form.value.kind === "new") {
+      const target = { tab: "list", listId: null };
+      const { data } = await api.post(`/projects/${projectId.value}/price-lists`, {
+        name,
+        copy_from_list_id: form.value.copyFrom,
+      });
+      target.listId = data.id;
+      form.value = null;
+      await refreshLists();
+      if (unsaved()) {
+        // asks first: the new list opens after "Poistu"
+        pendingTab = target;
+        leaveOpen.value = true;
+      } else {
+        await switchTo(target);
+        success.value = t("prices.lists.created", { name });
+      }
+    } else {
+      await api.patch(`/projects/${projectId.value}/price-lists/${currentListId.value}`, { name });
+      form.value = null;
+      await refreshLists();
+    }
+  } catch (err) {
+    error.value = err.response?.data?.detail === "Too many price lists" ? t("prices.lists.tooMany") : t("prices.errors.save");
+  } finally {
+    metaBusy.value = false;
+  }
+}
+
+async function makeDefault() {
+  error.value = success.value = "";
+  metaBusy.value = true;
+  try {
+    await api.patch(`/projects/${projectId.value}/price-lists/${currentListId.value}`, { is_default: true });
+    await refreshLists();
+  } catch {
+    error.value = t("prices.errors.save");
+  } finally {
+    metaBusy.value = false;
+  }
+}
+
+async function deleteList() {
+  error.value = success.value = "";
+  metaBusy.value = true;
+  try {
+    await api.delete(`/projects/${projectId.value}/price-lists/${currentListId.value}`);
+    deleteOpen.value = false;
+    await loadList(null); // the default list
+    projectsStore.fetchProjects();
+  } catch {
+    deleteOpen.value = false;
+    error.value = t("prices.errors.save");
+  } finally {
+    metaBusy.value = false;
+  }
 }
 
 onMounted(async () => {

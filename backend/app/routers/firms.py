@@ -16,7 +16,7 @@ from app.models.project import Project
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
 from app.schemas.project import ProjectCreate, main_contractor_name
-from app.services.pricing import apply_prices, delete_price_items, report_amount
+from app.services.pricing import apply_prices, delete_price_items, drop_member_prices, report_amount
 from app.schemas.user import valid_business_id
 from app.services import audit, ratelimit
 from app.services.access import JOINER_ROLES, MANAGE, is_paused, membership, paused_org_ids, require_active_firm, require_member
@@ -139,6 +139,7 @@ def _drop_from_firm_projects(db: Session, org_id: int, user_id: int) -> None:
         db.query(ProjectMember).filter(
             ProjectMember.user_id == user_id, ProjectMember.project_id.in_(project_ids)
         ).delete(synchronize_session=False)
+        drop_member_prices(db, user_id, project_ids)  # their own prices there
 
 
 def delete_firm(db: Session, org: Organization) -> None:
@@ -758,6 +759,7 @@ def assign_members(
     current = {pm.user_id for pm in db.query(ProjectMember).filter(ProjectMember.project_id == project.id)}
     for uid in current - wanted:
         db.query(ProjectMember).filter(ProjectMember.project_id == project.id, ProjectMember.user_id == uid).delete()
+        drop_member_prices(db, uid, [project.id])  # their own prices in this project
     for uid in wanted - current:
         db.add(ProjectMember(project_id=project.id, user_id=uid))
     added = wanted - current - {user.id}

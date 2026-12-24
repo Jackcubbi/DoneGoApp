@@ -13,25 +13,73 @@ from app.services.pdf import generate_report_pdf
 from app.services.whatsapp import send_whatsapp_report
 from app.services.translation import translate_to_finnish
 from app.services import app_settings
-from app.services.access import can_report_on, require_active_firm
+from app.services.access import can_manage_project, can_report_on, require_active_firm
 from app.services.accounts import utcnow
 from app.services.notify import manager_ids, notify
 from app.models.firm import Organization
-from app.services.pricing import apply_prices, priced_fields, prices_visible, project_items
+from app.services.pricing import apply_prices, effective_items, parse_quantity, priced_fields, prices_visible
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 
-def _write_entries(db: Session, report: WeeklyReport, entries) -> None:
-    """Add the rows; a row naming a price list item gets its snapshot and amount."""
+_SNAPSHOT = ("price_item_id", "base_item_id", "item_name", "item_kind", "item_unit", "unit_price", "amount")
+
+
+def _snapshots(report: WeeklyReport) -> dict[int, dict]:
+    """The report's saved item rows by item id, before an update replaces them."""
+    out: dict[int, dict] = {}
+    for e in report.entries:
+        if e.price_item_id is not None and e.price_item_id not in out:
+            out[e.price_item_id] = {k: getattr(e, k) for k in _SNAPSHOT} | {"quantity": e.quantity, "hours": e.hours}
+    return out
+
+
+def _from_snapshot(entry, snap: dict) -> dict:
+    """Keep a row's saved item when the item is no longer in the author's list (the
+    worker was moved to another list, or the item was removed): the saved unit price
+    stays, the amount follows the row's new quantity or hours."""
+    out = {k: snap[k] for k in _SNAPSHOT} | {"quantity": entry.quantity}
+    price, kind = snap["unit_price"], snap["item_kind"]
+    try:
+        if price is None:
+            out["amount"] = None
+        elif kind == "hourly":
+            out["quantity"] = None
+            h = float(entry.hours) if entry.hours else 0.0
+            out["amount"] = round(h * price, 2) if h else None
+        elif kind == "pct":
+            # base price × % is fixed by the saved row: scale its amount by the quantity
+            old_q, new_q = parse_quantity(snap["quantity"]), parse_quantity(entry.quantity)
+            out["amount"] = (round(snap["amount"] * new_q / old_q, 2)
+                             if snap["amount"] is not None and old_q and new_q is not None else None)
+            out["base_item_id"] = snap["base_item_id"]
+        else:
+            q = parse_quantity(entry.quantity)
+            out["amount"] = round(q * price, 2) if q is not None else None
+    except (TypeError, ValueError):
+        out["amount"] = None
+    return out
+
+
+def _write_entries(db: Session, report: WeeklyReport, entries, previous: dict[int, dict] | None = None) -> None:
+    """Add the rows; a row naming a price list item gets its snapshot and amount.
+
+    Items are checked against the author's own list (their group list with their own
+    prices): an item of another list is ignored, unless the row already had it.
+    """
     project = db.get(Project, report.project_id) if report.project_id else None
-    items = project_items(db, report.project_id)
+    items = effective_items(db, project, report.user_id)
+    previous = previous or {}
     for e in entries:
+        if e.price_item_id is not None and e.price_item_id not in items and e.price_item_id in previous:
+            priced = _from_snapshot(e, previous[e.price_item_id])
+        else:
+            priced = priced_fields(e, project, items)
         db.add(WorkEntry(
             report_id=report.id, day=e.day, hours=e.hours,
             area=e.area, objects=e.objects,
             description=e.description, work_code=e.work_code,
-            **priced_fields(e, project, items),
+            **priced,
         ))
 
 
@@ -176,6 +224,7 @@ def update_report(
     report = _get_own_report(report_id, db, current_user)
     _ensure_editable(report)
     _ensure_firm_active(db, db.get(Project, report.project_id) if report.project_id else None)
+    old_project_id = report.project_id
     if payload.week_number is not None:
         report.week_number = payload.week_number
     if payload.year is not None:
@@ -186,10 +235,12 @@ def update_report(
         _ensure_own_project(payload.project_id, db, current_user)
         report.project_id = payload.project_id
     if payload.entries is not None:
+        # Saved item rows are kept only within the same project
+        previous = _snapshots(report) if report.project_id == old_project_id else {}
         for entry in list(report.entries):
             db.delete(entry)
         db.flush()
-        _write_entries(db, report, payload.entries)
+        _write_entries(db, report, payload.entries, previous)
     report.status = "saved"
     db.commit()
     db.refresh(report)
@@ -267,7 +318,8 @@ def submit_report(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Send a week on a firm project to the firm for approval."""
+    """Send a week on a firm project to the firm for approval. The firm's owner or admin
+    approves their own week at once: nobody above them in the firm reviews it."""
     report = _get_own_report(report_id, db, current_user)
     project = db.get(Project, report.project_id) if report.project_id else None
     if not project or project.org_id is None:
@@ -278,11 +330,17 @@ def submit_report(
     _ensure_editable(report)
     if not report.entries:
         raise HTTPException(status_code=400, detail="Report is empty")
-    report.review_status = "submitted"
     report.submitted_at = utcnow()
     report.worker_name = f"{current_user.name} {current_user.surname}".strip()
     if report.status == "draft":
         report.status = "saved"
+    if can_manage_project(db, current_user, project):
+        report.review_status, report.reviewed_by, report.reviewed_at = "approved", current_user.id, utcnow()
+        report.review_comment = None
+        db.commit()
+        db.refresh(report)
+        return _out(db, current_user, report)
+    report.review_status = "submitted"
     org = db.get(Organization, project.org_id)
     notify(
         db, manager_ids(db, org.id, exclude=current_user.id), "report_submitted",

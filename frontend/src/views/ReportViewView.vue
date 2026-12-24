@@ -102,8 +102,19 @@
           @click="submitConfirmOpen = true"
         >
           <LoaderIcon v-if="submitting" :size="18" class="spin" />
+          <CheckIcon v-else-if="ownApproval" :size="18" />
           <SendIcon v-else :size="18" />
-          {{ t("review.submit") }}
+          {{ ownApproval ? t("firm.report.approve") : t("review.submit") }}
+        </button>
+        <button
+          v-if="canForward"
+          class="btn btn--primary btn--lg rview-send"
+          :disabled="forwarding"
+          @click="forwardConfirmOpen = true"
+        >
+          <LoaderIcon v-if="forwarding" :size="18" class="spin" />
+          <SendIcon v-else :size="18" />
+          {{ t("firm.report.forward") }}
         </button>
         <button
           v-if="!isFirm"
@@ -136,14 +147,25 @@
   <PdfChoiceModal v-model="pdfChoiceOpen" @choose="handleDownloadPdf" />
   <ConfirmModal
     v-model="submitConfirmOpen"
-    :title="t('review.submitTitle')"
-    :message="t('review.submitMsg', { firm: project?.org?.name ?? '' })"
-    :confirm-label="t('review.submit')"
+    :title="ownApproval ? t('review.approveOwnTitle') : t('review.submitTitle')"
+    :message="ownApproval ? t('review.approveOwnMsg') : t('review.submitMsg', { firm: project?.org?.name ?? '' })"
+    :confirm-label="ownApproval ? t('firm.report.approve') : t('review.submit')"
     variant="success"
-    icon="send"
+    :icon="ownApproval ? 'check' : 'send'"
     :loading="submitting"
     @confirm="handleSubmit"
     @cancel="submitConfirmOpen = false"
+  />
+  <ConfirmModal
+    v-model="forwardConfirmOpen"
+    :title="t('review.forwardTitle')"
+    :message="t('review.forwardMsg')"
+    :confirm-label="t('firm.report.forward')"
+    variant="success"
+    icon="send"
+    :loading="forwarding"
+    @confirm="handleForward"
+    @cancel="forwardConfirmOpen = false"
   />
   <ConfirmModal
     v-model="sendConfirmOpen"
@@ -163,14 +185,15 @@ import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   ArrowLeftIcon,
-  PencilIcon,
-  FileDownIcon,
-  MapPinIcon,
   Building2Icon,
-  UserIcon,
-  SendIcon,
+  CheckIcon,
+  FileDownIcon,
   LoaderIcon,
+  MapPinIcon,
+  PencilIcon,
   RotateCwIcon,
+  SendIcon,
+  UserIcon,
 } from "lucide-vue-next";
 import ConfirmModal from "../components/ConfirmModal.vue";
 import PdfChoiceModal from "../components/PdfChoiceModal.vue";
@@ -183,11 +206,13 @@ import HoursValue from "../components/HoursValue.vue";
 import { useRoute } from "vue-router";
 import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
+import { useFirmsStore } from "../stores/firms";
 
 const { t, locale } = useI18n();
 const route = useRoute();
 const store = useReportsStore();
 const projectsStore = useProjectsStore();
+const firmsStore = useFirmsStore();
 const loading = ref(true);
 const sendConfirmOpen = ref(false);
 const sending = ref(false);
@@ -209,6 +234,34 @@ const locked = computed(() => ["submitted", "approved"].includes(report.value?.r
 const canSubmit = computed(() => !locked.value && report.value?.entries?.length > 0);
 const submitConfirmOpen = ref(false);
 const submitting = ref(false);
+
+// The firm's owner/admin approves their own week (no one above them in the firm)
+const ownApproval = computed(() => !!project.value?.can_manage);
+// A shared site: the approved week goes on to the main contractor
+const canForward = computed(
+  () =>
+    isFirm.value &&
+    !!project.value?.can_manage &&
+    !!project.value?.parent_project_id &&
+    report.value?.review_status === "approved" &&
+    !["forwarded", "accepted"].includes(report.value?.contractor_status),
+);
+const forwardConfirmOpen = ref(false);
+const forwarding = ref(false);
+
+async function handleForward() {
+  forwardConfirmOpen.value = false;
+  forwarding.value = true;
+  sendError.value = "";
+  try {
+    await firmsStore.forward(project.value.org.id, report.value.id);
+    await store.fetchReport(report.value.id);
+  } catch (e) {
+    sendError.value = e.response?.data?.detail || t("report.errorSend");
+  } finally {
+    forwarding.value = false;
+  }
+}
 
 async function handleSubmit() {
   submitConfirmOpen.value = false;

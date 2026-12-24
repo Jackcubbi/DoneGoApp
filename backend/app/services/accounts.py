@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.models.admin import AuditLog, PasswordReset
 from app.models.avatar import Avatar
 from app.models.firm import Notification, OrgInvite, OrgMember, Organization, ProjectMember
+from app.models.price_item import PriceOverride
 from app.models.project import Project
 from app.models.support import SupportAttachment, SupportMessage, SupportTicket
 from app.models.user import User
@@ -90,6 +91,7 @@ def delete_user(db: Session, user: User, *, delete_firms: bool = False) -> None:
         org = db.get(Organization, project.org_id)
         project.user_id = org.owner_id
     db.query(ProjectMember).filter(ProjectMember.user_id == uid).delete(synchronize_session=False)
+    db.query(PriceOverride).filter(PriceOverride.user_id == uid).delete(synchronize_session=False)
     db.query(OrgMember).filter(OrgMember.user_id == uid).delete(synchronize_session=False)
     db.query(OrgInvite).filter(OrgInvite.email == user.email.lower()).delete(synchronize_session=False)
     db.query(Notification).filter(Notification.user_id == uid).delete(synchronize_session=False)
