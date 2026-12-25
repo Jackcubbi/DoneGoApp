@@ -1,9 +1,9 @@
 <template>
   <div>
     <div class="admin-filters">
-      <div class="seg" role="tablist" :aria-label="t('firm.reports.status')">
+      <div class="seg firm-status-seg" role="tablist" :aria-label="t('firm.reports.status')">
         <button
-          v-for="s in ['submitted', 'approved', 'returned', '']"
+          v-for="s in ['', 'submitted', 'approved', 'returned']"
           :key="s || 'all'"
           type="button"
           role="tab"
@@ -12,6 +12,7 @@
           @click="setFilter({ status: s })"
         >
           {{ s ? t(`review.status.${s}`) : t("support.all") }}
+          <span v-if="s === 'submitted' && waiting" class="seg-count">{{ waiting }}</span>
         </button>
       </div>
       <select :value="projectId" :aria-label="t('firm.project')" @change="setFilter({ project: $event.target.value })">
@@ -128,7 +129,9 @@ const result = ref({ total: 0, items: [], page_size: 25 });
 const loading = ref(false);
 const error = ref("");
 
-const status = computed(() => route.query.status ?? "submitted");
+// Kaikki by default: waiting reports are sorted first, and links to approve open ?status=submitted
+const status = computed(() => route.query.status ?? "");
+const waiting = ref(0);
 const projectId = computed(() => route.query.project ?? "");
 const page = computed(() => Number(route.query.page) || 1);
 const PAGE_SIZES = [10, 25, 50, 100];
@@ -194,6 +197,11 @@ async function load() {
   loading.value = true;
   error.value = "";
   try {
+    // How many wait for approval (this project filter): the count on that tab
+    firms
+      .reports(props.firm.id, { status: "submitted", project_id: projectId.value || undefined, size: 10 })
+      .then((r) => (waiting.value = r.total))
+      .catch(() => {});
     result.value = await firms.reports(props.firm.id, {
       status: status.value || undefined,
       project_id: projectId.value || undefined,
