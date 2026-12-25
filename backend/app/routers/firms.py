@@ -16,7 +16,8 @@ from app.models.project import Project
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
 from app.schemas.project import ProjectCreate, main_contractor_name
-from app.services.pricing import apply_prices, delete_price_items, drop_member_prices, entry_m2, report_amount
+from app.services.pricing import (apply_prices, delete_price_items, drop_member_prices, entry_m2, rated_project,
+                                  report_amount)
 from app.schemas.user import valid_business_id
 from app.services import audit, ratelimit
 from app.services.access import JOINER_ROLES, MANAGE, is_paused, membership, paused_org_ids, require_active_firm, require_member
@@ -648,7 +649,7 @@ def _report_row(db: Session, report: WeeklyReport, projects: dict[int, Project],
     p = projects.get(report.project_id)
     return {
         # The week's earnings for the firm that set the prices (not for a main contractor)
-        "amount": report_amount(report, p) if priced else None,
+        "amount": report_amount(report, rated_project(db, p, report.user_id)) if priced else None,
         "id": report.id, "week_number": report.week_number, "year": report.year,
         "project": {"id": p.id, "name": p.name, "project_code": p.project_code} if p else None,
         "worker": _worker(db, report), "hours": hours, "area": area,
@@ -665,8 +666,9 @@ def _report_detail(db: Session, report: WeeklyReport, project: Project | None, *
     from app.routers.reports import _get_wc_map
     from app.schemas.report import ReportOut
 
-    data = apply_prices(ReportOut.model_validate(report).model_dump(), report, project, priced)
-    data["amount"] = report_amount(report, project) if priced else None
+    rated = rated_project(db, project, report.user_id)  # the author's own hour price
+    data = apply_prices(ReportOut.model_validate(report).model_dump(), report, rated, priced)
+    data["amount"] = report_amount(report, rated) if priced else None
     data["worker"] = _worker(db, report)
     data["project"] = (
         {"id": project.id, "name": project.name, "project_code": project.project_code,
@@ -678,10 +680,8 @@ def _report_detail(db: Session, report: WeeklyReport, project: Project | None, *
     return data
 
 
-def _pdf_response(db: Session, report: WeeklyReport, *, priced: bool = True):
+def _report_pdf_bytes(db: Session, report: WeeklyReport, priced: bool) -> bytes:
     from types import SimpleNamespace
-
-    from fastapi.responses import Response
 
     from app.routers.reports import _get_wc_map, _translate_entries
     from app.services.pdf import generate_report_pdf
@@ -690,7 +690,15 @@ def _pdf_response(db: Session, report: WeeklyReport, *, priced: bool = True):
     who = author or SimpleNamespace(name=report.worker_name or "", surname="")
     wc = _get_wc_map(db, report.user_id) if report.user_id else {}
     _translate_entries(db, report.entries)
-    pdf = generate_report_pdf(report, wc, who, show_prices=priced)
+    project = db.get(Project, report.project_id) if report.project_id else None
+    return generate_report_pdf(report, wc, who, show_prices=priced,
+                               project=rated_project(db, project, report.user_id))
+
+
+def _pdf_response(db: Session, report: WeeklyReport, *, priced: bool = True):
+    from fastapi.responses import Response
+
+    pdf = _report_pdf_bytes(db, report, priced)
     name = f"report_week{report.week_number}_{report.year}.pdf"
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
@@ -768,14 +776,14 @@ def assign_members(
     return {"member_ids": sorted(wanted)}
 
 
-@router.get("/{org_id}/reports")
-def firm_reports(
-    org_id: int, status: str | None = None, project_id: int | None = None, user_id: int | None = None,
-    year: int | None = None, week: int | None = None, page: int = 1,
-    db: Session = Depends(get_db), user: User = Depends(get_current_user),
-):
-    org, _ = require_member(db, user, org_id, MANAGE)
-    projects = {p.id: p for p in db.query(Project).filter(Project.org_id == org.id)}
+PAGE_SIZES = (10, 25, 50, 100)
+ARCHIVE_MAX = 500
+
+
+def _firm_reports_query(db: Session, projects: dict[int, Project], status: str | None = None,
+                        project_id: int | None = None, user_id: int | None = None,
+                        year: int | None = None, week: int | None = None):
+    """The firm's reports (on its projects, no drafts), filtered like the Raportit list."""
     q = db.query(WeeklyReport).filter(
         WeeklyReport.project_id.in_(list(projects) or [-1]), WeeklyReport.review_status.isnot(None)
     )
@@ -789,18 +797,75 @@ def firm_reports(
         q = q.filter(WeeklyReport.year == year)
     if week:
         q = q.filter(WeeklyReport.week_number == week)
+    return q
+
+
+def _ordered(q):
+    return q.order_by(
+        (WeeklyReport.review_status != "submitted"),
+        WeeklyReport.year.desc(), WeeklyReport.week_number.desc(), WeeklyReport.id.desc(),
+    )
+
+
+@router.get("/{org_id}/reports")
+def firm_reports(
+    org_id: int, status: str | None = None, project_id: int | None = None, user_id: int | None = None,
+    year: int | None = None, week: int | None = None, page: int = 1, size: int = 25,
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
+):
+    org, _ = require_member(db, user, org_id, MANAGE)
+    projects = {p.id: p for p in db.query(Project).filter(Project.org_id == org.id)}
+    q = _firm_reports_query(db, projects, status, project_id, user_id, year, week)
+    size = size if size in PAGE_SIZES else 25
     total = q.count()
     page = max(1, page)
-    rows = (
-        q.order_by(
-            (WeeklyReport.review_status != "submitted"),
-            WeeklyReport.year.desc(), WeeklyReport.week_number.desc(), WeeklyReport.id.desc(),
-        )
-        .offset((page - 1) * 25)
-        .limit(25)
-        .all()
-    )
-    return {"total": total, "page": page, "page_size": 25, "items": [_report_row(db, r, projects) for r in rows]}
+    rows = _ordered(q).offset((page - 1) * size).limit(size).all()
+    return {"total": total, "page": page, "page_size": size, "items": [_report_row(db, r, projects) for r in rows]}
+
+
+@router.get("/{org_id}/reports/archive")
+def firm_reports_archive(
+    org_id: int, ids: str | None = None, all: bool = False, prices: bool = True,
+    status: str | None = None, project_id: int | None = None, user_id: int | None = None,
+    year: int | None = None, week: int | None = None,
+    db: Session = Depends(get_db), user: User = Depends(get_download_user),
+):
+    """The chosen reports (ids, or all matching the list's filter) as one ZIP: a PDF per
+    report and yhteenveto.csv for payroll."""
+    from fastapi.responses import Response
+
+    from app.services.report_archive import build_archive, safe_name
+
+    org, _ = require_member(db, user, org_id, MANAGE)
+    projects = {p.id: p for p in db.query(Project).filter(Project.org_id == org.id)}
+    if all:
+        q = _firm_reports_query(db, projects, status, project_id, user_id, year, week)
+    else:
+        try:
+            wanted = {int(x) for x in (ids or "").split(",") if x.strip()}
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Bad report ids")
+        q = _firm_reports_query(db, projects).filter(WeeklyReport.id.in_(wanted or [-1]))
+    if q.count() > ARCHIVE_MAX:
+        raise HTTPException(status_code=413, detail=f"At most {ARCHIVE_MAX} reports at a time")
+    reports = _ordered(q).all()
+    if not reports:
+        raise HTTPException(status_code=404, detail="No reports")
+    rows = []
+    for r in reports:
+        p = projects.get(r.project_id)
+        hours, area = _totals(r)
+        rows.append({
+            "report": r, "worker": _worker(db, r)["name"], "project": p.name if p else "",
+            "hours": hours, "area": area,
+            "overtime": round(sum(_num(e.hours) for e in r.entries if e.overtime), 2),
+            "amount": report_amount(r, rated_project(db, p, r.user_id)) if prices else None,
+            "pdf": _report_pdf_bytes(db, r, prices),
+        })
+    data = build_archive(rows, priced=prices)
+    name = f"{safe_name(org.name) or 'raportit'}_raportit_{utcnow().date().isoformat()}.zip"
+    return Response(data, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.get("/{org_id}/reports/{report_id}")

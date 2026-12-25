@@ -108,12 +108,40 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
     }
   }
 
-  &__meta {
+  // Week / year on the left, the column switches on the right
+  &__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 24px;
     margin-bottom: 1.5rem;
+  }
+
+  &__meta {
+    flex: 1 1 260px;
+    margin: 0;
 
     @media #{$desk} {
       max-width: 340px;
     }
+  }
+
+  &__cols {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 6px;
+  }
+
+  &__cols-label {
+    margin-right: 2px;
+    color: $text-color-secondary;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 
   // Icon-only PDF / send buttons on mobile
@@ -456,6 +484,41 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
 }
 
 .is-invalid,
+// Hours and the overtime premium side by side in a day card
+.rf__hours {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+
+  .hours-picker {
+    flex: 1 1 auto;
+  }
+
+  .rf__ot {
+    flex: 0 0 96px;
+    width: 96px;
+    padding: 0 8px;
+  }
+}
+
+// A chosen overtime premium stands out from "–"
+.rf__ot.is-set,
+.report-table__ot.is-set {
+  background: #fff4e0;
+  border-color: #f0c47a;
+  color: #8a5300;
+  font-weight: 600;
+}
+
+.report-table__ot {
+  width: 100%;
+  padding: 0.4rem 0.1rem 0.4rem 0.4rem;
+}
+
+.ot-chip--flush {
+  margin-left: 0;
+}
+
 .rf .is-invalid {
   border-color: $danger !important;
 }
@@ -575,6 +638,40 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
   color: $text-color-secondary;
 }
 
+// "Tuntihintasi: 40,00 €/t" above the report table
+.report-edit__rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: $surface-muted;
+  color: $text-heading;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+// Overtime premium on a row's hours
+.ot-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff4e0;
+  color: #8a5300;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.rtable__ot {
+  margin: 10px 2px 0;
+  font-size: 0.85rem;
+  color: $text-color-secondary;
+}
+
 // The report could not be loaded: an error and a retry button, never an empty form
 .report-edit__failed {
   display: flex;
@@ -585,5 +682,48 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
 
   .error-msg {
     margin: 0;
+  }
+}
+
+// A column switch in the report form: on = green with a tick
+.colsw {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid $surface-border;
+  border-radius: 999px;
+  background: #fff;
+  color: $text-color-secondary;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: $transition;
+
+  &:hover:not(:disabled) {
+    border-color: $primary;
+  }
+
+  &.is-on {
+    border-color: $primary;
+    background: $primary-light;
+    color: $text-heading;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  // The last of Tunnit / Nimike can't be switched off: it still reads as on
+  &.is-on:disabled {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
   }
 }

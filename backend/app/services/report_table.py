@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from app.models.project import Project
 from app.services.hours import format_hm, parse_hours
+from app.services.report_columns import resolve_columns
 from app.services.pricing import entry_m2, plain_priced, row_amount
 
 DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"]
@@ -90,7 +91,8 @@ def row_cells(entry, project: Project | None, wc_map: dict[int, str]) -> dict:
         unit_price = _plain_unit_price(entry, project)
         amount = round(row_amount(entry, project), 2) if plain_priced(entry, project) else None
     return {"hours": hours, "qty": qty, "objects": objects, "phase": phase,
-            "unit_price": unit_price, "amount": amount, "_h": h or 0}
+            "unit_price": unit_price, "amount": amount, "overtime": entry.overtime if h else None,
+            "_h": h or 0}
 
 
 def report_table(report, project: Project | None, wc_map: dict[int, str], *, priced: bool) -> dict:
@@ -101,11 +103,15 @@ def report_table(report, project: Project | None, wc_map: dict[int, str], *, pri
             by_day[e.day].append(e)
 
     days, total_h, total_eur, total_m2 = [], 0.0, 0.0, 0.0
+    overtime: dict[int, float] = {}  # premium % → hours
     for day in DAYS:
         rows = []
         for e in by_day[day]:
             cells = row_cells(e, project, wc_map)
-            total_h += cells.pop("_h")
+            h = cells.pop("_h")
+            total_h += h
+            if cells["overtime"]:
+                overtime[cells["overtime"]] = overtime.get(cells["overtime"], 0.0) + h
             total_m2 += entry_m2(e)  # plain m² and whole m² items, not sub-parts
             total_eur += cells["amount"] or 0
             if not priced:
@@ -115,4 +121,6 @@ def report_table(report, project: Project | None, wc_map: dict[int, str], *, pri
     # Määrä is shown only when some row has a quantity (m² or a price-list unit)
     has_qty = any(r["qty"] != "-" for d in days for r in d["rows"])
     return {"days": days, "hours": round(total_h, 4), "has_qty": has_qty, "m2": round(total_m2, 3),
+            "columns": resolve_columns(getattr(report, "columns", None), report.entries),
+            "overtime": {k: round(v, 4) for k, v in sorted(overtime.items())},
             "amount": round(total_eur, 2) if priced else None}

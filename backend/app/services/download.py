@@ -17,8 +17,8 @@ from jose import JWTError, jwt
 from app.config import settings
 
 TICKET_SECONDS = 120
-# Only the PDF downloads can be opened with a ticket
-DOWNLOAD_PATH = re.compile(r"^/api/(reports/\d+/pdf|firms/\d+/(reports|incoming)/\d+/pdf)$")
+# Only the PDF downloads (and a firm's report ZIP) can be opened with a ticket
+DOWNLOAD_PATH = re.compile(r"^/api/(reports/\d+/pdf|firms/\d+/(reports|incoming)/\d+/pdf|firms/\d+/reports/archive)$")
 
 
 def _key() -> str:

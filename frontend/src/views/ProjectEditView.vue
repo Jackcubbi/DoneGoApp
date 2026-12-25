@@ -51,7 +51,6 @@ const hours = computed(
   () =>
     totals(
       reportsStore.reports.filter((r) => r.project_id === projectId.value),
-      [],
     ).hours,
 );
 

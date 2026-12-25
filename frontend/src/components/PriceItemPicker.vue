@@ -16,9 +16,7 @@
           {{ t("prices.report.customShort") }}
         </template>
         <template v-else-if="codeSel">
-          <HashIcon :size="small ? 13 : 15" class="ipick__custom-icon" />
-          <span class="ipick__code">{{ codeSel.code }}</span>
-          {{ codeSel.description }}
+          {{ codeSel.description || codeSel.code }}
         </template>
         <template v-else-if="selected">
           <span v-if="selected.code" class="ipick__code">{{ selected.code }}</span>
@@ -123,7 +121,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { ChevronDownIcon, HashIcon, PencilLineIcon, SearchIcon } from "lucide-vue-next";
+import { ChevronDownIcon, PencilLineIcon, SearchIcon } from "lucide-vue-next";
 import { flatItems, priceLabel } from "../utils/pricing";
 
 // Searchable item picker for a report row: lists can have 100+ items, so a

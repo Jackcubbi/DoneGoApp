@@ -322,7 +322,7 @@ const reports = computed(() => sortReports(reportsStore.reports));
 const visibleReports = computed(() =>
   showAll.value ? reports.value : reports.value.slice(0, RECENT),
 );
-const sum = computed(() => totals(reports.value, projects.value));
+const sum = computed(() => totals(reports.value));
 
 const greeting = computed(() => {
   const { week, year } = isoWeek();
@@ -335,8 +335,10 @@ function reportCountFor(projectId) {
   return reportsStore.reports.filter((r) => r.project_id === projectId).length;
 }
 
-// Workers don't see firm prices: hide earnings when every project is someone else's firm project.
-const showEarnings = computed(() => !projects.value.length || projects.value.some((p) => !p.org || p.can_manage));
+// Firm workers see prices only where the owner shows them: hide earnings when no project's prices are visible.
+const showEarnings = computed(
+  () => !projects.value.length || projects.value.some((p) => !p.org || p.can_manage || p.show_prices),
+);
 
 function projectName(projectId) {
   return projects.value.find((p) => p.id === projectId)?.name ?? "—";

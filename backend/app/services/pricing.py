@@ -52,6 +52,11 @@ def _num(value) -> float:
         return 0.0
 
 
+def overtime_factor(entry) -> float:
+    """Overtime hours earn a premium on the hour price: +50 % → 1.5 ×, +200 % → 3 ×."""
+    return 1 + (getattr(entry, "overtime", None) or 0) / 100
+
+
 def prices_visible(db: Session, user: User, project: Project | None) -> bool:
     """Own personal project, a firm project the user manages, or one whose owner shows prices."""
     if project is None:
@@ -133,6 +138,27 @@ def effective_items(db: Session, project: Project | None, user_id: int | None) -
     }
 
 
+class _RatedProject:
+    """A project as one worker is paid on it: their own hour price in place of the
+    project's. Read-only; every other attribute is the project's own."""
+
+    def __init__(self, project: Project, hour_price: float):
+        self._project = project
+        self.hour_price = hour_price
+
+    def __getattr__(self, name):
+        return getattr(self._project, name)
+
+
+def rated_project(db: Session, project: Project | None, user_id: int | None):
+    """The project with this worker's own hour price (firm projects), else the project itself."""
+    if project is None or project.org_id is None or not user_id:
+        return project
+    rate = (db.query(ProjectMember.hour_price)
+            .filter(ProjectMember.project_id == project.id, ProjectMember.user_id == user_id).scalar())
+    return project if rate is None else _RatedProject(project, rate)
+
+
 def ensure_default_price_lists(db: Session) -> int:
     """Startup: items made before lists existed go to their project's default list, and the
     project's workers (who saw that one list until now) are put on it, so nothing changes
@@ -211,7 +237,7 @@ def priced_fields(entry, project: Project | None, items: dict) -> dict:
         price = item.price if item.price is not None else (project.hour_price if project else None)
         out.update(item_unit="h", unit_price=price, quantity=None)
         hours = _num(entry.hours)
-        out["amount"] = round(hours * price, 2) if price is not None and hours else None
+        out["amount"] = round(hours * price * overtime_factor(entry), 2) if price is not None and hours else None
         return out
 
     if item.kind == "pct":
@@ -237,7 +263,8 @@ def row_amount(entry, project: Project | None) -> float:
         return float(entry.amount or 0)
     if project is None:
         return 0.0
-    return _num(entry.hours) * float(project.hour_price or 0) + _num(entry.area) * float(project.m2_price or 0)
+    return (_num(entry.hours) * float(project.hour_price or 0) * overtime_factor(entry)
+            + _num(entry.area) * float(project.m2_price or 0))
 
 
 def plain_priced(entry, project: Project | None) -> bool:

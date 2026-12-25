@@ -52,8 +52,10 @@ def _fit(pdf: FPDF, text: str, width: float) -> str:
 
 
 def generate_report_pdf(
-    report: WeeklyReport, work_code_map: dict[int, str], user: User, show_prices: bool = True
+    report: WeeklyReport, work_code_map: dict[int, str], user: User, show_prices: bool = True,
+    project=None,
 ) -> bytes:
+    """`project`: the report's project as its author is paid on it (services.pricing.rated_project)."""
     pdf = _make_pdf()
     pdf.set_margins(14, 14, 14)
     pdf.set_auto_page_break(auto=True, margin=14)
@@ -66,6 +68,7 @@ def generate_report_pdf(
         col_w = [DAY_W, 20, 18, 28, usable - DAY_W - 20 - 18 - 28 - 34 - 22, 34, 22]
     else:
         col_w = [DAY_W, 19, 22, 48, usable - DAY_W - 89]
+    keys = ["day", "hours", "qty", "objects", "phase"] + (["unit_price", "amount"] if show_prices else [])
 
     dates = _week_dates(report.week_number, report.year)
 
@@ -77,7 +80,7 @@ def generate_report_pdf(
     # ── Meta block ─────────────────────────────────────────────
     _meta_row(pdf, "Tyontekija", f"{user.name} {user.surname}", usable)
 
-    p = report.project
+    p = project if project is not None else report.project
     if p:
         name_str = p.name or ""
         if p.project_code:
@@ -98,9 +101,19 @@ def generate_report_pdf(
         headers += ["à-hinta", "Summa"]
     table = report_table(report, p, work_code_map, priced=show_prices)
     has_qty = table["has_qty"]
+    cols = table["columns"]
+
+    def drop(key: str, to: str) -> None:  # a column the report doesn't use gives its width away
+        i = keys.index(key)
+        col_w[keys.index(to)] += col_w[i]
+        del col_w[i], headers[i], keys[i]
+
     if not has_qty:  # no m² or item quantities this week: Määrä's width goes to Työvaihe
-        col_w[4] += col_w[2]
-        del col_w[2], headers[2]
+        drop("qty", "phase" if "item" in cols else "objects")
+    if "item" not in cols:
+        drop("phase", "objects")
+    if "hours" not in cols:
+        drop("hours", "objects")
     money_from = len(col_w) - 2 if show_prices else len(col_w)  # right-aligned € columns
     _set_font(pdf, "B", 8)
     pdf.set_fill_color(44, 62, 80)
@@ -157,10 +170,17 @@ def generate_report_pdf(
 
             # ── Data cells ──
             if cells:
-                values = [cells["hours"]] + ([cells["qty"]] if has_qty else []) + [cells["objects"], cells["phase"]]
+                cells = dict(cells)
+                if cells["overtime"]:  # the hours column is too narrow for the premium
+                    ot = cells["overtime"]
+                    if "phase" in keys:
+                        phase = cells["phase"]
+                        cells["phase"] = f"{phase} (ylityö +{ot} %)" if phase != "-" else f"Ylityö +{ot} %"
+                    else:
+                        cells["hours"] = f"{cells['hours']} +{ot} %"
                 if show_prices:
-                    values += [cells["unit_price"],
-                               fmt_eur(cells["amount"]) if cells["amount"] is not None else "-"]
+                    cells["amount"] = fmt_eur(cells["amount"]) if cells["amount"] is not None else "-"
+                values = [cells[k] for k in keys[1:]]
             else:
                 values = ["-"] * (len(col_w) - 1)
 
@@ -174,13 +194,20 @@ def generate_report_pdf(
     _set_font(pdf, "B", 8)
     pdf.set_fill_color(220, 228, 237)
     pdf.set_text_color(0, 0, 0)
-    m2_total = f"{fmt_qty(table['m2'])} m²" if has_qty and table["m2"] else ""
-    totals = ["Yhteensä", format_hm(table["hours"])] + ([m2_total, "", ""] if has_qty else ["", ""])
-    if show_prices:
-        totals += ["", fmt_eur(table["amount"] or 0)]
+    sums = {"day": "Yhteensä", "hours": format_hm(table["hours"]),
+            "qty": f"{fmt_qty(table['m2'])} m²" if table["m2"] else "",
+            "amount": fmt_eur(table["amount"] or 0) if show_prices else ""}
+    totals = [sums.get(k, "") for k in keys]
     for i, (w, v) in enumerate(zip(col_w, totals)):
         pdf.cell(w, 6, _fit(pdf, v, w), border=1, fill=True, align="R" if i >= money_from else "L")
     pdf.ln()
+    if table["overtime"]:
+        # Hours with a premium, per rate: included in the hours above (for payroll)
+        pdf.ln(1.5)
+        _set_font(pdf, "", 8)
+        parts = [f"+{rate} %: {format_hm(h)}" for rate, h in table["overtime"].items()]
+        pdf.cell(0, 5, "Ylityö (sisältyy tunteihin) · " + " · ".join(parts))
+        pdf.ln()
 
     # ── Footer ────────────────────────────────────────────────────
     pdf.set_auto_page_break(auto=False)

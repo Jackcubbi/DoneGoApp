@@ -19,11 +19,12 @@
         </header>
         <div v-for="(r, i) in d.rows" :key="r.entry.id ?? i" class="rline">
           <div class="rline__nums">
-            <strong>{{ r.hours || "–" }}</strong>
+            <strong v-if="useHours">{{ r.hours || "–" }}</strong>
+            <span v-if="r.overtime" class="ot-chip">+{{ r.overtime }} %</span>
             <span v-if="r.qty">{{ r.qty }}</span>
           </div>
           <div class="rline__text">
-            <span class="rline__item">{{ r.phase || "–" }}</span>
+            <span v-if="useItem" class="rline__item">{{ r.phase || "–" }}</span>
             <span v-if="r.objects">{{ r.objects }}</span>
             <span v-if="showMoney && r.unitPrice" class="rline__price">{{ r.unitPrice }}</span>
           </div>
@@ -31,6 +32,7 @@
         </div>
       </section>
       <p v-if="!table.days.length" class="empty">{{ t("report.emptyWeek") }}</p>
+      <p v-if="table.overtime.length" class="rtable__ot">{{ overtimeNote }}</p>
     </div>
 
     <!-- Desktop: one table, the same columns for every report -->
@@ -38,10 +40,10 @@
       <table class="report-table" :class="{ 'report-table--priced': showMoney }">
         <colgroup>
           <col style="width: 100px" />
-          <col style="width: 120px" />
+          <col v-if="useHours" style="width: 120px" />
           <col v-if="table.hasQty" style="width: 110px" />
           <col />
-          <col />
+          <col v-if="useItem" />
           <template v-if="showMoney">
             <col style="width: 170px" />
             <col style="width: 120px" />
@@ -50,10 +52,10 @@
         <thead>
           <tr>
             <th>{{ t("report.dayCol") }}</th>
-            <th>{{ t("report.hoursCol") }}</th>
+            <th v-if="useHours">{{ t("report.hoursCol") }}</th>
             <th v-if="table.hasQty">{{ t("report.qtyCol") }}</th>
             <th>{{ t("report.areaLabel") }}</th>
-            <th>{{ t("report.phaseCol") }}</th>
+            <th v-if="useItem">{{ t("report.phaseCol") }}</th>
             <template v-if="showMoney">
               <th class="num">{{ t("report.unitPriceCol") }}</th>
               <th class="num">{{ t("report.sumCol") }}</th>
@@ -67,10 +69,13 @@
                 <span class="day-label__name">{{ t("report.days." + d.day) }}</span>
                 <span class="day-label__date">{{ weekDates[d.day] }}</span>
               </td>
-              <td>{{ r.hours || "–" }}</td>
+              <td v-if="useHours">
+                {{ r.hours || "–" }}
+                <span v-if="r.overtime" class="ot-chip" :title="t('report.overtime')">+{{ r.overtime }} %</span>
+              </td>
               <td v-if="table.hasQty">{{ r.qty || "–" }}</td>
               <td>{{ r.objects || "–" }}</td>
-              <td>{{ r.phase || "–" }}</td>
+              <td v-if="useItem">{{ r.phase || "–" }}</td>
               <template v-if="showMoney">
                 <td class="num muted-cell">{{ r.unitPrice || "–" }}</td>
                 <td class="num">{{ r.amount !== null ? formatMoney(r.amount, locale) : "–" }}</td>
@@ -78,18 +83,18 @@
             </tr>
           </template>
           <tr v-if="!table.days.length">
-            <td :colspan="(showMoney ? 7 : 5) - (table.hasQty ? 0 : 1)" class="empty">{{ t("report.emptyWeek") }}</td>
+            <td :colspan="colCount" class="empty">{{ t("report.emptyWeek") }}</td>
           </tr>
         </tbody>
         <tfoot>
           <tr class="report-table__summary">
             <td class="day-label"><strong>{{ t("report.total") }}</strong></td>
-            <td><strong>{{ table.hours ? formatHours(table.hours) : "–" }}</strong></td>
+            <td v-if="useHours"><strong>{{ table.hours ? formatHours(table.hours) : "–" }}</strong></td>
             <td v-if="table.hasQty">
               <strong v-if="table.m2">{{ formatQty(table.m2, locale) }} m²</strong>
             </td>
             <td></td>
-            <td></td>
+            <td v-if="useItem"></td>
             <template v-if="showMoney">
               <td></td>
               <td class="num"><strong>{{ formatMoney(table.amount, locale) }}</strong></td>
@@ -97,6 +102,7 @@
           </tr>
         </tfoot>
       </table>
+      <p v-if="table.overtime.length" class="rtable__ot">{{ overtimeNote }}</p>
     </div>
   </div>
 </template>
@@ -123,6 +129,18 @@ const { t, locale } = useI18n();
 const table = computed(() => buildTable(props.report, { codeLabel: props.codeLabel, locale: locale.value }));
 const canPrice = computed(() => reportHasPrices(props.report));
 const showMoney = computed(() => prices.value && canPrice.value);
+// Columns the report's author switched off are left out (Määrä: when nothing has a quantity)
+const useHours = computed(() => table.value.columns.includes("hours"));
+const useItem = computed(() => table.value.columns.includes("item"));
+const colCount = computed(
+  () => 2 + (useHours.value ? 1 : 0) + (table.value.hasQty ? 1 : 0) + (useItem.value ? 1 : 0) + (showMoney.value ? 2 : 0),
+);
+// "Ylityö (sisältyy tunteihin): +50 % 2 h · +100 % 2 h"
+const overtimeNote = computed(() =>
+  t("report.overtimeNote", {
+    list: table.value.overtime.map((o) => `+${o.rate} % ${formatHours(o.hours)}`).join(" · "),
+  }),
+);
 const dayHours = (d) => d.rows.reduce((a, r) => a + parseHours(r.entry.hours), 0);
 
 const weekDates = computed(() => {

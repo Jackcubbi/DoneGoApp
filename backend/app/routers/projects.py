@@ -28,7 +28,8 @@ def managed_org_ids(db: Session, user: User) -> set[int]:
 
 
 def project_out(db: Session, project: Project, managed: set[int], user_id: int | None = None) -> dict:
-    """A project as this user may see it: firm prices only for the firm's managers.
+    """A project as this user may see it: firm prices for the firm's managers, and for
+    its workers when the owner shows prices (as services.pricing.prices_visible).
     A firm project's worker (`user_id`) counts the items of their own price list."""
     data = ProjectOut.model_validate(project).model_dump()
     if project.org_id is not None and project.org_id not in managed and user_id is not None:
@@ -43,7 +44,7 @@ def project_out(db: Session, project: Project, managed: set[int], user_id: int |
         data["org"] = {"id": org.id, "name": org.name} if org else None
         data["can_manage"] = project.org_id in managed
         data["paused"] = bool(org) and is_paused(db, org)  # no new reports to a paused firm
-        if not data["can_manage"]:
+        if not data["can_manage"] and not project.show_prices:
             data["hour_price"] = data["m2_price"] = None
     return data
 

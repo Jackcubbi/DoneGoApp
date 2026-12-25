@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildTable, reportHasPrices, rowCells, unitPriceLabel } from "../reportTable";
+import { buildTable, reportColumns, reportHasPrices, rowCells, unitPriceLabel } from "../reportTable";
 import { hourUnits } from "../format";
 
 // Intl puts a no-break space before "€"
@@ -61,5 +61,35 @@ describe("buildTable", () => {
     expect(buildTable(REPORT).hasQty).toBe(true);
     const hoursOnly = { entries: [{ day: "Ti", hours: "2", work_code: 19, objects: "7 kerros" }] };
     expect(buildTable(hoursOnly).hasQty).toBe(false);
+  });
+});
+
+describe("overtime", () => {
+  it("rows carry their premium and the table sums overtime hours per rate", () => {
+    const t = buildTable({ week_number: 20, year: 2026, entries: [
+      { day: "La", hours: "4", description: "Purku" },
+      { day: "La", hours: "2", description: "Purku", overtime: 50 },
+      { day: "Su", hours: "1.5", description: "Purku", overtime: 100 },
+      { day: "Su", hours: "1", description: "Purku", overtime: 50 },
+      { day: "Ma", description: "Ei tunteja", overtime: 50 },
+    ] });
+    expect(t.days.flatMap((d) => d.rows.map((r) => r.overtime))).toEqual([null, null, 50, 100, 50]);
+    expect(t.overtime).toEqual([{ rate: 50, hours: 3 }, { rate: 100, hours: 1.5 }]);
+    expect(t.hours).toBe(8.5);
+  });
+});
+
+describe("report columns", () => {
+  it("uses the saved switches in a fixed order", () => {
+    expect(reportColumns({ columns: ["item", "hours"], entries: [] })).toEqual(["hours", "item"]);
+    expect(buildTable({ columns: ["item"], entries: [] }).columns).toEqual(["item"]);
+  });
+  it("falls back to hours and item, plus overtime when a row has it", () => {
+    expect(reportColumns({ entries: [{ day: "Ma", hours: "2" }] })).toEqual(["hours", "item"]);
+    expect(reportColumns({ columns: [], entries: [{ day: "Ma", hours: "2", overtime: 50 }] })).toEqual([
+      "hours",
+      "overtime",
+      "item",
+    ]);
   });
 });

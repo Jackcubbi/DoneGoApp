@@ -67,13 +67,17 @@ export function entryItemLabel(entry, locale = "fi") {
  *   pct: quantity × base item's price × % / 100.
  * null when it can't be counted (no item, price hidden, nothing entered).
  */
+// Overtime premium on a row's hours (%): +50 % pays 1.5 × the hour price
+export const OVERTIME_RATES = [50, 100, 200];
+export const overtimeFactor = (entry) => 1 + (Number(entry?.overtime) || 0) / 100;
+
 export function previewAmount(entry, items, hourPrice, parseHours) {
   const item = items.get(entry.price_item_id);
   if (!item) return null;
   if (item.kind === "hourly") {
     const price = item.price ?? hourPrice;
     const h = parseHours(entry.hours);
-    return price === null || price === undefined || !h ? null : round2(h * price);
+    return price === null || price === undefined || !h ? null : round2(h * price * overtimeFactor(entry));
   }
   const q = parseQty(entry.quantity);
   if (q === null || item.price === null || item.price === undefined) return null;

@@ -1,9 +1,12 @@
 from datetime import datetime
 
-from pydantic import BaseModel, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from app.services.hours import normalize_hours
 from app.services.pricing import normalize_quantity
+from app.services.report_columns import clean_columns
+
+OVERTIME_RATES = {"50", "100", "200"}
 
 
 class WorkEntryIn(BaseModel):
@@ -17,6 +20,17 @@ class WorkEntryIn(BaseModel):
     price_item_id: int | None = None
     base_item_id: int | None = None  # % surcharge: the item it applies to
     quantity: str | None = None
+    overtime: int | None = None  # premium on the row's hours: 50, 100 or 200 (%)
+
+    @field_validator("overtime", mode="before")
+    @classmethod
+    def _overtime(cls, v):
+        if v in (None, "", 0, "0"):
+            return None
+        if str(v) not in OVERTIME_RATES:
+            raise ValueError("overtime must be 50, 100 or 200")
+        return int(v)
+
     @field_validator("quantity", mode="before")
     @classmethod
     def _quantity(cls, v):
@@ -52,6 +66,7 @@ class WorkEntryOut(BaseModel):
     unit_price: float | None = None
     amount: float | None = None
     item_part: int | None = None  # 1: a sub-part of a main item (not counted in m² totals)
+    overtime: int | None = None  # premium on the row's hours (%)
 
     model_config = {"from_attributes": True}
 
@@ -62,6 +77,16 @@ class ReportCreate(BaseModel):
     status: str = "draft"
     project_id: int
     entries: list[WorkEntryIn] = []
+    columns: list[str] | None = None  # hours / overtime / item; None: hours and item
+
+    @field_validator("columns", mode="before")
+    @classmethod
+    def _columns(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, str):
+            v = v.split(",")
+        return clean_columns(v)
 
 
 class ReportUpdate(BaseModel):
@@ -69,6 +94,16 @@ class ReportUpdate(BaseModel):
     year: int | None = None
     project_id: int | None = None
     entries: list[WorkEntryIn] | None = None
+    columns: list[str] | None = None  # None: unchanged
+
+    @field_validator("columns", mode="before")
+    @classmethod
+    def _columns(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, str):
+            v = v.split(",")
+        return clean_columns(v)
 
 
 class ReportOut(BaseModel):
@@ -90,6 +125,9 @@ class ReportOut(BaseModel):
     # The project's prices for rows without a price list item (None when hidden)
     hour_price: float | None = None
     m2_price: float | None = None
+    # The form's switched-on columns (saved, or resolved for older reports)
+    columns: list[str] = Field(default_factory=lambda: ["hours", "item"],
+                               validation_alias=AliasChoices("resolved_columns", "columns"))
     entries: list[WorkEntryOut] = []
 
     model_config = {"from_attributes": True}

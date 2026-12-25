@@ -49,10 +49,6 @@ describe("isoWeek", () => {
 });
 
 describe("totals", () => {
-  const projects = [
-    { id: 1, hour_price: 25, m2_price: 0 },
-    { id: 2, hour_price: null, m2_price: 10 },
-  ];
   const report = (id, project_id, status, entries) => ({
     id,
     project_id,
@@ -60,13 +56,13 @@ describe("totals", () => {
     entries,
   });
 
-  it("sums saved and sent reports and prices them per project", () => {
+  it("sums saved and sent reports with the server's row amounts", () => {
     const reports = [
-      report(1, 1, "saved", [{ hours: "8", area: "" }, { hours: "4", area: null }]),
-      report(2, 2, "sent", [{ hours: "2", area: "3.5" }]),
-      report(3, 1, "draft", [{ hours: "100", area: "100" }]),
+      report(1, 1, "saved", [{ hours: "8", area: "", amount: 200 }, { hours: "4", area: null, amount: 100 }]),
+      report(2, 2, "sent", [{ hours: "2", area: "3.5", amount: 35 }]),
+      report(3, 1, "draft", [{ hours: "100", area: "100", amount: 9999 }]),
     ];
-    expect(totals(reports, projects)).toEqual({
+    expect(totals(reports)).toEqual({
       hours: 14,
       area: 3.5,
       earnings: 12 * 25 + 3.5 * 10,
@@ -74,7 +70,7 @@ describe("totals", () => {
   });
 
   it("is zero for no reports", () => {
-    expect(totals([], projects)).toEqual({ hours: 0, area: 0, earnings: 0 });
+    expect(totals([])).toEqual({ hours: 0, area: 0, earnings: 0 });
   });
 });
 

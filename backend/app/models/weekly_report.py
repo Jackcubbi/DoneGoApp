@@ -3,6 +3,7 @@ from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 
 from app.database import Base
+from app.services.report_columns import resolve_columns
 
 
 class WeeklyReport(Base):
@@ -25,6 +26,8 @@ class WeeklyReport(Base):
     contractor_status = Column(String, nullable=True, index=True)
     forwarded_at = Column(DateTime, nullable=True)
     contractor_comment = Column(String, nullable=True)
+    # The form's switched-on columns: "hours,overtime,item" (NULL: saved before the switches)
+    columns = Column(String, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="reports")
@@ -32,3 +35,7 @@ class WeeklyReport(Base):
     entries = relationship(
         "WorkEntry", back_populates="report", cascade="all, delete-orphan"
     )
+
+    @property
+    def resolved_columns(self) -> list[str]:
+        return resolve_columns(self.columns, self.entries)

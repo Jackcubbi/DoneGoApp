@@ -13,6 +13,26 @@
       <div v-for="w in workers" :key="w.user_id" class="pworker" :class="{ 'is-open': openId === w.user_id }">
         <div class="pworker__row">
           <span class="pworker__name">{{ w.name }}</span>
+          <!-- The worker's own hour price; empty: the project's -->
+          <label class="pworker__rate" :class="{ 'is-own': w.rateSaved !== '', 'is-bad': rateBad(w) }">
+            <span class="pworker__rate-label">{{ t("prices.workers.hourRate") }}</span>
+            <span class="pworker__rate-box">
+              <input
+                v-model="w.rate"
+                inputmode="decimal"
+                :placeholder="projectRateText"
+                :disabled="rateBusy === w.user_id"
+                :aria-label="t('prices.workers.hourRateFor', { name: w.name })"
+                :aria-invalid="rateBad(w)"
+                @keydown.enter.prevent="$event.target.blur()"
+                @blur="saveRate(w)"
+              />
+              <span class="pworker__rate-unit">€/{{ t("units.h") }}</span>
+            </span>
+            <span v-if="rateDone === w.user_id" class="pworker__rate-ok" role="status">
+              <CheckIcon :size="15" /> {{ t("prices.workers.hourRateSaved") }}
+            </span>
+          </label>
           <label class="pworker__list">
             <select
               :value="w.price_list_id ?? ''"
@@ -104,7 +124,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { SaveIcon, UserCogIcon } from "lucide-vue-next";
+import { CheckIcon, SaveIcon, UserCogIcon } from "lucide-vue-next";
 import api from "../api";
 import ConfirmModal from "./ConfirmModal.vue";
 import { formatQty, parseQty, priceLabel } from "../utils/pricing";
@@ -112,6 +132,7 @@ import { formatQty, parseQty, priceLabel } from "../utils/pricing";
 const props = defineProps({
   projectId: { type: Number, required: true },
   lists: { type: Array, required: true },
+  projectHourPrice: { type: Number, default: null }, // shown where a worker has no own hour price
 });
 const emit = defineEmits(["changed"]);
 
@@ -127,7 +148,11 @@ async function load() {
   loading.value = true;
   loadFailed.value = false;
   try {
-    workers.value = (await api.get(`/projects/${props.projectId}/price-workers`)).data;
+    workers.value = (await api.get(`/projects/${props.projectId}/price-workers`)).data.map((w) => ({
+      ...w,
+      rate: asText(w.hour_price),
+      rateSaved: asText(w.hour_price),
+    }));
   } catch {
     loadFailed.value = true;
   } finally {
@@ -135,6 +160,40 @@ async function load() {
   }
 }
 onMounted(load);
+
+// --- the worker's own hour price: saved when the field is left
+const rateBusy = ref(null);
+const rateDone = ref(null);
+let rateTimer = null;
+const projectRateText = computed(() =>
+  props.projectHourPrice !== null && props.projectHourPrice !== undefined
+    ? t("prices.workers.hourRateProject", { price: formatQty(props.projectHourPrice, locale.value) })
+    : "–",
+);
+const rateBad = (w) => w.rate.trim() !== "" && (parseQty(w.rate) === null || parseQty(w.rate) < 0 || parseQty(w.rate) >= 10000);
+
+async function saveRate(w) {
+  if (w.rate.trim() === w.rateSaved) return;
+  if (rateBad(w)) {
+    error.value = t("prices.workers.hourRateBad");
+    return;
+  }
+  error.value = "";
+  rateBusy.value = w.user_id;
+  try {
+    const price = w.rate.trim() === "" ? null : parseQty(w.rate);
+    const { data } = await api.put(`/projects/${props.projectId}/price-workers/${w.user_id}/hour-price`, { hour_price: price });
+    w.hour_price = data.hour_price;
+    w.rate = w.rateSaved = asText(data.hour_price);
+    rateDone.value = w.user_id;
+    clearTimeout(rateTimer);
+    rateTimer = setTimeout(() => (rateDone.value = null), 2500);
+  } catch {
+    error.value = t("prices.errors.save");
+  } finally {
+    rateBusy.value = null;
+  }
+}
 
 // --- moving a worker to another list (their own prices were for the old list: they go)
 const moveOpen = ref(false);

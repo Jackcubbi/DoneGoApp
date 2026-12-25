@@ -123,7 +123,13 @@
 
       <div v-if="tab === 'workers'">
         <div v-if="error" class="error-msg" role="alert">{{ error }}</div>
-        <PriceWorkers ref="workersRef" :project-id="projectId" :lists="lists" @changed="refreshLists" />
+        <PriceWorkers
+          ref="workersRef"
+          :project-id="projectId"
+          :lists="lists"
+          :project-hour-price="project?.hour_price ?? null"
+          @changed="refreshLists"
+        />
       </div>
 
       <template v-else>

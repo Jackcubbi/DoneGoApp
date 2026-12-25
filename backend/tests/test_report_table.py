@@ -51,7 +51,7 @@ def test_table_cells_with_and_without_prices(client):
 
     ma, ti, ke, to = (d["rows"] for d in priced["days"][:4])
     assert ma[0] == {"hours": "8 t", "qty": "12 m²", "objects": "A-rappu", "phase": "VS5",
-                     "unit_price": "18,00 €/m²", "amount": 216.0}
+                     "unit_price": "18,00 €/m²", "amount": 216.0, "overtime": None}
     assert ma[1]["qty"] == "3 m²" and ma[1]["phase"] == "Siivous"  # the name only, no code number
     assert ma[1]["unit_price"] == "25,00 €/t · 2,00 €/m²" and ma[1]["amount"] == 106.0
     assert ti[0]["qty"] == "-" and ti[0]["unit_price"] == "25,00 €/t" and ti[0]["amount"] == 50.0

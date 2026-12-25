@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "../variables" as *;
 
 // ============================================================
@@ -632,7 +633,7 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
 
   &__row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 220px) auto;
     align-items: center;
     gap: 10px 14px;
     padding: 12px 0;
@@ -640,11 +641,99 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
     @media #{$mob} {
       grid-template-columns: minmax(0, 1fr) auto;
 
-      .pworker__list {
+      .pworker__rate {
         grid-column: 1 / -1;
         grid-row: 2;
       }
+
+      .pworker__list {
+        grid-column: 1 / -1;
+        grid-row: 3;
+      }
     }
+  }
+
+  // The worker's own hour price (empty: the project's)
+  &__rate {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__rate-label {
+    color: $text-color-secondary;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  &__rate-box {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    border: 1px solid $surface-border;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+
+    &:focus-within {
+      border-color: $primary;
+      box-shadow: 0 0 0 4px rgba(0, 199, 147, 0.14);
+    }
+
+    input {
+      width: 150px;
+      height: 100%;
+      padding: 0 4px 0 10px;
+      border: 0;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      text-align: right;
+
+      &::placeholder {
+        color: $text-color-secondary;
+        font-size: 0.82rem;
+      }
+    }
+
+    @media #{$mob} {
+      flex: 1;
+
+      input {
+        width: 100%;
+      }
+    }
+  }
+
+  &__rate-unit {
+    padding: 0 10px 0 4px;
+    color: $text-color-secondary;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  &__rate.is-own &__rate-box {
+    border-color: $primary;
+    background: color.change($primary, $alpha: 0.06);
+  }
+
+  &__rate.is-bad &__rate-box {
+    border-color: $danger;
+  }
+
+  &__rate-ok {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: $primary-ink;
+    font-size: 0.75rem;
+    white-space: nowrap;
   }
 
   &__name {

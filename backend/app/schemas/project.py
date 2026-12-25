@@ -133,6 +133,10 @@ class WorkerListIn(BaseModel):
     price_list_id: int | None = None  # None: no list (the worker sees no items)
 
 
+class WorkerHourPriceIn(BaseModel):
+    hour_price: float | None = Field(default=None, ge=0, lt=10000)  # None: the project's hour price
+
+
 class PriceOverrideIn(BaseModel):
     item_id: int
     price: float | None = Field(default=None, ge=0, le=1_000_000)  # None: back to the list price

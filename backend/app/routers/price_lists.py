@@ -15,13 +15,15 @@ from app.models.firm import ProjectMember
 from app.models.price_item import PriceItem, PriceList, PriceOverride
 from app.models.project import Project
 from app.models.user import User
+from app.models.weekly_report import WeeklyReport
 from app.schemas.project import (
-    MAX_PRICE_LISTS, PriceListCreateIn, PriceListIn, PriceListMetaIn, PriceOverridesIn, WorkerListIn,
+    MAX_PRICE_LISTS, PriceListCreateIn, PriceListIn, PriceListMetaIn, PriceOverridesIn, WorkerHourPriceIn,
+    WorkerListIn,
 )
 from app.services.access import can_manage_project, can_report_on
 from app.services.price_pdf import PriceListError, parse_pdf
 from app.services.pricing import (
-    default_list, effective_items, list_items, member_list, overrides_for, prices_visible,
+    default_list, effective_items, list_items, member_list, overrides_for, prices_visible, rated_project,
 )
 
 router = APIRouter(prefix="/api/projects", tags=["price-lists"])
@@ -108,7 +110,9 @@ def price_list_out(db: Session, user: User, project: Project, list_id: int | Non
         "prices_visible": visible,
         "can_edit": manager,
         "is_firm": project.org_id is not None,
-        "hour_price": project.hour_price if visible else None,
+        # The user's own hour price on a firm project (else the project's)
+        "hour_price": rated_project(db, project, user.id).hour_price if visible else None,
+        "m2_price": project.m2_price if visible else None,
     }
     if manager and project.org_id is not None:
         out["lists"] = _lists_summary(db, project)
@@ -119,6 +123,12 @@ def price_list_out(db: Session, user: User, project: Project, list_id: int | Non
 def get_price_list(project_id: int, list_id: int | None = None,
                    db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     out = price_list_out(db, user, _project(db, user, project_id), list_id)
+    # A new report starts with the switches of the caller's previous one here
+    last = (db.query(WeeklyReport)
+            .filter(WeeklyReport.user_id == user.id, WeeklyReport.project_id == project_id)
+            .order_by(WeeklyReport.year.desc(), WeeklyReport.week_number.desc(), WeeklyReport.id.desc())
+            .first())
+    out["last_columns"] = last.resolved_columns if last else None
     db.commit()  # a project's default list is made on first use
     return out
 
@@ -277,9 +287,21 @@ def get_price_workers(project_id: int, db: Session = Depends(get_db), user: User
         ids = [i.id for i in list_items(db, pl.id)] if pl else []
         out.append({"user_id": u.id, "name": f"{u.name} {u.surname}".strip(),
                     "price_list_id": pl.id if pl else None,
+                    "hour_price": pm.hour_price,  # None: the project's hour price
                     "override_count": len(overrides_for(db, u.id, ids))})
     db.commit()
     return sorted(out, key=lambda r: r["name"].lower())
+
+
+@router.put("/{project_id}/price-workers/{user_id}/hour-price")
+def set_worker_hour_price(project_id: int, user_id: int, payload: WorkerHourPriceIn,
+                          db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """The worker's own hour price on this project; null: back to the project's."""
+    project = _firm_project(db, user, project_id)
+    pm = _member(db, project, user_id)
+    pm.hour_price = payload.hour_price
+    db.commit()
+    return {"user_id": user_id, "hour_price": pm.hour_price, "project_hour_price": project.hour_price}
 
 
 @router.put("/{project_id}/price-workers/{user_id}")
@@ -308,7 +330,7 @@ def _overrides_out(db: Session, project: Project, user_id: int) -> dict:
         "items": _tree(items.values(), lambda i: {
             "id": i.id, "code": i.code, "name": i.name, "kind": i.kind, "unit": i.unit,
             "list_price": i.list_price, "own_price": i.price if i.overridden else None}),
-        "hour_price": project.hour_price,
+        "hour_price": rated_project(db, project, user_id).hour_price,  # the worker's own, if set
     }
 
 

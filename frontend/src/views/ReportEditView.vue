@@ -47,7 +47,7 @@
 
     <!-- Mobile: week totals -->
     <div class="rsum only-mobile">
-      <div>
+      <div v-if="useHours">
         <span class="hero__label">{{ t("report.hoursTotal") }}</span>
         <strong><HoursValue :value="totalHours" /></strong>
       </div>
@@ -61,6 +61,7 @@
       </div>
     </div>
 
+    <div class="report-edit__top">
     <div class="fields fields--2-always report-edit__meta">
       <div class="field">
         <label for="re-week">{{ t("report.week") }}</label>
@@ -83,6 +84,32 @@
         />
       </div>
     </div>
+
+    <!-- Which columns this report uses: an hours-only week, an items-only week, overtime -->
+    <div class="report-edit__cols" role="group" :aria-label="t('report.columns')">
+      <span class="report-edit__cols-label">{{ t("report.columns") }}</span>
+      <button
+        v-for="c in COLUMN_SWITCHES"
+        :key="c.key"
+        type="button"
+        class="colsw"
+        :class="{ 'is-on': useCol(c.key) }"
+        :aria-pressed="useCol(c.key)"
+        :disabled="colLocked(c.key)"
+        :data-col="c.key"
+        @click="toggleCol(c.key)"
+      >
+        <CheckIcon v-if="useCol(c.key)" :size="14" />
+        {{ t(c.label) }}
+      </button>
+    </div>
+    </div>
+
+    <!-- The hour price the author's hours are paid at (a firm worker's own, if set) -->
+    <p v-if="showPrices && hourPrice && useHours" class="report-edit__rate">
+      <ClockIcon :size="15" />
+      {{ t("report.yourHourRate", { price: `${formatMoney(hourPrice, locale)}/${t("units.h")}` }) }}
+    </p>
 
     <!-- Mobile: one card per day -->
     <div class="rdays only-mobile">
@@ -118,11 +145,23 @@
             :class="{ 'rentry--removable': groupedEntries[day].length > 1 }"
           >
             <div class="rentry__grid">
-              <label class="rf rf--wide">
-                <span>{{ t("report.hoursCol") }}</span>
-                <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" />
-              </label>
-              <div class="rf rf--wide">
+              <div v-if="useHours" class="rf rf--wide">
+                <span>{{ t("report.hoursCol") }}<template v-if="useOt"> · {{ t("report.overtime") }}</template></span>
+                <div class="rf__hours">
+                  <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" />
+                  <select
+                    v-if="useOt"
+                    v-model="entry.overtime"
+                    class="rf__ot"
+                    :class="{ 'is-set': entry.overtime }"
+                    :aria-label="t('report.overtime')"
+                  >
+                    <option :value="null">{{ t("report.overtimeNone") }}</option>
+                    <option v-for="r in OVERTIME_RATES" :key="r" :value="r">+{{ r }} %</option>
+                  </select>
+                </div>
+              </div>
+              <div v-if="useItem" class="rf rf--wide">
                 <span>{{ t("prices.report.item") }}</span>
                 <PriceItemPicker
                   :model-value="entry.price_item_id"
@@ -139,7 +178,7 @@
                   @code="setCode(entry, $event)"
                 />
               </div>
-              <label v-if="entry.custom" class="rf rf--wide">
+              <label v-if="useItem && entry.custom" class="rf rf--wide">
                 <span>{{ t("prices.report.customName") }}</span>
                 <input
                   v-model="entry.description"
@@ -211,18 +250,20 @@
       <table class="report-table">
         <colgroup>
           <col style="width: 100px" />
-          <col style="width: 180px" />
-          <col />
-          <col style="width: 120px" />
-          <col style="width: 170px" />
+          <col v-if="useHours" style="width: 180px" />
+          <col v-if="useOt" style="width: 100px" />
+          <col v-if="useItem" />
+          <col style="width: 110px" />
+          <col :style="useItem ? 'width: 140px' : ''" />
           <col v-if="showPrices" style="width: 100px" />
           <col style="width: 60px" />
         </colgroup>
         <thead>
           <tr>
             <th>{{ t("report.dayCol") }}</th>
-            <th>{{ t("report.hoursCol") }}</th>
-            <th>{{ t("prices.report.item") }}</th>
+            <th v-if="useHours">{{ t("report.hoursCol") }}</th>
+            <th v-if="useOt">{{ t("report.overtime") }}</th>
+            <th v-if="useItem">{{ t("prices.report.item") }}</th>
             <th>{{ t("prices.report.qty") }}</th>
             <th>{{ t("report.areaLabel") }}</th>
             <th v-if="showPrices" class="num">€</th>
@@ -246,10 +287,21 @@
                 }}</span>
                 <span class="day-label__date">{{ weekDates[day] }}</span>
               </td>
-              <td>
+              <td v-if="useHours">
                 <HoursPicker v-model="entry.hours" :label="t('report.hoursCol')" class="hours-picker--sm" />
               </td>
-                <td>
+              <td v-if="useOt">
+                <select
+                  v-model="entry.overtime"
+                  class="input-sm report-table__ot"
+                  :class="{ 'is-set': entry.overtime }"
+                  :aria-label="t('report.overtime')"
+                >
+                  <option :value="null">{{ t("report.overtimeNone") }}</option>
+                  <option v-for="r in OVERTIME_RATES" :key="r" :value="r">+{{ r }} %</option>
+                </select>
+              </td>
+                <td v-if="useItem">
                   <PriceItemPicker
                     small
                     :model-value="entry.price_item_id"
@@ -344,7 +396,7 @@
             <td class="day-label">
               <strong>{{ t("report.total") }}</strong>
             </td>
-            <td>
+            <td v-if="useHours">
               <input
                 :value="totalHours ? formatHours(totalHours) : ''"
                 type="text"
@@ -352,7 +404,12 @@
                 readonly
               />
             </td>
-              <td></td>
+              <td v-if="useOt">
+                <span v-if="overtimeHours" class="ot-chip ot-chip--flush" :title="t('report.overtime')">
+                  {{ formatHours(overtimeHours) }}
+                </span>
+              </td>
+              <td v-if="useItem"></td>
               <td class="muted-note">{{ totalArea ? `${formatQty(totalArea, locale)} m²` : "" }}</td>
               <td></td>
               <td v-if="showPrices" class="num">
@@ -424,6 +481,17 @@
   />
 
   <ConfirmModal
+    v-model="showColModal"
+    :title="t('report.clearColTitle', { col: pendingCol ? t(colLabel(pendingCol)) : '' })"
+    :message="t('report.clearColText', { days: pendingColDays })"
+    :confirm-label="t('report.clearColOk')"
+    icon="trash"
+    variant="danger"
+    @confirm="confirmColOff"
+    @cancel="showColModal = false"
+  />
+
+  <ConfirmModal
     v-model="showSaveModal"
     :title="t('report.saveConfirmTitle')"
     :message="t('report.saveConfirmMsg')"
@@ -466,6 +534,7 @@ import { useI18n } from "vue-i18n";
 import {
   ArrowLeftIcon,
   CheckIcon,
+  ClockIcon,
   FileDownIcon,
   PlusIcon,
   RotateCwIcon,
@@ -479,17 +548,27 @@ import { useReportsStore } from "../stores/reports";
 import { useProjectsStore } from "../stores/projects";
 import ConfirmModal from "../components/ConfirmModal.vue";
 import PdfChoiceModal from "../components/PdfChoiceModal.vue";
-import { reportHasPrices } from "../utils/reportTable";
+import { REPORT_COLUMNS, reportColumns, reportHasPrices } from "../utils/reportTable";
 import ReviewBanner from "../components/ReviewBanner.vue";
 import HoursPicker from "../components/HoursPicker.vue";
 import HoursValue from "../components/HoursValue.vue";
 import PriceItemPicker from "../components/PriceItemPicker.vue";
 import api from "../api";
 import { entryM2, formatHours, formatMoney, parseHours } from "../utils/format";
-import { flatItems, formatQty, itemMap, parseQty, previewAmount } from "../utils/pricing";
+import {
+  OVERTIME_RATES,
+  flatItems,
+  formatQty,
+  itemMap,
+  overtimeFactor,
+  parseQty,
+  previewAmount,
+} from "../utils/pricing";
 
 const { t, locale } = useI18n();
 const DAYS = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"];
+const ALL_COLUMNS = REPORT_COLUMNS;
+const DEFAULT_COLUMNS = ["hours", "item"];
 
 function getISOWeek(date) {
   const d = new Date(
@@ -512,6 +591,7 @@ function blankRow(day) {
     price_item_id: null,
     quantity: null,
     base_item_id: null,
+    overtime: null, // premium on the hours (%): 50, 100 or 200
     item_name: null, // saved name, shown if the item was later removed from the list
     custom: false, // "Oma kuvaus": no list item, the worker describes the work (description)
   };
@@ -537,7 +617,74 @@ const form = ref({
   year: now.getFullYear(),
   project_id: null,
   entries: emptyEntries(),
+  columns: [...DEFAULT_COLUMNS],
 });
+
+// ── Column switches: hours / overtime / item, saved with the report ──
+const COLUMN_SWITCHES = [
+  { key: "hours", label: "report.colHours" },
+  { key: "overtime", label: "report.colOvertime" },
+  { key: "item", label: "report.colItem" },
+];
+const colLabel = (key) => COLUMN_SWITCHES.find((c) => c.key === key)?.label ?? "";
+const useCol = (key) => form.value.columns.includes(key);
+const useHours = computed(() => useCol("hours"));
+const useOt = computed(() => useCol("hours") && useCol("overtime"));
+const useItem = computed(() => useCol("item"));
+// Hours or item always stays on; overtime goes with hours
+function colLocked(key) {
+  if (key === "overtime") return !useCol("hours");
+  const other = key === "hours" ? "item" : "hours";
+  return useCol(key) && !useCol(other);
+}
+// Does a row have something in this column (that switching it off would clear)?
+const COLUMN_HAS = {
+  hours: (e) => !!e.hours || !!e.overtime,
+  overtime: (e) => !!e.overtime,
+  item: (e) => !!(e.price_item_id || e.work_code || e.custom || e.description || e.quantity || e.item_name),
+};
+const COLUMN_CLEAR = {
+  hours: (e) => Object.assign(e, { hours: null, overtime: null }),
+  overtime: (e) => Object.assign(e, { overtime: null }),
+  item: (e) =>
+    Object.assign(e, {
+      price_item_id: null, base_item_id: null, quantity: null, item_name: null,
+      work_code: null, description: null, custom: false,
+    }),
+};
+const showColModal = ref(false);
+const pendingCol = ref(null);
+const pendingColDays = computed(() => {
+  const key = pendingCol.value;
+  if (!key) return "";
+  const days = DAYS.filter((d) => form.value.entries.some((e) => e.day === d && COLUMN_HAS[key](e)));
+  return days.map((d) => t("report.days." + d)).join(", ");
+});
+function setColumns(keys) {
+  form.value.columns = ALL_COLUMNS.filter((c) => keys.includes(c));
+}
+function toggleCol(key) {
+  if (colLocked(key)) return;
+  if (!useCol(key)) {
+    setColumns([...form.value.columns, key]);
+    return;
+  }
+  if (form.value.entries.some(COLUMN_HAS[key])) {
+    pendingCol.value = key;
+    showColModal.value = true;
+    return;
+  }
+  colOff(key);
+}
+function colOff(key) {
+  form.value.entries.forEach(COLUMN_CLEAR[key]);
+  setColumns(form.value.columns.filter((c) => c !== key && !(key === "hours" && c === "overtime")));
+}
+function confirmColOff() {
+  if (pendingCol.value) colOff(pendingCol.value);
+  pendingCol.value = null;
+  showColModal.value = false;
+}
 
 const workCodes = computed(() => store.workCodes);
 const projects = computed(() => projectsStore.projects);
@@ -612,6 +759,11 @@ const totalHours = computed(() => {
   return sum === 0 ? "" : sum;
 });
 
+// Hours with an overtime premium (included in the total hours)
+const overtimeHours = computed(() =>
+  form.value.entries.reduce((acc, e) => acc + (e.overtime ? parseHours(e.hours) : 0), 0),
+);
+
 const totalArea = computed(() => {
   // Plain m² and whole price-list items in m² (their sub-parts are stages on the same m²)
   const sum = form.value.entries.reduce((acc, e) => {
@@ -624,12 +776,24 @@ const totalArea = computed(() => {
 });
 // The project's price list (hinnasto): rows pick an item and a quantity
 const priceList = ref(null);
-const listItems = computed(() => priceList.value?.items ?? []);
+// Without the hours column an hourly item can't be counted: it isn't offered
+const listItems = computed(() => {
+  const tree = priceList.value?.items ?? [];
+  if (useHours.value) return tree;
+  return tree
+    .filter((i) => i.kind !== "hourly")
+    .map((i) => (i.children?.length ? { ...i, children: i.children.filter((c) => c.kind !== "hourly") } : i));
+});
 const hasItems = computed(() => listItems.value.length > 0);
-const showPrices = computed(() => hasItems.value && !!priceList.value?.prices_visible);
+// € column: prices may be seen, and something is priced (items, an hour or m² price)
+const showPrices = computed(
+  () => !!priceList.value?.prices_visible && (hasItems.value || !!hourPrice.value || !!m2Price.value),
+);
 const items = computed(() => itemMap(priceList.value?.items));
 const partIds = computed(() => new Set(flatItems(listItems.value).filter((x) => x.depth === 1).map((x) => x.item.id)));
+// The project's prices as this user may see them (a firm's workers: when the owner shows prices)
 const hourPrice = computed(() => priceList.value?.hour_price ?? null);
+const m2Price = computed(() => priceList.value?.m2_price ?? null);
 const baseOptions = computed(() =>
   flatItems(priceList.value?.items).filter(({ item }) => item.kind === "qty"),
 );
@@ -638,9 +802,10 @@ const baseOptions = computed(() =>
 let priceListLoading = Promise.resolve();
 watch(
   () => [project.value?.id, project.value?.price_item_count],
-  ([id, count]) => {
+  ([id]) => {
+    // Also without items: the answer carries the hour and m² price the user may see
     priceListLoading = (async () => {
-      if (!id || !count) {
+      if (!id) {
         priceList.value = null;
         return;
       }
@@ -721,10 +886,9 @@ const qtyInvalid = (e) => !!e.quantity && parseQty(e.quantity) === null;
 function rowAmount(e) {
   if (!showPrices.value) return null;
   if (e.price_item_id) return previewAmount(e, items.value, hourPrice.value, parseHours);
-  const p = project.value;
   const sum =
-    parseHours(e.hours) * (parseFloat(p?.hour_price) || 0) +
-    (parseQty(e.area) ?? 0) * (parseFloat(p?.m2_price) || 0);
+    parseHours(e.hours) * (Number(hourPrice.value) || 0) * overtimeFactor(e) +
+    (parseQty(e.area) ?? 0) * (Number(m2Price.value) || 0);
   return sum ? Math.round(sum * 100) / 100 : null;
 }
 const money = (v) => (v === null || v === undefined ? "–" : formatMoney(v, locale.value));
@@ -774,6 +938,7 @@ onBeforeRouteLeave(async () => {
       status: "draft",
       project_id: form.value.project_id,
       entries: entriesPayload(),
+      columns: form.value.columns,
     };
     try {
       await store.createReport(payload);
@@ -824,6 +989,7 @@ async function loadForm() {
     form.value.week_number = r.week_number;
     form.value.year = r.year;
     form.value.project_id = r.project_id ?? null;
+    form.value.columns = reportColumns(r);
     form.value.entries = DAYS.flatMap((day) => {
       const existing = r.entries.filter((e) => e.day === day);
       return existing.length > 0
@@ -837,6 +1003,7 @@ async function loadForm() {
             price_item_id: e.price_item_id ?? null,
             quantity: e.quantity ?? null,
             base_item_id: e.base_item_id ?? null,
+            overtime: e.overtime ?? null,
             item_name: e.item_name ?? null,
             custom: !e.price_item_id && !e.item_name && !!e.description,
           }))
@@ -846,6 +1013,8 @@ async function loadForm() {
   form.value.entries.forEach((e) => !isBlank(e) && openDays.add(e.day));
   await nextTick(); // the watch above has started loading this project's price list
   await priceListLoading;
+  // A new report starts with the switches of the previous one on this project
+  if (isNew.value && priceList.value?.last_columns?.length) setColumns(priceList.value.last_columns);
 }
 
 /** A price-list row the server would refuse or can't count: say so before saving. */
@@ -870,6 +1039,7 @@ async function handleSave() {
       year: form.value.year,
       project_id: form.value.project_id,
       entries: entriesPayload(),
+      columns: form.value.columns,
     };
     if (isNew.value) {
       const created = await store.createReport({ ...payload, status: "saved" });
@@ -914,6 +1084,7 @@ async function handleSubmit() {
       year: form.value.year,
       project_id: form.value.project_id,
       entries: entriesPayload(),
+      columns: form.value.columns,
     });
     await store.submitReport(reportId.value);
     savedOrNavigated.value = true;

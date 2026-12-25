@@ -383,7 +383,7 @@ const filteredReports = computed(() =>
 );
 
 const sum = computed(() =>
-  totals(projectReports.value, project.value ? [project.value] : []),
+  totals(projectReports.value),
 );
 const isLocked = (r) => ["submitted", "approved"].includes(r.review_status) || !!r.contractor_status;
 

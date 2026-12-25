@@ -27,5 +27,6 @@ class WorkEntry(Base):
     unit_price = Column(Float, nullable=True)
     amount = Column(Float, nullable=True)              # the row's earnings (€)
     item_part = Column(Integer, nullable=True)         # 1: a sub-part (stage) of a main item, 0: a whole item
+    overtime = Column(Integer, nullable=True)          # overtime premium on the row's hours: 50, 100 or 200 (%)
 
     report = relationship("WeeklyReport", back_populates="entries")

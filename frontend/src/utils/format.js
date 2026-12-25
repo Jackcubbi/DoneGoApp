@@ -150,24 +150,19 @@ function sumEntries(report, field) {
   return report.entries.reduce((a, e) => a + parseHours(e[field]), 0);
 }
 
-/** Totals for a set of reports; projects give the prices. */
-export function totals(reports, projects) {
-  const byId = new Map(projects.map((p) => [p.id, p]));
+/**
+ * Totals for a set of reports. Every row's € comes from the server (`amount`): price-list
+ * rows and plain hours/m² rows alike, overtime premium included, null when prices are
+ * hidden. (The second argument is no longer needed.)
+ */
+export function totals(reports) {
   let hours = 0;
   let area = 0;
   let earnings = 0;
   for (const r of countable(reports)) {
-    const p = byId.get(r.project_id);
     hours += sumEntries(r, "hours");
     area += r.entries.reduce((a, e) => a + entryM2(e), 0);
-    for (const e of r.entries) {
-      // A price-list row carries its own amount (null when prices are hidden)
-      if (e.price_item_id || e.item_name) earnings += Number(e.amount) || 0;
-      else
-        earnings +=
-          parseHours(e.hours) * (parseFloat(p?.hour_price) || 0) +
-          parseHours(e.area) * (parseFloat(p?.m2_price) || 0);
-    }
+    for (const e of r.entries) earnings += Number(e.amount) || 0;
   }
   return { hours, area, earnings };
 }

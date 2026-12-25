@@ -55,6 +55,9 @@ _NEW_COLUMNS = [
     ("work_entries", "unit_price", "REAL"),
     ("work_entries", "amount", "REAL"),
     ("work_entries", "item_part", "INTEGER"),
+    ("work_entries", "overtime", "INTEGER"),
+    ("weekly_reports", "columns", "VARCHAR"),
+    ("project_members", "hour_price", "FLOAT"),
     ("price_items", "price_list_id", "INTEGER"),
     ("project_members", "price_list_id", "INTEGER"),
 ]

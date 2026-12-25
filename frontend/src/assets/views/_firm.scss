@@ -5,6 +5,7 @@
 // ============================================================
 
 $desk: "(min-width: #{$bp-desktop})";
+$mob: "(max-width: #{$bp-desktop - 1px})";
 
 .firm {
   &__tabs {
@@ -676,4 +677,125 @@ $desk: "(min-width: #{$bp-desktop})";
   border-radius: 12px;
   background: #fff;
   font: inherit;
+}
+
+// ── Firm reports: choose reports for a ZIP ──────────────────
+.selbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 12px 0;
+  min-height: 40px;
+  color: $text-color-secondary;
+  font-size: 0.85rem;
+
+  &__page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-left: 6px;
+    cursor: pointer;
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: $primary;
+      cursor: pointer;
+    }
+  }
+
+  strong {
+    color: $text-heading;
+  }
+
+  &__zip {
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .linklike {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $primary-hover;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.rsel {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: -8px -6px -8px -8px;
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+  }
+
+  &__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid #b7c1cc;
+    border-radius: 5px;
+    background: #fff;
+    color: #fff;
+    transition: $transition;
+  }
+
+  &[aria-checked="true"] &__box {
+    border-color: $primary;
+    background: $primary;
+  }
+}
+
+.row.is-picked {
+  background: rgba($primary, 0.06);
+}
+
+// Phone: the status chip goes under the name, so the name keeps its room next to the tick
+.row--pick {
+  @media #{$mob} {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 4px;
+
+    > .rsel,
+    > .vk,
+    > svg {
+      grid-row: span 2;
+    }
+
+    > .row__body {
+      grid-column: 3;
+    }
+
+    > .rchip {
+      grid-column: 3;
+      grid-row: 2;
+      justify-self: start;
+    }
+
+    > svg {
+      grid-column: 4;
+      grid-row: 1 / span 2;
+    }
+  }
 }

@@ -1,7 +1,7 @@
 """Firms (organizations), their members, invites, shared work sites and notifications."""
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, true
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, true
 
 from app.database import Base
 
@@ -56,6 +56,7 @@ class ProjectMember(Base):
     project_id = Column(Integer, ForeignKey("projects.id"), primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"), primary_key=True, index=True)
     price_list_id = Column(Integer, nullable=True)  # the worker's price list; None = no list (no items)
+    hour_price = Column(Float, nullable=True)  # the worker's own hour price; None = the project's
 
 
 class SiteLink(Base):

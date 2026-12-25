@@ -17,7 +17,9 @@ from app.services.access import can_manage_project, can_report_on, require_activ
 from app.services.accounts import utcnow
 from app.services.notify import manager_ids, notify
 from app.models.firm import Organization
-from app.services.pricing import apply_prices, effective_items, parse_quantity, priced_fields, prices_visible
+from app.services.report_columns import resolve_columns
+from app.services.pricing import (apply_prices, effective_items, overtime_factor, parse_quantity, priced_fields,
+                                  prices_visible, rated_project)
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -46,7 +48,7 @@ def _from_snapshot(entry, snap: dict) -> dict:
         elif kind == "hourly":
             out["quantity"] = None
             h = float(entry.hours) if entry.hours else 0.0
-            out["amount"] = round(h * price, 2) if h else None
+            out["amount"] = round(h * price * overtime_factor(entry), 2) if h else None
         elif kind == "pct":
             # base price × % is fixed by the saved row: scale its amount by the quantity
             old_q, new_q = parse_quantity(snap["quantity"]), parse_quantity(entry.quantity)
@@ -67,10 +69,28 @@ def _write_entries(db: Session, report: WeeklyReport, entries, previous: dict[in
     Items are checked against the author's own list (their group list with their own
     prices): an item of another list is ignored, unless the row already had it.
     """
-    project = db.get(Project, report.project_id) if report.project_id else None
+    project = rated_project(db, db.get(Project, report.project_id) if report.project_id else None, report.user_id)
     items = effective_items(db, project, report.user_id)
     previous = previous or {}
+    # Saved switches; a report without them (an older client) keeps what it sends
+    cols = resolve_columns(report.columns, entries)
     for e in entries:
+        # A switched-off column keeps nothing: what the form hides is not counted either
+        drop = {}
+        if "hours" not in cols:
+            drop |= {"hours": None, "overtime": None}
+        elif "overtime" not in cols:
+            drop["overtime"] = None
+        if "item" not in cols:
+            drop |= {"price_item_id": None, "base_item_id": None, "quantity": None,
+                     "work_code": None, "description": None}
+        if drop:
+            e = e.model_copy(update=drop)
+        if "hours" not in cols and e.price_item_id is not None:
+            kind = (items[e.price_item_id].kind if e.price_item_id in items
+                    else (previous.get(e.price_item_id) or {}).get("item_kind"))
+            if kind == "hourly":
+                raise HTTPException(status_code=422, detail="An hourly item needs the hours column")
         if e.price_item_id is not None and e.price_item_id not in items and e.price_item_id in previous:
             priced = _from_snapshot(e, previous[e.price_item_id])
         else:
@@ -79,6 +99,7 @@ def _write_entries(db: Session, report: WeeklyReport, entries, previous: dict[in
             report_id=report.id, day=e.day, hours=e.hours,
             area=e.area, objects=e.objects,
             description=e.description, work_code=e.work_code,
+            overtime=e.overtime if e.hours else None,  # a premium needs hours
             **priced,
         ))
 
@@ -87,7 +108,8 @@ def _out(db: Session, user: User, report: WeeklyReport) -> dict:
     """The report as its author may see it: prices hidden when the firm hides them."""
     data = ReportOut.model_validate(report).model_dump()
     project = db.get(Project, report.project_id) if report.project_id else None
-    return apply_prices(data, report, project, prices_visible(db, user, project))
+    visible = prices_visible(db, user, project)
+    return apply_prices(data, report, rated_project(db, project, report.user_id), visible)
 
 
 def _get_own_report(report_id: int, db: Session, user: User) -> WeeklyReport:
@@ -196,6 +218,7 @@ def create_report(
         week_number=payload.week_number,
         year=payload.year,
         status=payload.status,
+        columns=",".join(payload.columns) if payload.columns else None,
     )
     db.add(report)
     db.flush()
@@ -234,6 +257,8 @@ def update_report(
             raise HTTPException(status_code=409, detail="Report is locked")
         _ensure_own_project(payload.project_id, db, current_user)
         report.project_id = payload.project_id
+    if payload.columns is not None:
+        report.columns = ",".join(payload.columns)
     if payload.entries is not None:
         # Saved item rows are kept only within the same project
         previous = _snapshots(report) if report.project_id == old_project_id else {}
@@ -260,7 +285,8 @@ def download_pdf(
     project = db.get(Project, report.project_id) if report.project_id else None
     # `prices=false` makes a copy without prices; asking for prices never grants them
     show = prices and prices_visible(db, current_user, project)
-    pdf_bytes = generate_report_pdf(report, wc_map, current_user, show_prices=show)
+    pdf_bytes = generate_report_pdf(report, wc_map, current_user, show_prices=show,
+                                    project=rated_project(db, project, report.user_id))
     filename = f"report_week{report.week_number}_{report.year}.pdf"
     return Response(
         content=pdf_bytes,
@@ -280,7 +306,8 @@ def send_report(
     _translate_entries(db, report.entries)
     project = db.get(Project, report.project_id) if report.project_id else None
     pdf_bytes = generate_report_pdf(report, wc_map, current_user,
-                                    show_prices=prices_visible(db, current_user, project))
+                                    show_prices=prices_visible(db, current_user, project),
+                                    project=rated_project(db, project, report.user_id))
     filename = f"report_week{report.week_number}_{report.year}.pdf"
     message = (
         f"📋 Viikkoraportti\n"

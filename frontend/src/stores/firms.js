@@ -145,6 +145,11 @@ export const useFirmsStore = defineStore("firms", {
     async forward(id, reportId) {
       return (await api.post(`/firms/${id}/reports/${reportId}/forward`)).data;
     },
+    // The chosen reports as one ZIP (a PDF each + yhteenveto.csv): { ids: "1,2" } or { all: true, ...filter }
+    reportsArchive(id, params, prices = true) {
+      const query = Object.fromEntries(Object.entries({ ...params, prices }).filter(([, v]) => v !== undefined));
+      return downloadLink(`/firms/${id}/reports/archive`, query);
+    },
     reportPdf(id, reportId, prices = true) {
       return downloadLink(`/firms/${id}/reports/${reportId}/pdf`, { prices });
     },

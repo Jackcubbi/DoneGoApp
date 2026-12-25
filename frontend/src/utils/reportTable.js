@@ -42,7 +42,18 @@ export function rowCells(entry, report, { codeLabel = String, locale = "fi" } = 
         : entry.description || "",
     unitPrice: unitPriceLabel(entry, report, locale),
     amount: has(entry.amount) ? Number(entry.amount) : null,
+    overtime: h && entry.overtime ? Number(entry.overtime) : null, // premium on the hours (%)
   };
+}
+
+export const REPORT_COLUMNS = ["hours", "overtime", "item"];
+
+/** The report's switched-on columns; older reports: hours and item, plus overtime if used. */
+export function reportColumns(report) {
+  const saved = (report?.columns || []).filter((c) => REPORT_COLUMNS.includes(c));
+  if (saved.length) return REPORT_COLUMNS.filter((c) => saved.includes(c));
+  const ot = (report?.entries || []).some((e) => e.overtime);
+  return ot ? ["hours", "overtime", "item"] : ["hours", "item"];
 }
 
 /** Days that have work, their rows, and the week's totals. */
@@ -53,11 +64,13 @@ export function buildTable(report, opts = {}) {
   let m2 = 0;
   let amount = 0;
   let priced = false;
+  const overtime = {}; // premium % → hours (included in the hours total)
   const days = DAYS.filter((d) => byDay[d].length).map((day) => ({
     day,
     rows: byDay[day].map((e) => {
       const cells = rowCells(e, report, opts);
       hours += parseHours(e.hours);
+      if (cells.overtime) overtime[cells.overtime] = (overtime[cells.overtime] || 0) + parseHours(e.hours);
       m2 += entryM2(e);
       if (cells.amount !== null) {
         amount += cells.amount;
@@ -69,7 +82,11 @@ export function buildTable(report, opts = {}) {
   // Määrä is shown only when some row has a quantity (m² or a price-list unit)
   const hasQty = days.some((d) => d.rows.some((r) => r.qty));
   // m² total: plain rows and whole m² items (sub-parts are stages on the same m²)
-  return { days, hours, m2: Math.round(m2 * 1000) / 1000, amount: Math.round(amount * 100) / 100, priced, hasQty };
+  return {
+    days, hours, m2: Math.round(m2 * 1000) / 1000, amount: Math.round(amount * 100) / 100, priced, hasQty,
+    columns: reportColumns(report),
+    overtime: Object.entries(overtime).map(([rate, h]) => ({ rate: Number(rate), hours: h })).sort((a, b) => a.rate - b.rate),
+  };
 }
 
 /** May this report be shown with prices? (Hidden prices come back as null from the server.) */

@@ -70,6 +70,11 @@ describe("previewAmount (same rules as the server)", () => {
     expect(amt({ price_item_id: 3, hours: "2" })).toBe(60);
     expect(amt({ price_item_id: 3, hours: "2" }, null)).toBeNull();
   });
+  it("overtime premium on hourly items, not on quantity items", () => {
+    expect(amt({ price_item_id: 3, hours: "2", overtime: 50 })).toBe(90);
+    expect(amt({ price_item_id: 3, hours: "2", overtime: 200 })).toBe(180);
+    expect(amt({ price_item_id: 1, hours: "2", quantity: "12", overtime: 100 })).toBe(216);
+  });
   it("percentage of a base item", () => {
     expect(amt({ price_item_id: 4, base_item_id: 1, quantity: "10" })).toBe(27);
     expect(amt({ price_item_id: 4, base_item_id: null, quantity: "10" })).toBeNull();
@@ -82,16 +87,16 @@ describe("previewAmount (same rules as the server)", () => {
 });
 
 describe("totals with price-list rows", () => {
-  it("adds stored amounts for item rows and hours/m² for plain rows", () => {
+  it("adds the server's amounts for item rows and plain rows (overtime included)", () => {
     const reports = [{
       status: "saved", project_id: 1, entries: [
         { hours: "8", area: null, price_item_id: 1, item_name: "VS5", amount: 216 },
-        { hours: "1", area: "2", price_item_id: null },
+        { hours: "1", area: "2", price_item_id: null, amount: 40 },
         { hours: "1", price_item_id: 1, item_name: "VS5", amount: null }, // prices hidden
       ],
     }];
-    const t = totals(reports, [{ id: 1, hour_price: 30, m2_price: 5 }]);
-    expect(t.earnings).toBe(216 + 30 + 10);
+    const t = totals(reports);
+    expect(t.earnings).toBe(216 + 40);
     expect(t.hours).toBe(10);
   });
 });

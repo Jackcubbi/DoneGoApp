@@ -12,7 +12,7 @@ from app.models.user import User
 from app.dependencies import get_current_user
 from app.services.access import MANAGE, reportable_project_ids
 from app.models.firm import OrgMember
-from app.services.pricing import _num, entry_m2, row_amount
+from app.services.pricing import _num, entry_m2, rated_project, row_amount
 
 
 def _my_projects(db: Session, user: User) -> list[Project]:
@@ -61,7 +61,7 @@ def get_summary(
     for report in reports:
         status_counts[report.status] = status_counts.get(report.status, 0) + 1
         if report.status in ("saved", "sent"):
-            proj = project_map.get(report.project_id)
+            proj = rated_project(db, project_map.get(report.project_id), current_user.id)
             counted = proj is not None and not getattr(proj, "prices_hidden", False)
             for entry in report.entries:
                 total_hours += _num(entry.hours)
