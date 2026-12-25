@@ -61,6 +61,7 @@
           {{ t("nav.logout") }}
         </button>
       </div>
+      <p class="app-version" data-app-version>DoneGo {{ versionLabel() }}</p>
     </div>
   </aside>
 </template>
@@ -69,6 +70,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import { versionLabel } from "../utils/version";
 import {
   LayoutGridIcon,
   ListIcon,

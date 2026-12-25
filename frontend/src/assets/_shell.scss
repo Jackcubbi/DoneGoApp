@@ -369,3 +369,13 @@
     font-weight: 700;
   }
 }
+
+// The app version: under the sidebar's logout, and in the mobile profile sheet
+.app-version {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 0.72rem;
+  color: $text-color-secondary;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
