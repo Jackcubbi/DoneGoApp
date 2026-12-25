@@ -21,6 +21,36 @@
         </RouterLink>
       </div>
 
+      <!-- Who is working now: the open timer runs on the firm's projects -->
+      <section v-if="firm.timer_enabled !== false" class="admin-card firm-live" data-firm-live>
+        <h2 class="admin-card__title">
+          <span class="firm-live__dot" aria-hidden="true" /> {{ t("timer.live.title") }}
+          <span v-if="live.length" class="seg-count seg-count--green">{{ live.length }}</span>
+        </h2>
+        <p v-if="!live.length" class="empty">{{ t("timer.live.empty") }}</p>
+        <ul v-else class="firm-live__list">
+          <li v-for="r in live" :key="r.id" class="firm-live__row">
+            <span class="firm-live__who">
+              <strong>{{ r.worker }}</strong>
+              <small>{{ r.project }} · {{ t("timer.since", { time: time(r.started_at) }) }}</small>
+            </span>
+            <span v-if="r.on_break" class="rchip rchip--returned">{{ t("timer.onBreakShort") }}</span>
+            <span class="firm-live__clock">{{ clock(r.worked_seconds + elapsed(r)) }}</span>
+            <a
+              v-if="r.location"
+              class="icon-btn"
+              :href="`https://www.openstreetmap.org/?mlat=${r.location.lat}&mlon=${r.location.lng}#map=17/${r.location.lat}/${r.location.lng}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="t('timer.live.map')"
+              :title="t('timer.live.map')"
+            >
+              <MapPinIcon :size="16" />
+            </a>
+          </li>
+        </ul>
+      </section>
+
       <section class="admin-card">
         <div class="firm-week">
           <h2 class="admin-card__title">{{ t("firm.overview.week", { week, year }) }}</h2>
@@ -76,14 +106,15 @@
 
 <script setup>
 import { formatHours } from "../../utils/format";
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ChevronLeftIcon, ChevronRightIcon, FileDownIcon } from "lucide-vue-next";
+import { ChevronLeftIcon, ChevronRightIcon, FileDownIcon, MapPinIcon } from "lucide-vue-next";
+import { clock } from "../../stores/timer";
 import { useFirmsStore } from "../../stores/firms";
 import { isoWeek, shiftWeek } from "../../utils/weeks";
 
 const props = defineProps({ firm: { type: Object, required: true } });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const firms = useFirmsStore();
 const base = computed(() => `/firm/${props.firm.id}`);
 
@@ -93,6 +124,24 @@ const now = isoWeek(new Date());
 const week = ref(now.week);
 const year = ref(now.year);
 const n = (v) => (Math.round(v * 100) / 100).toLocaleString("fi-FI");
+
+// Live timers, refreshed every minute; the clocks tick between refreshes
+const live = ref([]);
+const loadedAt = ref(Date.now());
+const tick = ref(Date.now());
+let timers = [];
+async function loadLive() {
+  if (props.firm.timer_enabled === false) return;
+  try {
+    live.value = await firms.liveTimers(props.firm.id);
+    loadedAt.value = Date.now();
+  } catch {
+    // keep the last list
+  }
+}
+const elapsed = (r) => (r.on_break ? 0 : Math.max(0, (tick.value - loadedAt.value) / 1000));
+const time = (iso) => new Date(iso).toLocaleTimeString(locale.value, { hour: "2-digit", minute: "2-digit" });
+onBeforeUnmount(() => timers.forEach(clearInterval));
 
 async function loadSummary() {
   summary.value = null;
@@ -107,5 +156,7 @@ function shift(by) {
 onMounted(async () => {
   data.value = await firms.overview(props.firm.id);
   loadSummary();
+  loadLive();
+  timers = [setInterval(loadLive, 60000), setInterval(() => (tick.value = Date.now()), 1000)];
 });
 </script>

@@ -19,6 +19,7 @@ class Organization(Base):
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     invite_code = Column(String, nullable=False, unique=True)
     join_open = Column(Boolean, nullable=False, default=True, server_default=true())
+    timer_enabled = Column(Boolean, nullable=False, default=True, server_default=true())  # Ajastin
     created_at = Column(DateTime, default=_now)
 
 

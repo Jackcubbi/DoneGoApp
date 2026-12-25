@@ -9,6 +9,7 @@ DEFAULTS = {
     "registration_open": True,
     "announcement": {"text": "", "level": "info", "active": False},
     "deepl_enabled": True,
+    "time_tracking_enabled": True,
 }
 
 

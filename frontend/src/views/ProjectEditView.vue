@@ -18,7 +18,11 @@
     :error="error"
     :prices-link="`/projects/${projectId}/prices`"
     @submit="save"
-  />
+  >
+    <template #extra>
+      <TimerSettings v-if="timerSettings" v-model="timerSettings" />
+    </template>
+  </ProjectForm>
 </template>
 
 <script setup>
@@ -28,6 +32,8 @@ import { useRoute, useRouter } from "vue-router";
 import { useProjectsStore } from "../stores/projects";
 import { useReportsStore } from "../stores/reports";
 import ProjectForm from "../components/ProjectForm.vue";
+import TimerSettings from "../components/TimerSettings.vue";
+import api from "../api";
 import { totals } from "../utils/format";
 
 const { t } = useI18n();
@@ -45,6 +51,8 @@ const saving = ref(false);
 const error = ref("");
 const notFound = ref(false);
 const initial = ref({});
+// The timer settings of the project (only its managers get them)
+const timerSettings = ref(null);
 
 // Hours logged on this project, for the earnings preview
 const hours = computed(
@@ -59,6 +67,13 @@ async function save(payload) {
   error.value = "";
   try {
     await store.updateProject(projectId.value, payload);
+    if (timerSettings.value) {
+      await api.put(`/timer/projects/${projectId.value}/settings`, {
+        ...timerSettings.value,
+        remind_start: timerSettings.value.remind_start || null,
+        remind_stop: timerSettings.value.remind_stop || null,
+      });
+    }
     router.replace(`/projects/${projectId.value}`);
   } catch (e) {
     error.value = e.response?.data?.detail || t("projectForm.errorSave");
@@ -76,6 +91,11 @@ onMounted(async () => {
   if (!p) {
     notFound.value = true;
     return;
+  }
+  if (p.can_manage !== false) {
+    api.get(`/timer/projects/${p.id}/settings`)
+      .then(({ data }) => (timerSettings.value = { ...data, remind_start: data.remind_start || "", remind_stop: data.remind_stop || "" }))
+      .catch(() => {});
   }
   initial.value = {
     project_code: p.project_code ?? "",

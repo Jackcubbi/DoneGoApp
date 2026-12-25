@@ -102,6 +102,8 @@
         </div>
       </div>
 
+      <TimerCard />
+
       <div class="dash-actions only-mobile">
         <button type="button" class="btn btn--primary btn--lg" @click="newReport">
           <PlusIcon :size="18" /> {{ t("dashboard.newReport") }}
@@ -265,6 +267,7 @@
 
 <script setup>
 import HoursValue from "../components/HoursValue.vue";
+import TimerCard from "../components/TimerCard.vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";

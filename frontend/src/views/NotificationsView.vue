@@ -57,6 +57,7 @@ import {
   MailIcon,
   UndoIcon,
   UserPlusIcon,
+  TimerIcon,
 } from "lucide-vue-next";
 import { notificationLink, useNotificationsStore } from "../stores/notifications";
 import { formatDateTime } from "../utils/format";
@@ -78,6 +79,8 @@ const ICONS = {
   report_forwarded: ClipboardCheckIcon,
   site_invite: HandshakeIcon,
   site_accepted: HandshakeIcon,
+  timer_start: TimerIcon,
+  timer_stop: TimerIcon,
 };
 const iconFor = (type) => ICONS[type] ?? BriefcaseIcon;
 

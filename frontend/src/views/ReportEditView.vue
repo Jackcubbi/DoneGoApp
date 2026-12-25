@@ -1004,6 +1004,7 @@ async function loadForm() {
             quantity: e.quantity ?? null,
             base_item_id: e.base_item_id ?? null,
             overtime: e.overtime ?? null,
+            time_entry_id: e.time_entry_id ?? null, // booked by the timer: the mark stays
             item_name: e.item_name ?? null,
             custom: !e.price_item_id && !e.item_name && !!e.description,
           }))

@@ -20,6 +20,15 @@
       </span>
     </label>
 
+    <label class="toggle">
+      <input v-model="form.time_tracking_enabled" type="checkbox" data-admin-timer />
+      <span class="toggle__track" aria-hidden="true" />
+      <span class="toggle__text">
+        <strong>{{ t("admin.settings.names.time_tracking_enabled") }}</strong>
+        <small>{{ t("admin.settings.timerHint") }}</small>
+      </span>
+    </label>
+
     <fieldset class="admin-settings__announce">
       <legend>{{ t("admin.settings.names.announcement") }}</legend>
       <label class="toggle">
@@ -69,10 +78,12 @@ import { useI18n } from "vue-i18n";
 import { InfoIcon, TriangleAlertIcon } from "lucide-vue-next";
 import { useAdminStore } from "../../stores/admin";
 import { useAppConfigStore } from "../../stores/appConfig";
+import { useTimerStore } from "../../stores/timer";
 
 const { t } = useI18n();
 const admin = useAdminStore();
 const appConfig = useAppConfigStore();
+const timer = useTimerStore();
 const form = ref(null);
 const error = ref("");
 const msg = ref(null);
@@ -92,6 +103,7 @@ async function save() {
   try {
     form.value = await admin.saveSettings(form.value);
     await appConfig.load(true); // banner updates right away
+    timer.load(); // the timer card follows the switch
     msg.value = { ok: true, text: t("settings.saved") };
   } catch {
     msg.value = { ok: false, text: t("settings.error") };

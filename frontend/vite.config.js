@@ -15,10 +15,13 @@ export default defineConfig({
         "icons/icon-192x192.png",
         "icons/icon-512x512.png",
         "icons/icon-512x512.svg",
+        "push-sw.js",
       ],
       manifest: false,
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
+        // Phone reminders of the timer: the push handler lives in public/push-sw.js
+        importScripts: ["/push-sw.js"],
       },
     }),
   ],

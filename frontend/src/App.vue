@@ -18,6 +18,7 @@
           </button>
         </div>
         <RouterView />
+        <TimerPill />
       </main>
       <AppTabBar v-if="!route.meta.hideTabbar" />
       <AppSheets @logout="showLogout = true" />
@@ -56,6 +57,8 @@ import AppTabBar from "./components/AppTabBar.vue";
 import AppSheets from "./components/AppSheets.vue";
 import ConfirmModal from "./components/ConfirmModal.vue";
 import RoleDialog from "./components/RoleDialog.vue";
+import TimerPill from "./components/TimerPill.vue";
+import { useTimerStore } from "./stores/timer";
 import { InfoIcon, TriangleAlertIcon, XIcon } from "lucide-vue-next";
 import { useAppConfigStore } from "./stores/appConfig";
 import { useSupportStore } from "./stores/support";
@@ -72,6 +75,7 @@ const needsRole = computed(() => !!auth.user && !auth.user.role);
 const appConfig = useAppConfigStore();
 const support = useSupportStore();
 const firms = useFirmsStore();
+const timer = useTimerStore();
 
 // Support badges refresh while someone is signed in
 watch(
@@ -80,9 +84,11 @@ watch(
     if (id) {
       support.startPolling();
       firms.loadMine().catch(() => {});
+      timer.load();
     } else {
       support.stopPolling();
       firms.reset();
+      timer.reset();
     }
   },
   { immediate: true },

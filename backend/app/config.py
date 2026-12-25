@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     # Free-tier keys end with ":fx".  Leave empty to skip translation.
     DEEPL_API_KEY: str = ""
 
+    # Web Push (phone reminders of the timer). Keys only in .env, never in code:
+    # python -m app.jobs.vapid_keys prints a new pair to paste there.
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_PRIVATE_KEY: str = ""
+    VAPID_SUBJECT: str = "https://donego.app"
+
     # Platform admins, comma-separated: ADMIN_EMAILS=you@example.com,other@example.com
     ADMIN_EMAILS: str = ""
 

@@ -20,6 +20,7 @@
         <div v-for="(r, i) in d.rows" :key="r.entry.id ?? i" class="rline">
           <div class="rline__nums">
             <strong v-if="useHours">{{ r.hours || "–" }}</strong>
+            <TimerIcon v-if="r.tracked" :size="14" class="tracked-icon" :aria-label="t('timer.tracked')" />
             <span v-if="r.overtime" class="ot-chip">+{{ r.overtime }} %</span>
             <span v-if="r.qty">{{ r.qty }}</span>
           </div>
@@ -71,6 +72,7 @@
               </td>
               <td v-if="useHours">
                 {{ r.hours || "–" }}
+                <span v-if="r.tracked" class="tracked-icon" :title="t('timer.tracked')"><TimerIcon :size="14" :aria-label="t('timer.tracked')" /></span>
                 <span v-if="r.overtime" class="ot-chip" :title="t('report.overtime')">+{{ r.overtime }} %</span>
               </td>
               <td v-if="table.hasQty">{{ r.qty || "–" }}</td>
@@ -110,6 +112,7 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { TimerIcon } from "lucide-vue-next";
 import { formatHours, formatMoney, parseHours } from "../utils/format";
 import { formatQty } from "../utils/pricing";
 import { buildTable, reportHasPrices, DAYS } from "../utils/reportTable";

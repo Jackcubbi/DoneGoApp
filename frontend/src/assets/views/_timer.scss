@@ -1,0 +1,415 @@
+@use "../variables" as *;
+
+// ============================================================
+// Timer (Ajastin): dashboard card, stop dialog, running pill,
+// project settings, the firm's "working now" list
+// ============================================================
+
+$desk: "(min-width: #{$bp-desktop})";
+$mob: "(max-width: #{$bp-desktop - 1px})";
+
+.timer-card {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid $surface-border;
+  border-radius: $radius-lg;
+  background: $surface-card;
+  box-shadow: $shadow-sm;
+
+  &.is-on {
+    border-color: rgba($primary, 0.45);
+    background: linear-gradient(180deg, rgba($primary, 0.07), $surface-card 70%);
+  }
+
+  &.is-paused {
+    border-color: rgba($warn, 0.5);
+    background: linear-gradient(180deg, rgba($warn, 0.08), $surface-card 70%);
+  }
+
+  &__head,
+  &__run {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: $primary-light;
+    color: $primary-hover;
+  }
+
+  &__title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+
+    strong {
+      color: $text-heading;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      color: $text-color-secondary;
+      font-size: 0.82rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__form {
+    display: grid;
+    gap: 12px;
+    margin-top: 14px;
+
+    @media #{$desk} {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+      align-items: end;
+    }
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+
+    > span {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: $text-color;
+
+      em {
+        font-style: normal;
+        font-weight: 400;
+        color: $text-color-secondary;
+      }
+    }
+  }
+
+  &__select {
+    height: 44px;
+    width: 100%;
+    padding: 0 12px;
+    border: 1px solid $surface-border;
+    border-radius: $radius;
+    background: $surface-muted;
+    font: inherit;
+    color: $text-heading;
+  }
+
+  &__start {
+    width: 100%;
+
+    @media #{$desk} {
+      width: auto;
+      min-width: 150px;
+    }
+  }
+
+  &__pulse {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: $primary;
+    box-shadow: 0 0 0 0 rgba($primary, 0.6);
+    animation: timer-pulse 1.6s ease-out infinite;
+
+    .is-paused & {
+      background: $warn;
+      animation: none;
+    }
+  }
+
+  &__clock {
+    flex: 0 0 auto;
+    font-family: $font-display;
+    font-size: 1.9rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: $text-heading;
+  }
+
+  &__state {
+    margin: 8px 0 0;
+    color: #8a5300;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+
+    .btn {
+      flex: 1;
+    }
+  }
+
+  &__note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 0 0;
+    font-size: 0.8rem;
+    color: $text-color-secondary;
+  }
+
+  &__error {
+    margin: 10px 0 0;
+    color: $danger;
+    font-size: 0.85rem;
+  }
+}
+
+@keyframes timer-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba($primary, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba($primary, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba($primary, 0);
+  }
+}
+
+.timer-task {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+
+  &__own {
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid $surface-border;
+    border-radius: $radius;
+    background: $surface-muted;
+    font: inherit;
+  }
+}
+
+// Stop: confirm the time and the task
+.timer-stop {
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px 16px;
+    align-items: center;
+    margin: 16px 0 6px;
+    padding: 14px;
+    border-radius: $radius;
+    background: $surface-muted;
+
+    > span,
+    > label {
+      color: $text-color-secondary;
+      font-size: 0.88rem;
+    }
+
+    > strong {
+      justify-self: end;
+      color: $text-heading;
+    }
+  }
+
+  &__time {
+    justify-self: end;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid $surface-border;
+    border-radius: 10px;
+    background: #fff;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__hours {
+    font-size: 1.1rem;
+    color: $primary-hover !important;
+  }
+
+  &__hint {
+    margin: 0 0 10px;
+    font-size: 0.8rem;
+    color: $text-color-secondary;
+  }
+
+  &__task {
+    margin: 10px 0 4px;
+  }
+
+  &__label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  &__discard {
+    display: block;
+    margin: 12px auto 0;
+    border: 0;
+    background: none;
+    color: $danger;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+}
+
+// A running timer, on every page but the dashboard
+.timer-pill {
+  position: fixed;
+  z-index: 40;
+  right: 16px;
+  bottom: calc(#{$tabbar-h} + 14px + env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: $ink;
+  color: $ink-text;
+  box-shadow: $shadow-lg;
+  text-decoration: none;
+  font-size: 0.85rem;
+
+  @media #{$desk} {
+    bottom: 24px;
+    right: 24px;
+  }
+
+  strong {
+    font-variant-numeric: tabular-nums;
+    color: $primary-ink;
+  }
+
+  &__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: $primary;
+  }
+
+  &__name {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: $ink-muted;
+  }
+
+  &.is-paused {
+    .timer-pill__dot {
+      background: $warn;
+    }
+
+    strong {
+      color: $warn;
+    }
+  }
+}
+
+// Project form: the timer settings
+.timer-settings {
+  .fieldset__legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  &__days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .toggle {
+    margin-top: 12px;
+  }
+}
+
+// Firm overview: who is working now
+.firm-live {
+  .admin-card__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: $primary;
+  }
+
+  &__list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid $surface-border;
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  &__who {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      color: $text-heading;
+    }
+
+    small {
+      color: $text-color-secondary;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__clock {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: $text-heading;
+  }
+}
+
+.seg-count--green {
+  background: $primary;
+}

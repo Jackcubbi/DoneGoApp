@@ -154,6 +154,9 @@
           </p>
         </fieldset>
 
+        <!-- Extra sections of the edit page (the timer settings) -->
+        <slot name="extra" />
+
         <p v-if="error" class="error-msg pform__error">{{ error }}</p>
 
         <div class="action-bar">

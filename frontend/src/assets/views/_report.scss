@@ -666,6 +666,14 @@ $mob: "(max-width: #{$bp-desktop - 1px})";
   vertical-align: middle;
 }
 
+// A row booked by the timer (Ajastin)
+.tracked-icon {
+  display: inline-flex;
+  margin-left: 6px;
+  color: $primary-hover;
+  vertical-align: middle;
+}
+
 .rtable__ot {
   margin: 10px 2px 0;
   font-size: 0.85rem;

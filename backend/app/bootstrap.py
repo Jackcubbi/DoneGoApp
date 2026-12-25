@@ -60,6 +60,14 @@ _NEW_COLUMNS = [
     ("project_members", "hour_price", "FLOAT"),
     ("price_items", "price_list_id", "INTEGER"),
     ("project_members", "price_list_id", "INTEGER"),
+    ("work_entries", "time_entry_id", "INTEGER"),
+    ("projects", "timer_round", "INTEGER NOT NULL DEFAULT 0"),
+    ("projects", "timer_round_mode", "VARCHAR"),
+    ("projects", "timer_gps", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("projects", "remind_start", "VARCHAR"),
+    ("projects", "remind_stop", "VARCHAR"),
+    ("projects", "remind_days", "VARCHAR"),
+    ("organizations", "timer_enabled", "BOOLEAN NOT NULL DEFAULT TRUE"),
 ]
 
 

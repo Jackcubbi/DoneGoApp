@@ -11,6 +11,7 @@ from app.models.avatar import Avatar
 from app.models.firm import Notification, OrgInvite, OrgMember, Organization, ProjectMember
 from app.models.price_item import PriceOverride
 from app.models.project import Project
+from app.models.time_entry import PushSubscription, TimeEntry, TimerReminder
 from app.models.support import SupportAttachment, SupportMessage, SupportTicket
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
@@ -45,6 +46,13 @@ def build_export(db: Session, user: User) -> dict:
             for m, org in db.query(OrgMember, Organization)
             .join(Organization, Organization.id == OrgMember.org_id)
             .filter(OrgMember.user_id == user.id)
+        ],
+        # Timer runs, with the location saved at Start / Stop
+        "time_entries": [
+            {c: getattr(t, c) for c in ("project_id", "status", "started_at", "stopped_at", "break_seconds", "tz",
+                                        "task_kind", "description", "hours", "start_lat", "start_lng",
+                                        "stop_lat", "stop_lng")}
+            for t in db.query(TimeEntry).filter(TimeEntry.user_id == user.id).order_by(TimeEntry.id)
         ],
     }
     return jsonable_encoder(data)
@@ -95,6 +103,8 @@ def delete_user(db: Session, user: User, *, delete_firms: bool = False) -> None:
     db.query(OrgMember).filter(OrgMember.user_id == uid).delete(synchronize_session=False)
     db.query(OrgInvite).filter(OrgInvite.email == user.email.lower()).delete(synchronize_session=False)
     db.query(Notification).filter(Notification.user_id == uid).delete(synchronize_session=False)
+    for model in (TimeEntry, TimerReminder, PushSubscription):
+        db.query(model).filter(model.user_id == uid).delete(synchronize_session=False)
     kept = db.query(WeeklyReport).filter(
         WeeklyReport.user_id == uid,
         or_(WeeklyReport.review_status == "approved", WeeklyReport.contractor_status.isnot(None)),

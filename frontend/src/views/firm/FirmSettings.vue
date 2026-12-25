@@ -17,6 +17,18 @@
       </div>
     </form>
 
+    <section class="admin-card">
+      <h2 class="admin-card__title">{{ t("timer.firm.title") }}</h2>
+      <label class="toggle">
+        <input :checked="timerOn" type="checkbox" :disabled="timerBusy" data-firm-timer @change="setTimer($event.target.checked)" />
+        <span class="toggle__track" aria-hidden="true" />
+        <span class="toggle__text">
+          <strong>{{ t("timer.firm.toggle") }}</strong>
+          <small>{{ t("timer.firm.hint") }}</small>
+        </span>
+      </label>
+    </section>
+
     <section v-if="firm.my_role === 'owner'" class="admin-card">
       <h2 class="admin-card__title">{{ t("firm.settings.transfer") }}</h2>
       <p class="admin-card__foot">{{ t("firm.settings.transferHint") }}</p>
@@ -84,6 +96,21 @@ const members = ref([]);
 const newOwner = ref("");
 const confirm = ref(null);
 const busy = ref(false);
+// The timer (Ajastin) of the firm's projects
+const timerOn = ref(props.firm.timer_enabled !== false);
+const timerBusy = ref(false);
+async function setTimer(on) {
+  timerBusy.value = true;
+  try {
+    const { data } = await firms.setTimer(props.firm.id, on);
+    timerOn.value = data.timer_enabled;
+    emit("changed", data);
+  } catch {
+    timerOn.value = !on;
+  } finally {
+    timerBusy.value = false;
+  }
+}
 const msg = ref(null);
 // Ownership can go to a member whose account role can own a firm (Yritys/Toiminimi)
 const managers = computed(() =>

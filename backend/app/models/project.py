@@ -21,6 +21,13 @@ class Project(Base):
     m2_price = Column(Float, nullable=True)           # Price per m² (€)
     show_prices = Column(Boolean, nullable=False, default=False)  # firm project: workers see the price list
     price_notes = Column(Text, nullable=True)         # notes of the price list (e.g. measuring rules)
+    # Timer (Ajastin): rounding of tracked time, location at Start/Stop, reminders
+    timer_round = Column(Integer, nullable=False, default=0)   # minutes: 0, 5, 15 or 30
+    timer_round_mode = Column(String, nullable=True)           # nearest (NULL) | up
+    timer_gps = Column(Boolean, nullable=False, default=False)
+    remind_start = Column(String, nullable=True)  # "07:30": remind if no timer started by then
+    remind_stop = Column(String, nullable=True)   # "16:30": remind if the timer still runs
+    remind_days = Column(String, nullable=True)   # ISO weekdays "1,2,3,4,5" (NULL: Mon-Fri)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="projects")

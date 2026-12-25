@@ -29,6 +29,9 @@ export function notificationLink(n) {
       return `/firm/${d.org_id}/partners`;
     case "report_forwarded":
       return `/firm/${d.org_id}/incoming/${d.report_id}`;
+    case "timer_start":
+    case "timer_stop":
+      return "/dashboard";
     case "firm_transferred":
       return `/firm/${d.org_id}/settings`;
     default:

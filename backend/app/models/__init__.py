@@ -8,7 +8,9 @@ from app.models.avatar import Avatar
 from app.models.admin import AppSetting, AuditLog, PasswordReset
 from app.models.support import SupportTicket, SupportMessage, SupportAttachment, CannedReply
 from app.models.firm import Organization, OrgMember, OrgInvite, ProjectMember, SiteLink, Notification
+from app.models.time_entry import TimeEntry, TimerReminder, PushSubscription
 
 __all__ = ["User", "WorkCode", "Project", "WeeklyReport", "WorkEntry", "PriceItem", "PriceList", "PriceOverride", "Avatar", "AppSetting", "AuditLog", "PasswordReset",
            "SupportTicket", "SupportMessage", "SupportAttachment", "CannedReply",
-           "Organization", "OrgMember", "OrgInvite", "ProjectMember", "SiteLink", "Notification"]
+           "Organization", "OrgMember", "OrgInvite", "ProjectMember", "SiteLink", "Notification",
+           "TimeEntry", "TimerReminder", "PushSubscription"]

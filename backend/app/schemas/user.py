@@ -173,3 +173,4 @@ class AppSettingsUpdate(BaseModel):
     registration_open: bool | None = None
     announcement: Announcement | None = None
     deepl_enabled: bool | None = None
+    time_tracking_enabled: bool | None = None

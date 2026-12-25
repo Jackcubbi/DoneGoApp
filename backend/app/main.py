@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.bootstrap import init_db
 from app.config import settings
-from app.routers import auth, reports, work_codes, projects, stats, avatars, admin, support, firms, notifications, price_lists, downloads
+from app.routers import auth, reports, work_codes, projects, stats, avatars, admin, support, firms, notifications, price_lists, downloads, timer, push
 
 
 @asynccontextmanager
@@ -37,6 +37,8 @@ app.include_router(support.admin_router)
 app.include_router(firms.router)
 app.include_router(notifications.router)
 app.include_router(downloads.router)
+app.include_router(timer.router)
+app.include_router(push.router)
 
 
 @app.get("/health", tags=["health"])

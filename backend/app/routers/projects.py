@@ -7,6 +7,7 @@ from app.models.price_item import PriceItem
 from app.models.project import Project
 from app.models.weekly_report import WeeklyReport
 from app.models.work_entry import WorkEntry
+from app.models.time_entry import TimeEntry
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate, ProjectOut
 from app.dependencies import get_current_user
@@ -78,6 +79,11 @@ def delete_project_rows(db: Session, project: Project) -> None:
         db.query(SiteLink).filter(
             (SiteLink.parent_project_id == project.id) | (SiteLink.child_project_id == project.id)
         ).delete(synchronize_session=False)
+    # Timer runs: a running one ends with the project, finished ones lose the link
+    db.query(TimeEntry).filter(TimeEntry.project_id == project.id, TimeEntry.status.in_(("running", "paused"))).delete(
+        synchronize_session=False)
+    db.query(TimeEntry).filter(TimeEntry.project_id == project.id).update(
+        {TimeEntry.project_id: None}, synchronize_session=False)
     # The price list goes with the project (report rows keep their own snapshot)
     delete_price_items(db, [project.id])
     db.query(Project).filter(Project.id == project.id).delete(synchronize_session=False)

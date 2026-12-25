@@ -13,6 +13,8 @@ from app.database import get_db
 from app.dependencies import get_current_user, get_download_user
 from app.models.firm import OrgInvite, OrgMember, Organization, ProjectMember, SiteLink
 from app.models.project import Project
+from app.models.time_entry import TimeEntry
+from app.services import timer as timer_svc
 from app.models.user import User
 from app.models.weekly_report import WeeklyReport
 from app.schemas.project import ProjectCreate, main_contractor_name
@@ -96,6 +98,10 @@ class JoinOpenIn(BaseModel):
     join_open: bool
 
 
+class TimerOnIn(BaseModel):
+    timer_enabled: bool
+
+
 class TransferIn(BaseModel):
     user_id: int
 
@@ -121,6 +127,7 @@ def _firm_out(db: Session, org: Organization, member: OrgMember | None) -> dict:
     if member and member.status == "active" and member.role in MANAGE:
         data["invite_code"] = org.invite_code
         data["join_open"] = bool(org.join_open)
+        data["timer_enabled"] = bool(org.timer_enabled)
     return data
 
 
@@ -151,6 +158,11 @@ def delete_firm(db: Session, org: Organization) -> None:
             {WeeklyReport.project_id: None}, synchronize_session=False
         )
         db.query(ProjectMember).filter(ProjectMember.project_id.in_(project_ids)).delete(synchronize_session=False)
+        # Timer runs: open ones end with the firm, finished ones lose the project link
+        db.query(TimeEntry).filter(TimeEntry.project_id.in_(project_ids),
+                                   TimeEntry.status.in_(("running", "paused"))).delete(synchronize_session=False)
+        db.query(TimeEntry).filter(TimeEntry.project_id.in_(project_ids)).update(
+            {TimeEntry.project_id: None}, synchronize_session=False)
         # Subcontractors keep their own child projects, unlinked
         db.query(Project).filter(Project.parent_project_id.in_(project_ids)).update(
             {Project.parent_project_id: None}, synchronize_session=False
@@ -377,6 +389,43 @@ def set_join_open(org_id: int, payload: JoinOpenIn, db: Session = Depends(get_db
     org.join_open = payload.join_open
     db.commit()
     return _firm_out(db, org, m)
+
+
+@router.put("/{org_id}/timer")
+def set_timer_enabled(org_id: int, payload: TimerOnIn, request: Request,
+                      db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """The firm's timer (Ajastin) on or off: off refuses new starts, running ones can still stop."""
+    org, m = require_member(db, user, org_id, MANAGE)
+    if bool(org.timer_enabled) != payload.timer_enabled:
+        org.timer_enabled = payload.timer_enabled
+        audit.log(db, "firm_timer", actor_id=user.id, details={"firm": org.name, "on": payload.timer_enabled},
+                  request=request)
+    db.commit()
+    return _firm_out(db, org, m)
+
+
+@router.get("/{org_id}/timers/live")
+def live_timers(org_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Who is working now: the open timer runs on the firm's projects."""
+    org, _ = require_member(db, user, org_id, MANAGE)
+    now = timer_svc.utcnow()
+    rows = (db.query(TimeEntry, Project, User)
+            .join(Project, Project.id == TimeEntry.project_id)
+            .join(User, User.id == TimeEntry.user_id)
+            .filter(Project.org_id == org.id, TimeEntry.status.in_(timer_svc.OPEN))
+            .order_by(TimeEntry.started_at).all())
+    return [{
+        "id": e.id,
+        "user_id": u.id,
+        "worker": _full_name(u),
+        "avatar_key": u.avatar_key,
+        "project_id": p.id,
+        "project": p.name,
+        "started_at": e.started_at.isoformat() + "Z",
+        "on_break": e.status == "paused",
+        "worked_seconds": timer_svc.worked_seconds(e, now),
+        "location": {"lat": e.start_lat, "lng": e.start_lng} if e.start_lat is not None else None,
+    } for e, p, u in rows]
 
 
 # ── members ──────────────────────────────────────────────────────────────

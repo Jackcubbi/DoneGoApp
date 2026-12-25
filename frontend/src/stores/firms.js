@@ -98,6 +98,12 @@ export const useFirmsStore = defineStore("firms", {
     async rotateCode(id) {
       return (await api.post(`/firms/${id}/invite-code/rotate`)).data;
     },
+    async setTimer(id, on) {
+      return api.put(`/firms/${id}/timer`, { timer_enabled: on });
+    },
+    async liveTimers(id) {
+      return (await api.get(`/firms/${id}/timers/live`)).data;
+    },
     async setJoinOpen(id, open) {
       return (await api.put(`/firms/${id}/join-open`, { join_open: open })).data;
     },

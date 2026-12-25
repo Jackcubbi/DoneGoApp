@@ -188,6 +188,9 @@
       <!-- Firms: memberships, invites, join with a code, create -->
       <MyFirms />
 
+      <!-- Phone reminders of the timer (Web Push) -->
+      <PushSettings />
+
       <!-- 4. Privacy: export and delete -->
       <section class="settings__section">
         <div class="fieldset">
@@ -275,6 +278,7 @@ import { useAuthStore } from "../stores/auth";
 import { useFirmsStore } from "../stores/firms";
 import CompanySelect from "../components/CompanySelect.vue";
 import MyFirms from "../components/MyFirms.vue";
+import PushSettings from "../components/PushSettings.vue";
 import PasswordField from "../components/PasswordField.vue";
 import RoleChangeDialog from "../components/RoleChangeDialog.vue";
 import RolePicker from "../components/RolePicker.vue";

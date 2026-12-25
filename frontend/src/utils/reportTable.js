@@ -43,6 +43,7 @@ export function rowCells(entry, report, { codeLabel = String, locale = "fi" } = 
     unitPrice: unitPriceLabel(entry, report, locale),
     amount: has(entry.amount) ? Number(entry.amount) : null,
     overtime: h && entry.overtime ? Number(entry.overtime) : null, // premium on the hours (%)
+    tracked: !!entry.time_entry_id, // booked by the timer (Ajastin)
   };
 }
 

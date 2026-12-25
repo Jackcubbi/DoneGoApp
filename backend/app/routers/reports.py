@@ -6,6 +6,7 @@ from app.models.project import Project
 from app.models.weekly_report import WeeklyReport
 from app.models.work_entry import WorkEntry
 from app.models.work_code import WorkCode
+from app.models.time_entry import TimeEntry
 from app.models.user import User
 from app.schemas.report import ReportCreate, ReportUpdate, ReportOut
 from app.dependencies import get_current_user, get_download_user
@@ -72,6 +73,11 @@ def _write_entries(db: Session, report: WeeklyReport, entries, previous: dict[in
     project = rated_project(db, db.get(Project, report.project_id) if report.project_id else None, report.user_id)
     items = effective_items(db, project, report.user_id)
     previous = previous or {}
+    # A row keeps its timer mark only for the author's own timer runs
+    marks = {e.time_entry_id for e in entries if e.time_entry_id}
+    own_runs = ({tid for (tid,) in db.query(TimeEntry.id).filter(TimeEntry.id.in_(marks),
+                                                                  TimeEntry.user_id == report.user_id)}
+                if marks else set())
     # Saved switches; a report without them (an older client) keeps what it sends
     cols = resolve_columns(report.columns, entries)
     for e in entries:
@@ -100,6 +106,7 @@ def _write_entries(db: Session, report: WeeklyReport, entries, previous: dict[in
             area=e.area, objects=e.objects,
             description=e.description, work_code=e.work_code,
             overtime=e.overtime if e.hours else None,  # a premium needs hours
+            time_entry_id=e.time_entry_id if e.time_entry_id in own_runs else None,
             **priced,
         ))
 

@@ -92,7 +92,8 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
 def app_config(db: Session = Depends(get_db)):
     """Public settings the app needs before or right after sign-in."""
     data = app_settings.get_all(db)
-    return {"registration_open": data["registration_open"], "announcement": data["announcement"]}
+    return {"registration_open": data["registration_open"], "announcement": data["announcement"],
+            "time_tracking_enabled": data["time_tracking_enabled"]}
 
 
 @router.post("/password-reset", status_code=status.HTTP_204_NO_CONTENT)

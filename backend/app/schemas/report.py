@@ -21,6 +21,7 @@ class WorkEntryIn(BaseModel):
     base_item_id: int | None = None  # % surcharge: the item it applies to
     quantity: str | None = None
     overtime: int | None = None  # premium on the row's hours: 50, 100 or 200 (%)
+    time_entry_id: int | None = None  # a row the timer made (kept only for the author's own runs)
 
     @field_validator("overtime", mode="before")
     @classmethod
@@ -67,6 +68,7 @@ class WorkEntryOut(BaseModel):
     amount: float | None = None
     item_part: int | None = None  # 1: a sub-part of a main item (not counted in m² totals)
     overtime: int | None = None  # premium on the row's hours (%)
+    time_entry_id: int | None = None  # made by the timer
 
     model_config = {"from_attributes": True}
 
